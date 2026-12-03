@@ -62,14 +62,35 @@ function toggle(id){state.favorites.has(id)?state.favorites.delete(id):state.fav
 function details(id){const x=findItem(id);if(!x)return;state.selected=id;$("#modal-availability").hidden=true;$("#modal-availability").removeAttribute("href");$("#modal-play").disabled=false;$("#modal-title").textContent=x.title;$("#modal-description").textContent=x.description;$("#modal-type").textContent=x.label+" · "+x.year+" · "+x.duration;$("#modal-art").style.background=x.thumbnailUrl?"linear-gradient(0deg,#080a1070,#080a1070),url("+x.thumbnailUrl+") center/cover":x.videoId?"linear-gradient(0deg,#080a1070,#080a1070),url(https://img.youtube.com/vi/"+encodeURIComponent(x.videoId)+"/hqdefault.jpg) center/cover":"linear-gradient(135deg,"+x.colors.join(",")+")";$("#modal-note").textContent=(x.videoId||x.peertubeUuid)?"Disponível no player oficial. "+(x.license?"Licença declarada: "+x.license+". ":"")+(x.credit||"Fonte: Blender Video")+" Confirme os termos e créditos na página original.":x.externalOnly?"Serviço externo oficial. A disponibilidade e a reprodução são controladas pelo próprio provedor.":x.metadataOnly?"Informações e imagens do catálogo. Este título ainda não tem reprodução conectada no TelaViva.":"Prévia demonstrativa. Abra a fonte oficial para verificar a programação e a disponibilidade.";const sourceLink=$("#modal-source");if(sourceLink){sourceLink.href=x.source||"https://video.blender.org";sourceLink.hidden=!(x.source);sourceLink.textContent="Ver página original e licença ↗";}$("#modal-play").textContent=(x.videoId||x.peertubeUuid)?"▶ Reproduzir":x.externalOnly?"↗ Abrir serviço oficial":x.metadataOnly?"Reprodução não conectada":"↗ Abrir fonte oficial";$("#modal-play").disabled=!!x.metadataOnly;$("#modal-favorite").textContent=state.favorites.has(id)?"♥ Na minha lista":"＋ Minha lista";$("#details-modal").hidden=false;if(x.metadataOnly&&x.tmdbId){$("#modal-note").textContent+=" Consultando disponibilidade legal…";fetch("/api/availability?id="+encodeURIComponent(x.tmdbId)+"&type="+encodeURIComponent(x.mediaType)).then(r=>r.json()).then(data=>{if(state.selected!==id)return;if(!data.configured){$("#modal-note").textContent="Metadados fornecidos pelo TMDB. Para verificar onde assistir, o TelaViva precisa do token de parceiro JustWatch.";return}const path=data.fullPath||(data.offers||[]).find(o=>o.full_path)?.full_path;if(path&&path.startsWith("/")){const link=$("#modal-availability");link.href="https://www.justwatch.com"+path;link.hidden=false;$("#modal-note").textContent="Disponibilidade consultada no JustWatch. A reprodução acontece no serviço indicado."}else $("#modal-note").textContent="JustWatch consultado. Nenhuma oferta válida foi retornada para este título no Brasil."}).catch(()=>{$("#modal-note").textContent="Não foi possível consultar a disponibilidade agora."})}}
 function closeDetails(){$("#details-modal").hidden=true}
 function savePlaybackProgress(){const video=$("#video-player");if(!video||!state.selected||!Number.isFinite(video.duration)||!video.duration)return;state.progress[state.selected]={current:video.currentTime,duration:video.duration};save("tv-progress:"+state.profile,state.progress);renderContinue()}
+let activeHls=null;
+function clearPlayer(){
+ if(activeHls){activeHls.destroy();activeHls=null}
+ const video=$("#video-player");video.pause();video.removeAttribute("src");video.load();video.hidden=false;$("#player-media").replaceChildren(video);
+}
+function attachDirectMedia(url,type){
+ const video=$("#video-player");video.hidden=false;
+ if(type==="hls" && !video.canPlayType("application/vnd.apple.mpegurl")){
+  const loadHls=()=>{if(!window.Hls){$("#player-message").textContent="O mecanismo HLS não carregou. Verifique a conexão e tente novamente.";return}
+   if(!window.Hls.isSupported()){$("#player-message").textContent="Este navegador não oferece suporte a HLS.";return}
+   activeHls=new window.Hls({enableWorker:true,lowLatencyMode:true});activeHls.loadSource(url);activeHls.attachMedia(video);
+   activeHls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal){$("#player-message").textContent="Falha na transmissão HLS: "+data.type;activeHls.destroy();activeHls=null}});
+  };
+  if(window.Hls)loadHls();else{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js";script.onload=loadHls;script.onerror=()=>{$("#player-message").textContent="Não foi possível carregar o suporte HLS."};document.head.append(script)}
+ }else{video.src=url}
+ video.addEventListener("loadedmetadata",()=>{const saved=state.progress[state.selected];if(saved?.current>0&&saved.current<video.duration)video.currentTime=saved.current;video.play().catch(()=>{$("#player-message").textContent="Toque em reproduzir para iniciar o vídeo."})},{once:true});
+ video.addEventListener("error",()=>{$("#player-message").textContent="A fonte de vídeo não respondeu ou não é compatível."},{once:true});
+}
 function play(){
  const x=findItem(state.selected);if(!x)return;
  if(x.metadataOnly){notify("Este título não tem reprodução conectada.");return}
- $("#player-title").textContent=x.title;
- const video=$("#video-player"),media=$("#player-media");
- video.pause();video.removeAttribute("src");video.load();video.hidden=true;media.replaceChildren();
-  $("#player-message").textContent="Abrindo reprodução…";$("#player-fallback").hidden=true;$("#player-fallback").removeAttribute("href");
+ $("#player-title").textContent=x.title;clearPlayer();const media=$("#player-media");
+ $("#player-message").textContent="Abrindo reprodução…";$("#player-fallback").hidden=true;$("#player-fallback").removeAttribute("href");
  $("#details-modal").hidden=true;$("#player-modal").hidden=false;
+ if(x.hlsUrl||x.mediaUrl){
+  const url=x.hlsUrl||x.mediaUrl;const type=x.hlsUrl?"hls":"file";
+  $("#player-message").textContent=type==="hls"?"Transmissão HLS autorizada.":"Reprodução direta autorizada.";
+  attachDirectMedia(url,type);$("#player-fallback").href=url;$("#player-fallback").textContent="Abrir fonte de vídeo ↗";$("#player-fallback").hidden=false;return;
+ }
  const frame=document.createElement("iframe");frame.title="Player oficial: "+x.title;
  if(x.peertubeUuid){frame.src="https://video.blender.org/videos/embed/"+encodeURIComponent(x.peertubeUuid)+"?autoplay=1&warningTitle=0";$("#player-message").textContent="Player oficial Blender Video. "+(x.license||"");$("#player-fallback").href=x.source||"https://video.blender.org"}
  else if(x.videoId){frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(x.videoId)+"?autoplay=1&rel=0&playsinline=1";$("#player-message").textContent="Player oficial do YouTube. "+(x.credit||"");$("#player-fallback").href="https://www.youtube.com/watch?v="+encodeURIComponent(x.videoId)}
@@ -77,7 +98,7 @@ function play(){
  frame.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.cssText="width:100%;aspect-ratio:16/9;min-height:220px;border:0;background:#000";media.append(frame);
  $("#player-fallback").textContent="Abrir fonte oficial ↗";$("#player-fallback").hidden=false;
 }
-function closePlayer(){savePlaybackProgress();const video=$("#video-player");video.pause();video.removeAttribute("src");video.load();video.hidden=false;$("#player-media").replaceChildren(video);$("#player-modal").hidden=true}
+function closePlayer(){savePlaybackProgress();clearPlayer();$("#player-modal").hidden=true}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-view]");if(n)setView(n.dataset.view);const f=e.target.closest("[data-filter]");if(f)setView(f.dataset.filter==="todos"?"inicio":f.dataset.filter);if(e.target.closest("[data-close]"))closeDetails();if(e.target.closest("[data-player-close]"))closePlayer();if(e.target.closest("[data-profile-close]"))$("#profile-modal").hidden=true});
 $("#search").addEventListener("input",e=>{state.query=e.target.value.trim().toLowerCase();render();$("#search-status").textContent="Pesquisando catálogo local e fontes abertas…";clearTimeout(searchTimer);if(state.query.length>=2)searchTimer=setTimeout(()=>loadOpenCatalog(state.query),350);else{searchRequest++;$("#search-status").textContent="Busca local: "+filtered().length+" resultado(s).";}});
 $("#sort-order").addEventListener("change",render);$("#hero-details").addEventListener("click",()=>details("bigbuck"));$("#hero-list").addEventListener("click",()=>toggle("bigbuck"));$("#modal-play").addEventListener("click",play);$("#modal-favorite").addEventListener("click",()=>toggle(state.selected));$("#player-fullscreen").addEventListener("click",()=>{const target=$("#player-media");if(target.requestFullscreen)target.requestFullscreen().catch(()=>notify("Tela cheia não disponível neste navegador."));else notify("Tela cheia não disponível neste navegador.")});
