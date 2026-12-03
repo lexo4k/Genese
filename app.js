@@ -62,10 +62,12 @@ function toggle(id){state.favorites.has(id)?state.favorites.delete(id):state.fav
 function details(id){const x=findItem(id);if(!x)return;state.selected=id;$("#modal-availability").hidden=true;$("#modal-availability").removeAttribute("href");$("#modal-play").disabled=false;$("#modal-title").textContent=x.title;$("#modal-description").textContent=x.description;$("#modal-type").textContent=x.label+" · "+x.year+" · "+x.duration;$("#modal-art").style.background=x.thumbnailUrl?"linear-gradient(0deg,#080a1070,#080a1070),url("+x.thumbnailUrl+") center/cover":x.videoId?"linear-gradient(0deg,#080a1070,#080a1070),url(https://img.youtube.com/vi/"+encodeURIComponent(x.videoId)+"/hqdefault.jpg) center/cover":"linear-gradient(135deg,"+x.colors.join(",")+")";if(x.localMediaId){$("#modal-note").textContent="Arquivo pessoal armazenado somente neste aparelho. A reprodução é local e não exige conexão com serviço externo."}else $("#modal-note").textContent=(x.videoId||x.peertubeUuid)?"Disponível no player oficial. "+(x.license?"Licença declarada: "+x.license+". ":"")+(x.credit||"Fonte: Blender Video")+" Confirme os termos e créditos na página original.":x.externalOnly?"Serviço externo oficial. A disponibilidade e a reprodução são controladas pelo próprio provedor.":x.metadataOnly?"Informações e imagens do catálogo. Este título ainda não tem reprodução conectada no TelaViva.":"Prévia demonstrativa. Abra a fonte oficial para verificar a programação e a disponibilidade.";const sourceLink=$("#modal-source");if(sourceLink){sourceLink.href=x.source||"https://video.blender.org";sourceLink.hidden=!!x.localMediaId||!(x.source);sourceLink.textContent="Ver página original e licença ↗";}$("#modal-play").textContent=(x.localMediaId||x.hlsUrl||x.mediaUrl||x.videoId||x.peertubeUuid)?"▶ Reproduzir":x.externalOnly?"↗ Abrir serviço oficial":x.metadataOnly?"Reprodução não conectada":"↗ Abrir fonte oficial";$("#modal-play").disabled=!!x.metadataOnly||!!x.externalOnly;$("#modal-favorite").textContent=state.favorites.has(id)?"♥ Na minha lista":"＋ Minha lista";$("#details-modal").hidden=false;if(x.metadataOnly&&x.tmdbId){$("#modal-note").textContent+=" Consultando disponibilidade legal…";fetch("/api/availability?id="+encodeURIComponent(x.tmdbId)+"&type="+encodeURIComponent(x.mediaType)).then(r=>r.json()).then(data=>{if(state.selected!==id)return;if(!data.configured){$("#modal-note").textContent="Metadados fornecidos pelo TMDB. Para verificar onde assistir, o TelaViva precisa do token de parceiro JustWatch.";return}const path=data.fullPath||(data.offers||[]).find(o=>o.full_path)?.full_path;if(path&&path.startsWith("/")){const link=$("#modal-availability");link.href="https://www.justwatch.com"+path;link.hidden=false;$("#modal-note").textContent="Disponibilidade consultada no JustWatch. A reprodução acontece no serviço indicado."}else $("#modal-note").textContent="JustWatch consultado. Nenhuma oferta válida foi retornada para este título no Brasil."}).catch(()=>{$("#modal-note").textContent="Não foi possível consultar a disponibilidade agora."})}}
 function closeDetails(){$("#details-modal").hidden=true}
 function savePlaybackProgress(){const video=$("#video-player");if(!video||!state.selected||!Number.isFinite(video.duration)||!video.duration)return;state.progress[state.selected]={current:video.currentTime,duration:video.duration};save("tv-progress:"+state.profile,state.progress);renderContinue()}
-let activeHls=null,activeObjectUrl=null,playbackSession=0;
+let activeHls=null,activeObjectUrl=null,subtitleObjectUrl=null,playbackSession=0;
 function clearPlayer(){
  playbackSession++;
  if(activeObjectUrl){URL.revokeObjectURL(activeObjectUrl);activeObjectUrl=null}
+ if(subtitleObjectUrl){URL.revokeObjectURL(subtitleObjectUrl);subtitleObjectUrl=null}
+ const videoTrack=$("#video-player");videoTrack.querySelectorAll("track").forEach(track=>track.remove());
  if(activeHls){activeHls.destroy();activeHls=null}
  const video=$("#video-player");video.pause();video.removeAttribute("src");video.load();video.hidden=false;$("#player-media").replaceChildren(video);
 }
@@ -169,7 +171,27 @@ $("#playlist-file").addEventListener("change",async e=>{
  }catch(error){$("#channel-status").textContent="Não foi possível ler a playlist M3U."}
  e.target.value="";
 });
-\n$("#sort-order").addEventListener("change",render);$("#hero-details").addEventListener("click",()=>details("bigbuck"));$("#hero-list").addEventListener("click",()=>toggle("bigbuck"));$("#modal-play").addEventListener("click",play);$("#modal-favorite").addEventListener("click",()=>toggle(state.selected));$("#player-fullscreen").addEventListener("click",()=>{const target=$("#player-media");if(target.requestFullscreen)target.requestFullscreen().catch(()=>notify("Tela cheia não disponível neste navegador."));else notify("Tela cheia não disponível neste navegador.")});
+\n
+$("#subtitle-file").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ const video=$("#video-player"),status=$("#player-message");
+ if($("#player-modal").hidden||video.hidden){status.textContent="Abra um vídeo no player antes de carregar legendas.";e.target.value="";return}
+ try{
+  if(file.size>2*1024*1024)throw new Error("A legenda ultrapassa o limite de 2 MB.");
+  let content=(await file.text()).replace(/^\\uFEFF/,"");
+  if(/\\.srt$/i.test(file.name)){content=content.replace(/(\\d{2}:\\d{2}:\\d{2}),(\\d{3})/g,"$1.$2");content="WEBVTT\\n\\n"+content}
+  else if(!content.trimStart().startsWith("WEBVTT"))content="WEBVTT\\n\\n"+content;
+  if(subtitleObjectUrl)URL.revokeObjectURL(subtitleObjectUrl);
+  subtitleObjectUrl=URL.createObjectURL(new Blob([content],{type:"text/vtt"}));
+  video.querySelectorAll("track").forEach(track=>track.remove());
+  const track=document.createElement("track");track.kind="subtitles";track.label="Legendas";track.srclang="pt";track.src=subtitleObjectUrl;track.default=true;video.append(track);
+  track.addEventListener("load",()=>{track.track.mode="showing"},{once:true});
+  status.textContent="Legenda carregada: "+file.name;
+ }catch(error){status.textContent=error.message||"Não foi possível carregar a legenda."}
+ e.target.value="";
+});
+
+$("#sort-order").addEventListener("change",render);$("#hero-details").addEventListener("click",()=>details("bigbuck"));$("#hero-list").addEventListener("click",()=>toggle("bigbuck"));$("#modal-play").addEventListener("click",play);$("#modal-favorite").addEventListener("click",()=>toggle(state.selected));$("#player-fullscreen").addEventListener("click",()=>{const target=$("#player-media");if(target.requestFullscreen)target.requestFullscreen().catch(()=>notify("Tela cheia não disponível neste navegador."));else notify("Tela cheia não disponível neste navegador.")});
 function renderProfiles(){$("#profiles").replaceChildren();state.profiles.forEach(name=>{const b=document.createElement("button");b.className="profile-choice";if(name===state.profile)b.setAttribute("aria-current","true");const avatar=document.createElement("span");avatar.textContent=name[0].toUpperCase();const label=document.createElement("strong");label.textContent=name;b.append(avatar,label);b.addEventListener("click",()=>{state.profile=name;save("tv-active-profile",name);state.favorites=new Set(read("tv-favorites:"+name,[]));state.progress=read("tv-progress:"+name,{});$("#profile-name").textContent=name;$("#profile-avatar").textContent=name[0].toUpperCase();$("#profile-modal").hidden=true;render();notify("Perfil "+name+" selecionado neste dispositivo")});$("#profiles").append(b)})}
 $("#profile-button").addEventListener("click",()=>{renderProfiles();$("#profile-modal").hidden=false});$("#new-profile").addEventListener("submit",e=>{e.preventDefault();const name=$("#new-profile-name").value.trim();if(!name||state.profiles.some(x=>x.toLowerCase()===name.toLowerCase()))return notify("Escolha um nome diferente.");state.profiles.push(name);save("tv-profiles",state.profiles);$("#new-profile-name").value="";renderProfiles();notify("Perfil criado neste dispositivo")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeDetails();closePlayer();$("#profile-modal").hidden=true}});

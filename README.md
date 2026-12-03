@@ -54,3 +54,5 @@ Nunca publicar credenciais, tokens privados ou URLs secretas de mídia no reposi
 - Biblioteca pessoal de vídeos: importa arquivos de vídeo do dispositivo para armazenamento persistente IndexedDB, lista na biblioteca e reproduz no player HTML5 sem enviar arquivos para servidores. A remoção apaga o arquivo local.
 
 - A lista “Assistir agora” também inclui arquivos pessoais e transmissões adicionadas. O armazenamento local consulta a quota disponível antes de importar e solicita persistência ao navegador quando suportado.
+
+- Legendas externas no player de vídeo: aceita arquivos WebVTT (.vtt) e SubRip (.srt), convertendo SRT para WebVTT durante a sessão. O arquivo de legenda não é enviado para servidores e a URL temporária é liberada ao fechar o player.
