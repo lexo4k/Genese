@@ -52,3 +52,5 @@ Execute `python -m http.server 8080` e abra `http://localhost:8080`. Service wor
 Nunca publicar credenciais, tokens privados ou URLs secretas de mídia no repositório.
 
 - Biblioteca pessoal de vídeos: importa arquivos de vídeo do dispositivo para armazenamento persistente IndexedDB, lista na biblioteca e reproduz no player HTML5 sem enviar arquivos para servidores. A remoção apaga o arquivo local.
+
+- A lista “Assistir agora” também inclui arquivos pessoais e transmissões adicionadas. O armazenamento local consulta a quota disponível antes de importar e solicita persistência ao navegador quando suportado.
