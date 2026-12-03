@@ -50,3 +50,5 @@ Execute `python -m http.server 8080` e abra `http://localhost:8080`. Service wor
 5. Criar apps nativos Android/Android TV, testes em aparelhos e publicação nas lojas.
 
 Nunca publicar credenciais, tokens privados ou URLs secretas de mídia no repositório.
+
+- Biblioteca pessoal de vídeos: importa arquivos de vídeo do dispositivo para armazenamento persistente IndexedDB, lista na biblioteca e reproduz no player HTML5 sem enviar arquivos para servidores. A remoção apaga o arquivo local.
