@@ -3,7 +3,7 @@ on:
   push:
     branches: ["Lexo/NutriFit", "telaviva-core-integration"]
   pull_request:
-    branches: ["Lexo/NutriFit"]
+    branches: ["Lexo/NutriFit", "telaviva-core-integration"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,4 +26,4 @@ jobs:
           grep -q 'id="cards"' index.html
           grep -q 'id="search"' index.html
           grep -q 'data-view="favoritos"' index.html
-          grep -q 'telaviva-shell-v2' service-worker.js
+          grep -q 'telaviva-stream-v15' service-worker.js
