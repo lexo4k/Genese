@@ -178,9 +178,9 @@ $("#subtitle-file").addEventListener("change",async e=>{
  if($("#player-modal").hidden||video.hidden){status.textContent="Abra um vídeo no player antes de carregar legendas.";e.target.value="";return}
  try{
   if(file.size>2*1024*1024)throw new Error("A legenda ultrapassa o limite de 2 MB.");
-  let content=(await file.text()).replace(/^\\uFEFF/,"");
-  if(/\\.srt$/i.test(file.name)){content=content.replace(/(\\d{2}:\\d{2}:\\d{2}),(\\d{3})/g,"$1.$2");content="WEBVTT\\n\\n"+content}
-  else if(!content.trimStart().startsWith("WEBVTT"))content="WEBVTT\\n\\n"+content;
+  let content=(await file.text()).replace(/^\uFEFF/,"");
+  if(/\.srt$/i.test(file.name)){content=content.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,"$1.$2");content="WEBVTT\n\n"+content}
+  else if(!content.trimStart().startsWith("WEBVTT"))content="WEBVTT\n\n"+content;
   if(subtitleObjectUrl)URL.revokeObjectURL(subtitleObjectUrl);
   subtitleObjectUrl=URL.createObjectURL(new Blob([content],{type:"text/vtt"}));
   video.querySelectorAll("track").forEach(track=>track.remove());
