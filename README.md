@@ -58,3 +58,5 @@ Nunca publicar credenciais, tokens privados ou URLs secretas de mídia no reposi
 - Legendas externas no player de vídeo: aceita arquivos WebVTT (.vtt) e SubRip (.srt), convertendo SRT para WebVTT durante a sessão. O arquivo de legenda não é enviado para servidores e a URL temporária é liberada ao fechar o player.
 
 - O progresso de reprodução é gravado em intervalos de até cinco segundos durante a reprodução e ao fechar o player, reduzindo gravações repetidas no armazenamento do navegador.
+
+- Biblioteca VOD própria do usuário: permite cadastrar filmes e séries por URL HTTPS de vídeo MP4/WebM ou HLS, com título e capa opcional. Os metadados ficam no navegador; o vídeo continua hospedado na origem informada e deve ser autorizado pelo usuário.
