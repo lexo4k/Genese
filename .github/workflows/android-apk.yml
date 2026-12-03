@@ -35,6 +35,10 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
+      - name: Prepare web assets
+        run: |
+          mkdir -p www
+          cp index.html app.js styles.css manifest.webmanifest service-worker.js icon.svg www/
       - name: Install dependencies
         run: npm install
       - name: Generate Android project
