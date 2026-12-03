@@ -1,18 +1,7 @@
 name: Build TelaViva Android APK
 on:
   push:
-    branches: ["telaviva-core-integration"]
-    paths:
-      - "app.js"
-      - "index.html"
-      - "styles.css"
-      - "manifest.webmanifest"
-      - "service-worker.js"
-      - "icon.svg"
-      - "package.json"
-      - "package-lock.json"
-      - "capacitor.config.json"
-      - ".github/workflows/android-apk.yml"
+    branches: [telaviva-core-integration]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,38 +9,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout TelaViva
-        uses: actions/checkout@v4
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          node-version: 22
-      - name: Set up Java
-        uses: actions/setup-java@v4
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+          java-version: "17"
+      - run: flutter pub get
+      - name: Build TelaViva APK
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+        run: flutter build apk --release --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_TOKEN" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES"
+      - uses: actions/upload-artifact@v4
         with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0
-      - name: Prepare web assets
-        run: |
-          mkdir -p www
-          cp index.html app.js styles.css manifest.webmanifest service-worker.js icon.svg www/
-      - name: Install dependencies
-        run: npm install
-      - name: Generate Android project
-        run: npx cap add android
-      - name: Sync web app into Android
-        run: npx cap sync android
-      - name: Build debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: telaviva-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: telaviva-android-release
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14

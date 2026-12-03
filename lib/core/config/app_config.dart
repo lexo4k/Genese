@@ -23,7 +23,7 @@ abstract final class AppConfig {
   static bool get hasTmdbCredentials =>
       tmdbReadToken.isNotEmpty || tmdbApiKey.isNotEmpty;
 
-  static const repositoryUrl = 'https://github.com/iamnabink/TelaViva';
+  static const repositoryUrl = 'https://github.com/lexo4k/Genese';
   static const authorUrl = 'https://github.com/iamnabink';
   static const authorName = 'Nabraj Khadka';
   static const authorHandle = 'iamnabink';

@@ -1,4 +1,4 @@
-package com.iamnabink.telaviva
+package com.telaviva.app
 
 import io.flutter.embedding.android.FlutterActivity
 
