@@ -23,3 +23,11 @@
 @media(max-width:680px){.sort-control{margin-left:0;width:100%;justify-content:space-between}.sort-control select{flex:1}.player-top{padding-right:42px}.player-actions{gap:6px}.player-fullscreen{font-size:10px;padding:7px}}
 @media(prefers-reduced-motion:reduce){.content-card{transition:none}.content-card:hover{transform:none}}
 
+
+.live-tools{margin:14px 0 18px;padding:18px;border:1px solid #ffffff20;border-radius:8px;background:linear-gradient(135deg,#172331,#10151f)}
+.live-tools h3{font-size:18px;margin:8px 0}.live-tools p{color:#aeb8c6;font-size:11px;line-height:1.5;max-width:680px}
+.channel-form{display:grid;grid-template-columns:minmax(120px,1fr) minmax(180px,2fr) auto;gap:9px;margin:15px 0}
+.channel-form input{min-width:0;background:#080d15;border:1px solid #ffffff30;border-radius:5px;padding:12px;color:white}
+.playlist-import{display:inline-flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid #ffffff30;border-radius:5px;font-size:11px;color:#f1c4c6;cursor:pointer}
+.playlist-import input{max-width:190px;font-size:10px;color:#c7ced8}
+@media(max-width:680px){.channel-form{grid-template-columns:1fr}.playlist-import{width:100%;justify-content:space-between}}
