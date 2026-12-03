@@ -1,0 +1,9 @@
+{
+  "appId": "com.telaviva.app",
+  "appName": "TelaViva",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
