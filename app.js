@@ -172,7 +172,7 @@ $("#playlist-file").addEventListener("change",async e=>{
  }catch(error){$("#channel-status").textContent="Não foi possível ler a playlist M3U."}
  e.target.value="";
 });
-\n
+
 $("#subtitle-file").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
  const video=$("#video-player"),status=$("#player-message");
