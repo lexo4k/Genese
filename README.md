@@ -56,3 +56,5 @@ Nunca publicar credenciais, tokens privados ou URLs secretas de mídia no reposi
 - A lista “Assistir agora” também inclui arquivos pessoais e transmissões adicionadas. O armazenamento local consulta a quota disponível antes de importar e solicita persistência ao navegador quando suportado.
 
 - Legendas externas no player de vídeo: aceita arquivos WebVTT (.vtt) e SubRip (.srt), convertendo SRT para WebVTT durante a sessão. O arquivo de legenda não é enviado para servidores e a URL temporária é liberada ao fechar o player.
+
+- O progresso de reprodução é gravado em intervalos de até cinco segundos durante a reprodução e ao fechar o player, reduzindo gravações repetidas no armazenamento do navegador.
