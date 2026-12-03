@@ -26,4 +26,4 @@ jobs:
           grep -q 'id="cards"' index.html
           grep -q 'id="search"' index.html
           grep -q 'data-view="favoritos"' index.html
-          grep -q 'telaviva-stream-v16' service-worker.js
+          grep -q 'telaviva-stream-v17' service-worker.js
