@@ -1,7 +1,7 @@
 name: TelaViva quality checks
 on:
   push:
-    branches: ["Lexo/NutriFit"]
+    branches: ["Lexo/NutriFit", "telaviva-core-integration"]
   pull_request:
     branches: ["Lexo/NutriFit"]
   workflow_dispatch:
