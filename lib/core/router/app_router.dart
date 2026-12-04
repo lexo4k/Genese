@@ -4,6 +4,7 @@ import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/features/browse/view/browse_page.dart';
 import 'package:telaviva/features/details/view/details_page.dart';
 import 'package:telaviva/features/home/view/home_page.dart';
+import 'package:telaviva/features/live/view/live_page.dart';
 import 'package:telaviva/features/search/view/search_page.dart';
 import 'package:telaviva/features/watch/view/watch_page.dart';
 import 'package:telaviva/features/watchlist/view/watchlist_page.dart';
@@ -29,6 +30,10 @@ GoRouter createRouter() {
           GoRoute(
             path: '/',
             pageBuilder: (context, state) => _fade(state, const HomePage()),
+          ),
+          GoRoute(
+            path: '/live',
+            pageBuilder: (context, state) => _fade(state, const LivePage()),
           ),
           GoRoute(
             path: '/movies',
