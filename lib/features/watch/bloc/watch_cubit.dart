@@ -180,12 +180,20 @@ class WatchCubit extends Cubit<WatchState> {
       emit(state.copyWith(requestedKind: () => PlaybackKind.trailer));
 
   Future<void> selectEpisode(Episode episode) async {
+    final detail = state.detail;
+    final previousSourceId = state.activeSource?.id;
+    final retainedSources = state.sources
+        .where((source) => !source.id.startsWith('internet-archive-'))
+        .toList();
+    final retainedIndex = retainedSources.indexWhere(
+      (source) => source.id == previousSourceId,
+    );
     emit(state.copyWith(
       season: episode.seasonNumber,
       episode: episode.episodeNumber,
-      requestedKind: () => state.requestedKind,
+      sources: retainedSources,
+      sourceIndex: retainedIndex < 0 ? 0 : retainedIndex,
     ));
-    final detail = state.detail;
     if (detail == null || type != MediaType.tv) return;
     final source = await InternetArchiveSource.find(
       title: episode.name,
@@ -193,10 +201,7 @@ class WatchCubit extends Cubit<WatchState> {
       seriesTitle: detail.title,
     );
     if (source == null || state.isClosed) return;
-    if (!state.sources.any((s) => s.id == source.id)) {
-      emit(state.copyWith(sources: [...state.sources, source]));
-    }
-    final index = state.sources.indexWhere((s) => s.id == source.id);
-    if (index >= 0) selectSource(index);
+    emit(state.copyWith(sources: [...state.sources, source]));
+    selectSource(state.sources.length - 1);
   }
 }
