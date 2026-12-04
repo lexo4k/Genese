@@ -12,9 +12,14 @@ import 'package:media_kit_video/media_kit_video.dart';
 /// Native platforms use libmpv/FFmpeg through MediaKit. Browser playback uses
 /// the browser media stack and remains subject to browser codec/protocol limits.
 class TelaVivaPlayer extends StatefulWidget {
-  const TelaVivaPlayer({required this.url, super.key});
+  const TelaVivaPlayer({
+    required this.url,
+    this.onPlaybackError,
+    super.key,
+  });
 
   final String url;
+  final ValueChanged<String>? onPlaybackError;
 
   @override
   State<TelaVivaPlayer> createState() => _TelaVivaPlayerState();
@@ -26,6 +31,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   bool _opening = true;
   String? _openError;
   double _rate = 1;
+  StreamSubscription<String>? _errorSubscription;
 
   @override
   void initState() {
@@ -42,6 +48,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       ),
     );
     _videoController = VideoController(_player);
+    _errorSubscription = _player.stream.error.listen(_reportError);
     _openSource();
   }
 
@@ -57,12 +64,17 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       if (!mounted) return;
       setState(() => _opening = false);
     } on Object catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _opening = false;
-        _openError = error.toString();
-      });
+      _reportError(error.toString());
     }
+  }
+
+  void _reportError(String error) {
+    if (!mounted || _openError != null) return;
+    setState(() {
+      _opening = false;
+      _openError = error;
+    });
+    widget.onPlaybackError?.call(error);
   }
 
   @override
@@ -76,6 +88,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   @override
   void dispose() {
+    unawaited(_errorSubscription?.cancel());
     unawaited(_player.dispose());
     super.dispose();
   }
