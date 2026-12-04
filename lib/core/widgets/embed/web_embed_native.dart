@@ -23,7 +23,6 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF000000))
-      ..setAllowsInlineMediaPlayback(true)
       ..loadRequest(Uri.parse(widget.url));
   }
 
