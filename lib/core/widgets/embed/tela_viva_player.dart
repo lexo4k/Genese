@@ -260,7 +260,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           itemBuilder: (context) => [
             const PopupMenuItem<String>(
               value: '__auto__',
-              child: Text('Automáticasmático', style: TextStyle(color: Colors.white)),
+              child: Text('Automático', style: TextStyle(color: Colors.white)),
             ),
             ...audios.map((track) => PopupMenuItem<String>(
                   value: track.id,
