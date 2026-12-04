@@ -253,30 +253,35 @@ class MediaDetail extends Equatable {
       final results =
           (json['content_ratings'] as Map<String, dynamic>?)?['results']
               as List<dynamic>?;
-      final match = results
-          ?.whereType<Map<String, dynamic>>()
-          .where((e) => e['iso_3166_1'] == 'US')
-          .firstOrNull;
-      return match?['rating'] as String? ?? '';
+      for (final country in ['BR', 'US']) {
+        final match = results
+            ?.whereType<Map<String, dynamic>>()
+            .where((entry) => entry['iso_3166_1'] == country)
+            .firstOrNull;
+        final rating = match?['rating'] as String? ?? '';
+        if (rating.isNotEmpty) return rating;
+      }
+      return '';
     }
     final results =
         (json['release_dates'] as Map<String, dynamic>?)?['results']
             as List<dynamic>?;
-    final us = results
-        ?.whereType<Map<String, dynamic>>()
-        .where((e) => e['iso_3166_1'] == 'US')
-        .firstOrNull;
-    final dates =
-        (us?['release_dates'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>() ??
-        const <Map<String, dynamic>>[];
-    for (final entry in dates) {
-      final cert = entry['certification'] as String? ?? '';
-      if (cert.isNotEmpty) return cert;
+    for (final country in ['BR', 'US']) {
+      final match = results
+          ?.whereType<Map<String, dynamic>>()
+          .where((entry) => entry['iso_3166_1'] == country)
+          .firstOrNull;
+      final dates =
+          (match?['release_dates'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>() ??
+          const <Map<String, dynamic>>[];
+      for (final entry in dates) {
+        final certification = entry['certification'] as String? ?? '';
+        if (certification.isNotEmpty) return certification;
+      }
     }
     return '';
   }
-
   @override
   List<Object?> get props => [id, type];
 }
