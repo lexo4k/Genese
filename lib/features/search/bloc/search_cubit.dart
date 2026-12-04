@@ -67,13 +67,13 @@ class SearchCubit extends Cubit<SearchState> {
           results: page.items,
         ),
       );
-    } on ApiException catch (error) {
+    } on Object catch (error) {
       if (id != _requestId || isClosed) return;
       emit(
         SearchState(
           status: SearchStatus.failure,
           query: value,
-          error: error.message,
+          error: ApiException.from(error).message,
         ),
       );
     }
