@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:telaviva/core/widgets/embed/web_embed.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 const isEmbedSupported = true;
@@ -39,7 +38,7 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
   }
 
   void _load(String url) {
-    if (WebEmbed.isDirectVideoUrl(url)) {
+    if (_isDirectVideoUrl(url)) {
       final safeUrl = _escapeHtml(url);
       _controller.loadHtmlString('''
 <!doctype html>
@@ -78,4 +77,9 @@ video { width: 100%; height: 100%; object-fit: contain; background: #000; }
     controller: _controller,
     key: ValueKey(widget.url),
   );
+}
+
+bool _isDirectVideoUrl(String value) {
+  final path = Uri.tryParse(value)?.path.toLowerCase() ?? '';
+  return path.endsWith('.mp4') || path.endsWith('.webm');
 }
