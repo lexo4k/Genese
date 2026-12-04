@@ -71,7 +71,7 @@ void main() {
         'movie': 'https://example.com/movie.m3u8',
         'headers': {
           'Authorization': 'Bearer safe-token',
-          'X-Injected': 'bad\\r\\nInjected: yes',
+          'X-Injected': 'bad\r\nInjected: yes',
         },
       });
       expect(parsed.headers, {'Authorization': 'Bearer safe-token'});
