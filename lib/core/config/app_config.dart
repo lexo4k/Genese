@@ -1,5 +1,3 @@
-import 'package:telaviva/core/config/stream_source.dart' show StreamSource;
-
 /// Build-time configuration.
 abstract final class AppConfig {
   /// TMDB v4 read access token (JWT).
