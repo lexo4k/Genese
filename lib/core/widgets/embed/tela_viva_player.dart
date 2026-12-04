@@ -332,10 +332,12 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
                     builder: (context, value, _) {
                       final max = value.duration.inMilliseconds
                           .toDouble()
-                          .clamp(1, double.infinity);
+                          .clamp(1, double.infinity)
+                          .toDouble();
                       final current = value.position.inMilliseconds
                           .toDouble()
-                          .clamp(0, max);
+                          .clamp(0, max)
+                          .toDouble();
                       return Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
