@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
-/// TelaViva playback surface for direct files and streaming manifests.
-/// The platform engine handles decoding, buffering and adaptive HLS/DASH
-/// playback where the operating system/browser supports the stream.
+/// TelaViva's advanced playback engine.
+///
+/// Native platforms use libmpv/FFmpeg through MediaKit. Browser playback uses
+/// the browser media stack and remains subject to browser codec/protocol limits.
 class TelaVivaPlayer extends StatefulWidget {
   const TelaVivaPlayer({required this.url, super.key});
 
@@ -17,38 +19,42 @@ class TelaVivaPlayer extends StatefulWidget {
 }
 
 class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
-  late VideoPlayerController _controller;
-  bool _ready = false;
-  bool _failed = false;
-  bool _showControls = true;
-  double _speed = 1;
-
-  VideoFormat? get _formatHint {
-    final path = Uri.tryParse(widget.url)?.path.toLowerCase() ?? '';
-    if (path.endsWith('.m3u8')) return VideoFormat.hls;
-    if (path.endsWith('.mpd')) return VideoFormat.dash;
-    return null;
-  }
+  late final Player _player;
+  late final VideoController _videoController;
+  bool _opening = true;
+  String? _openError;
+  double _rate = 1;
 
   @override
   void initState() {
     super.initState();
-    _initialize();
+    _player = Player(
+      configuration: const PlayerConfiguration(
+        title: 'TelaViva',
+        ready: null,
+      ),
+    );
+    _videoController = VideoController(_player);
+    _openSource();
   }
 
-  Future<void> _initialize() async {
-    _controller = VideoPlayerController.networkUrl(
-      Uri.parse(widget.url),
-      formatHint: _formatHint,
-    );
+  Future<void> _openSource() async {
+    if (mounted) {
+      setState(() {
+        _opening = true;
+        _openError = null;
+      });
+    }
     try {
-      await _controller.initialize();
-      await _controller.setLooping(false);
+      await _player.open(Media(widget.url));
       if (!mounted) return;
-      setState(() => _ready = true);
-      await _controller.play();
-    } on Exception {
-      if (mounted) setState(() => _failed = true);
+      setState(() => _opening = false);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _opening = false;
+        _openError = error.toString();
+      });
     }
   }
 
@@ -56,234 +62,394 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   void didUpdateWidget(covariant TelaVivaPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
-      unawaited(_controller.dispose());
-      _ready = false;
-      _failed = false;
-      _speed = 1;
-      _initialize();
+      _rate = 1;
+      _openSource();
     }
   }
 
   @override
   void dispose() {
-    unawaited(_controller.dispose());
+    unawaited(_player.dispose());
     super.dispose();
   }
 
   String _time(Duration value) {
+    final hours = value.inHours;
     final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
-    final hours = value.inHours;
     return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+  }
+
+  String _videoLabel(VideoTrack track) {
+    final resolution = track.h == null ? '' : ' · ${track.h}p';
+    final title = track.title ?? track.language ?? 'Vídeo';
+    return '$title$resolution';
+  }
+
+  String _audioLabel(AudioTrack track) =>
+      track.title ?? track.language ?? track.codec ?? 'Áudio ${track.id}';
+
+  String _subtitleLabel(SubtitleTrack track) =>
+      track.title ?? track.language ?? 'Legenda ${track.id}';
+
+  Future<void> _showExternalTrackDialog({required bool subtitle}) async {
+    final field = TextEditingController();
+    final uri = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF202020),
+        title: Text(
+          subtitle ? 'Adicionar legenda' : 'Adicionar áudio',
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: TextField(
+          controller: field,
+          keyboardType: TextInputType.url,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            hintText: 'https://...',
+            hintStyle: TextStyle(color: Colors.white54),
+            labelText: 'URL do arquivo',
+            labelStyle: TextStyle(color: Colors.white70),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, field.text.trim()),
+            child: const Text('Adicionar'),
+          ),
+        ],
+      ),
+    );
+    field.dispose();
+    if (uri == null || uri.isEmpty) return;
+    final parsed = Uri.tryParse(uri);
+    if (parsed == null ||
+        (parsed.scheme != 'https' && parsed.scheme != 'http')) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Informe um endereço HTTP ou HTTPS válido.')),
+        );
+      }
+      return;
+    }
+    if (subtitle) {
+      await _player.setSubtitleTrack(
+        SubtitleTrack.uri(uri, title: 'Legenda externa'),
+      );
+    } else {
+      await _player.setAudioTrack(
+        AudioTrack.uri(uri, title: 'Áudio externo'),
+      );
+    }
   }
 
   Future<void> _openFullscreen() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => _TelaVivaFullscreen(controller: _controller),
+        builder: (_) => _TelaVivaFullscreen(
+          controller: _videoController,
+          player: _player,
+        ),
       ),
     );
-    if (mounted) setState(() => _showControls = true);
+  }
+
+  Widget _trackControls(Tracks tracks) {
+    final videos = tracks.video.where((track) => track.id != 'auto' && track.id != 'no').toList();
+    final audios = tracks.audio.where((track) => track.id != 'auto' && track.id != 'no').toList();
+    final subtitles = tracks.subtitle.where((track) => track.id != 'auto' && track.id != 'no').toList();
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (videos.length > 1)
+          PopupMenuButton<VideoTrack>(
+            tooltip: 'Qualidade / faixa de vídeo',
+            color: const Color(0xFF202020),
+            onSelected: _player.setVideoTrack,
+            itemBuilder: (context) => videos
+                .map((track) => PopupMenuItem<VideoTrack>(
+                      value: track,
+                      child: Text(_videoLabel(track), style: const TextStyle(color: Colors.white)),
+                    ))
+                .toList(),
+            icon: const Icon(Icons.high_quality_outlined, color: Colors.white),
+          ),
+        PopupMenuButton<AudioTrack>(
+          tooltip: 'Idioma do áudio',
+          color: const Color(0xFF202020),
+          onSelected: _player.setAudioTrack,
+          itemBuilder: (context) => [
+            const PopupMenuItem<AudioTrack>(
+              value: AudioTrack.auto(),
+              child: Text('Automático', style: TextStyle(color: Colors.white)),
+            ),
+            ...audios.map((track) => PopupMenuItem<AudioTrack>(
+                  value: track,
+                  child: Text(_audioLabel(track), style: const TextStyle(color: Colors.white)),
+                )),
+            const PopupMenuItem<AudioTrack>(
+              value: AudioTrack.no(),
+              child: Text('Sem áudio', style: TextStyle(color: Colors.white)),
+            ),
+            const PopupMenuItem<AudioTrack>(
+              value: AudioTrack.uri('about:blank', title: 'Adicionar áudio'),
+              child: Text('Adicionar áudio externo', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+          icon: const Icon(Icons.audiotrack_rounded, color: Colors.white),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Legendas',
+          color: const Color(0xFF202020),
+          onSelected: (id) async {
+            if (id == '__off__') {
+              await _player.setSubtitleTrack(SubtitleTrack.no());
+            } else if (id == '__auto__') {
+              await _player.setSubtitleTrack(SubtitleTrack.auto());
+            } else if (id == '__external__') {
+              await _showExternalTrackDialog(subtitle: true);
+            } else {
+              final track = subtitles.where((item) => item.id == id).firstOrNull;
+              if (track != null) await _player.setSubtitleTrack(track);
+            }
+          },
+          itemBuilder: (context) => [
+            const PopupMenuItem<String>(
+              value: '__auto__',
+              child: Text('Automáticas', style: TextStyle(color: Colors.white)),
+            ),
+            const PopupMenuItem<String>(
+              value: '__off__',
+              child: Text('Desativar', style: TextStyle(color: Colors.white)),
+            ),
+            ...subtitles.map((track) => PopupMenuItem<String>(
+                  value: track.id,
+                  child: Text(_subtitleLabel(track), style: const TextStyle(color: Colors.white)),
+                )),
+            const PopupMenuItem<String>(
+              value: '__external__',
+              child: Text('Adicionar legenda externa', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+          icon: const Icon(Icons.subtitles_rounded, color: Colors.white),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_failed) {
-      return const ColoredBox(
-        color: Colors.black,
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error_outline_rounded,
-                    color: Colors.white70, size: 34),
-                SizedBox(height: 12),
-                Text(
-                  'O mecanismo de reprodução não conseguiu abrir esta fonte.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w600),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'A causa pode ser endereço expirado, acesso bloqueado, '
-                  'codec não suportado ou proteção DRM. Isso não significa '
-                  'necessariamente que o formato do vídeo seja incompatível.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    if (!_ready) {
-      return const ColoredBox(
-        color: Colors.black,
-        child: Center(child: CircularProgressIndicator(color: Colors.white)),
-      );
-    }
+    if (_openError != null) return _PlaybackError(message: _openError!);
 
     return ColoredBox(
       color: Colors.black,
-      child: Center(
-        child: AspectRatio(
-          aspectRatio: _controller.value.aspectRatio > 0
-              ? _controller.value.aspectRatio
-              : 16 / 9,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _showControls = !_showControls),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                VideoPlayer(_controller),
-                if (_showControls) ...[
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0x66000000),
-                          Colors.transparent,
-                          Color(0x99000000),
-                        ],
-                        stops: [0, .48, 1],
-                      ),
-                    ),
-                    child: SizedBox.expand(),
-                  ),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: IconButton(
-                      tooltip: 'Tela cheia',
-                      color: Colors.white,
-                      onPressed: _openFullscreen,
-                      icon: const Icon(Icons.fullscreen_rounded),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip:
-                        _controller.value.isPlaying ? 'Pausar' : 'Reproduzir',
-                    iconSize: 58,
-                    color: Colors.white,
-                    onPressed: () => setState(() {
-                      _controller.value.isPlaying
-                          ? _controller.pause()
-                          : _controller.play();
-                    }),
-                    icon: Icon(
-                      _controller.value.isPlaying
-                          ? Icons.pause_circle_filled
-                          : Icons.play_circle_fill,
-                    ),
-                  ),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 8,
-                    child: ValueListenableBuilder<VideoPlayerValue>(
-                      valueListenable: _controller,
-                      builder: (context, value, _) {
-                        final duration = value.duration;
-                        final position = value.position;
-                        final max = duration.inMilliseconds
-                            .toDouble()
-                            .clamp(1, double.infinity)
-                            .toDouble();
-                        final current = position.inMilliseconds
-                            .toDouble()
-                            .clamp(0, max)
-                            .toDouble();
-                        return Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Slider(
-                              value: current,
-                              max: max,
-                              onChanged: (next) => _controller.seekTo(
-                                Duration(milliseconds: next.round()),
-                              ),
-                              activeColor: Colors.white,
-                              inactiveColor: Colors.white38,
-                            ),
-                            Row(
-                              children: [
-                                Text(
-                                  '${_time(position)} / ${_time(duration)}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                                const Spacer(),
-                                PopupMenuButton<double>(
-                                  initialValue: _speed,
-                                  tooltip: 'Velocidade',
-                                  color: const Color(0xFF202020),
-                                  onSelected: (speed) {
-                                    setState(() => _speed = speed);
-                                    _controller.setPlaybackSpeed(speed);
-                                  },
-                                  itemBuilder: (_) => <double>[
-                                    0.5, 0.75, 1.0, 1.25, 1.5, 2.0,
-                                  ]
-                                      .map((speed) => PopupMenuItem<double>(
-                                            value: speed,
-                                            child: Text(
-                                              '${speed}x',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ))
-                                      .toList(),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8),
-                                    child: Text(
-                                      '${_speed}x',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Video(
+            controller: _videoController,
+            controls: NoVideoControls,
+            subtitleViewConfiguration: const SubtitleViewConfiguration(
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                backgroundColor: Color(0xCC000000),
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+              padding: EdgeInsets.all(20),
             ),
           ),
-        ),
+          StreamBuilder<String>(
+            stream: _player.stream.error,
+            builder: (context, snapshot) {
+              if (snapshot.data == null || snapshot.data!.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return _PlaybackError(message: snapshot.data!);
+            },
+          ),
+          StreamBuilder<bool>(
+            stream: _player.stream.buffering,
+            initialData: true,
+            builder: (context, snapshot) {
+              if (!(snapshot.data ?? false) && !_opening) {
+                return const SizedBox.shrink();
+              }
+              return const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              );
+            },
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  tooltip: 'Tela cheia',
+                  onPressed: _openFullscreen,
+                  icon: const Icon(Icons.fullscreen_rounded, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 8,
+            child: SafeArea(
+              top: false,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.black.withValues(alpha: 0), Colors.black.withValues(alpha: .82)],
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      StreamBuilder<Duration>(
+                        stream: _player.stream.position,
+                        initialData: Duration.zero,
+                        builder: (context, positionSnapshot) {
+                          final position = positionSnapshot.data ?? Duration.zero;
+                          return StreamBuilder<Duration>(
+                            stream: _player.stream.duration,
+                            initialData: _player.state.duration,
+                            builder: (context, durationSnapshot) {
+                              final duration = durationSnapshot.data ?? Duration.zero;
+                              final max = duration.inMilliseconds.toDouble().clamp(1, double.infinity).toDouble();
+                              final value = position.inMilliseconds.toDouble().clamp(0, max).toDouble();
+                              return Column(
+                                children: [
+                                  Slider(
+                                    value: value,
+                                    max: max,
+                                    onChanged: duration == Duration.zero
+                                        ? null
+                                        : (next) => _player.seek(Duration(milliseconds: next.round())),
+                                    activeColor: Colors.white,
+                                    inactiveColor: Colors.white38,
+                                  ),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        '${_time(position)} / ${_time(duration)}',
+                                        style: const TextStyle(color: Colors.white, fontSize: 11),
+                                      ),
+                                      const Spacer(),
+                                      StreamBuilder<Tracks>(
+                                        stream: _player.stream.tracks,
+                                        initialData: _player.state.tracks,
+                                        builder: (context, snapshot) => _trackControls(snapshot.data ?? _player.state.tracks),
+                                      ),
+                                      PopupMenuButton<double>(
+                                        initialValue: _rate,
+                                        tooltip: 'Velocidade',
+                                        color: const Color(0xFF202020),
+                                        onSelected: (rate) {
+                                          setState(() => _rate = rate);
+                                          _player.setRate(rate);
+                                        },
+                                        itemBuilder: (context) => <double>[0.5, 0.75, 1, 1.25, 1.5, 2]
+                                            .map((rate) => PopupMenuItem<double>(
+                                                  value: rate,
+                                                  child: Text('${rate}x', style: const TextStyle(color: Colors.white)),
+                                                ))
+                                            .toList(),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: Text('${_rate}x', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      ),
+                      StreamBuilder<bool>(
+                        stream: _player.stream.playing,
+                        initialData: _player.state.playing,
+                        builder: (context, snapshot) => IconButton(
+                          iconSize: 42,
+                          color: Colors.white,
+                          onPressed: _player.playOrPause,
+                          icon: Icon((snapshot.data ?? false) ? Icons.pause_circle_filled : Icons.play_circle_fill),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Fullscreen surface shares the active controller, so playback is not restarted.
-class _TelaVivaFullscreen extends StatefulWidget {
-  const _TelaVivaFullscreen({required this.controller});
+class _PlaybackError extends StatelessWidget {
+  const _PlaybackError({required this.message});
 
-  final VideoPlayerController controller;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline_rounded, color: Colors.white70, size: 34),
+                const SizedBox(height: 12),
+                const Text(
+                  'Não foi possível reproduzir esta transmissão.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class _TelaVivaFullscreen extends StatefulWidget {
+  const _TelaVivaFullscreen({required this.controller, required this.player});
+
+  final VideoController controller;
+  final Player player;
 
   @override
   State<_TelaVivaFullscreen> createState() => _TelaVivaFullscreenState();
 }
 
 class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
-  bool _controlsVisible = true;
-
   @override
   void initState() {
     super.initState();
@@ -301,103 +467,38 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
     super.dispose();
   }
 
-  String _time(Duration value) {
-    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return value.inHours > 0
-        ? '${value.inHours}:$minutes:$seconds'
-        : '$minutes:$seconds';
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.black,
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _controlsVisible = !_controlsVisible),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Center(
-                child: AspectRatio(
-                  aspectRatio: widget.controller.value.aspectRatio > 0
-                      ? widget.controller.value.aspectRatio
-                      : 16 / 9,
-                  child: VideoPlayer(widget.controller),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Video(
+              controller: widget.controller,
+              controls: AdaptiveVideoControls,
+              subtitleViewConfiguration: const SubtitleViewConfiguration(
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  backgroundColor: Color(0xCC000000),
+                ),
+                textAlign: TextAlign.center,
+                padding: EdgeInsets.all(24),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: SafeArea(
+                child: IconButton(
+                  tooltip: 'Sair da tela cheia',
+                  color: Colors.white,
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.fullscreen_exit_rounded, size: 30),
                 ),
               ),
-              if (_controlsVisible) ...[
-                IconButton(
-                  iconSize: 64,
-                  color: Colors.white,
-                  onPressed: () => setState(() {
-                    widget.controller.value.isPlaying
-                        ? widget.controller.pause()
-                        : widget.controller.play();
-                  }),
-                  icon: Icon(
-                    widget.controller.value.isPlaying
-                        ? Icons.pause_circle_filled
-                        : Icons.play_circle_fill,
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  right: 12,
-                  child: IconButton(
-                    tooltip: 'Sair da tela cheia',
-                    color: Colors.white,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.fullscreen_exit_rounded, size: 30),
-                  ),
-                ),
-                Positioned(
-                  left: 24,
-                  right: 24,
-                  bottom: 12,
-                  child: ValueListenableBuilder<VideoPlayerValue>(
-                    valueListenable: widget.controller,
-                    builder: (context, value, _) {
-                      final max = value.duration.inMilliseconds
-                          .toDouble()
-                          .clamp(1, double.infinity)
-                          .toDouble();
-                      final current = value.position.inMilliseconds
-                          .toDouble()
-                          .clamp(0, max)
-                          .toDouble();
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Slider(
-                            value: current,
-                            max: max,
-                            onChanged: value.duration == Duration.zero
-                                ? null
-                                : (next) => widget.controller.seekTo(
-                                      Duration(milliseconds: next.round()),
-                                    ),
-                            activeColor: Colors.white,
-                            inactiveColor: Colors.white38,
-                          ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              '${_time(value.position)} / ${_time(value.duration)}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       );
 }
