@@ -30,7 +30,7 @@ class WatchlistPage extends StatelessWidget {
                     SizedBox(
                       height: ShellChrome.of(context) + Insets.lg,
                     ),
-                    const Eyebrow('Saved on this device'),
+                    const Eyebrow('Salvo neste dispositivo'),
                     const SizedBox(height: Insets.xs),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -47,7 +47,7 @@ class WatchlistPage extends StatelessWidget {
                           TextButton(
                             onPressed: () =>
                                 context.read<WatchlistCubit>().clear(),
-                            child: const Text('Clear list'),
+                            child: const Text('Limpar lista'),
                           ),
                       ],
                     ),
@@ -60,14 +60,14 @@ class WatchlistPage extends StatelessWidget {
               SliverToBoxAdapter(
                 child: EmptyView(
                   icon: Icons.bookmark_border_rounded,
-                  eyebrow: 'Your list is empty',
+                  eyebrow: 'Sua lista está vazia',
                   message:
-                      'Save a title from anywhere in TelaViva and it lands '
-                      'here. The list stays in this browser — no account, '
-                      'no server.',
+                      'Salve um título em qualquer lugar do TelaViva e ele aparecerá '
+                      'aqui. A lista fica salva neste navegador — sem conta, '
+                      'sem servidor.',
                   action: FilledButton(
                     onPressed: () => context.go('/'),
-                    child: const Text('Browse titles'),
+                    child: const Text('Explorar títulos'),
                   ),
                 ),
               )
