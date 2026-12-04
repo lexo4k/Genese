@@ -155,7 +155,7 @@ class _Results extends StatelessWidget {
               compact: true,
               eyebrow: 'Nenhum resultado',
               message:
-                  'Nothing in TMDB matches "${state.query}". '
+                  'Nenhum resultado da TMDB corresponde a "${state.query}". '
                   'Confira a escrita ou tente menos palavras.',
             ),
           ),
