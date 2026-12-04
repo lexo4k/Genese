@@ -23,7 +23,7 @@ class WatchProgressRepository {
                 return WatchProgress.fromJson(
                   jsonDecode(entry) as Map<String, dynamic>,
                 );
-              } on FormatException {
+              } on Object {
                 return null;
               }
             })
