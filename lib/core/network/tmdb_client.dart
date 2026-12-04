@@ -25,7 +25,7 @@ class TmdbClient {
               options.queryParameters['api_key'] =
                   AppConfig.effectiveTmdbApiKey;
             }
-            options.queryParameters.putIfAbsent('language', () => 'en-US');
+            options.queryParameters.putIfAbsent('language', () => 'pt-BR');
             handler.next(options);
           },
         ),
