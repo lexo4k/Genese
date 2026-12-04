@@ -45,6 +45,17 @@ void main() {
       );
     });
 
+    test('attempts extensionless and signed HTTP stream URLs in the player', () {
+      expect(
+        WebEmbed.classify('https://cdn.example/live?id=123&token=abc'),
+        PlaybackAddressKind.unknownHttp,
+      );
+      expect(
+        WebEmbed.isDirectVideoUrl('https://cdn.example/live?id=123&token=abc'),
+        isTrue,
+      );
+    });
+
     test('routes native streaming protocols to the advanced engine', () {
       for (final url in [
         'rtsp://stream.example/live',
