@@ -29,6 +29,28 @@ jobs:
             echo "::error::Set TMDB_API_READ_ACCESS_TOKEN (v4) or TMDB_API_KEY (v3) in repository Actions secrets."
             exit 1
           fi
+      - name: Verify TMDB credential against API
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
+        shell: bash
+        run: |
+          if [ -n "$TMDB_V3_KEY" ]; then
+            AUTH_MODE="v3"
+            HTTP_CODE=$(curl -sS -o /tmp/tmdb-check.json -w "%{http_code}" --get --data-urlencode "api_key=$TMDB_V3_KEY" "https://api.themoviedb.org/3/configuration")
+          elif [[ "$TMDB_READ_TOKEN" == *.*.* ]]; then
+            AUTH_MODE="v4"
+            HTTP_CODE=$(curl -sS -o /tmp/tmdb-check.json -w "%{http_code}" -H "Authorization: Bearer $TMDB_READ_TOKEN" "https://api.themoviedb.org/3/configuration")
+          else
+            AUTH_MODE="v3"
+            HTTP_CODE=$(curl -sS -o /tmp/tmdb-check.json -w "%{http_code}" --get --data-urlencode "api_key=$TMDB_READ_TOKEN" "https://api.themoviedb.org/3/configuration")
+          fi
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::TMDB credential validation failed (HTTP $HTTP_CODE, attempted $AUTH_MODE). Update the repository Actions secret with a valid TMDB v3 API key or v4 read access token."
+            cat /tmp/tmdb-check.json
+            exit 1
+          fi
+          echo "TMDB credential accepted (mode: $AUTH_MODE)."
       - name: Build TelaViva APK
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
