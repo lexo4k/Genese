@@ -20,9 +20,12 @@ Widget buildEmbed(String url) {
             ..allowFullscreen = true
             ..allow =
                 'autoplay; fullscreen; encrypted-media; picture-in-picture'
-            // No sandbox attribute: some providers refuse to render inside one.
-            // Without it the framed page can open windows and navigate the top
-            // frame, so only point TELAVIVA_SOURCES at hosts you trust.
+            // Sandboxing prevents embedded providers from navigating the app
+            // shell or launching popups while retaining in-frame playback.
+            ..setAttribute(
+              'sandbox',
+              'allow-scripts allow-same-origin allow-forms allow-presentation',
+            )
             // YouTube refuses to embed when it gets no referrer (error 153), so
             // send the origin but never the full path.
             ..setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
