@@ -36,7 +36,8 @@ class InternetArchiveSource {
           'q': 'mediatype:movies AND title:"$safeTitle"$seriesConstraint AND '
               '(licenseurl:*publicdomain* OR licenseurl:*zero*)',
           'fl[]': ['identifier', 'title', 'description', 'licenseurl'],
-          'rows': 20,
+          'rows': 100,
+          'sort[]': 'downloads desc',
           'page': 1,
           'output': 'json',
         },
@@ -85,6 +86,18 @@ class InternetArchiveSource {
 
   static String _escape(String value) =>
       value.trim().replaceAll(r'\\', ' ').replaceAll('"', r'\"');
+
+  static bool _matchesTitle(String candidate, String wanted) {
+    final normalized = _normalize(candidate);
+    if (normalized == wanted) return true;
+    // Archive uploaders often append the original release year to the title.
+    final withoutYear = normalized.replaceFirst(RegExp(r'\\s+\\d{4}      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
+}
+), '');
+    return withoutYear == wanted;
+  }
 
   static String _normalize(String value) => value
       .toLowerCase()
