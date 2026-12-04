@@ -31,7 +31,7 @@ class BrowsePage extends StatelessWidget {
 
   final MediaType type;
 
-  /// Where the page starts — from the URL, so "See all" links and shared
+  /// Where the page starts — from the URL, so "Ver tudo" links and shared
   /// addresses open on the same narrowing.
   final MediaFilter filter;
 
@@ -75,7 +75,7 @@ class BrowseView extends StatelessWidget {
 
         if (state.status == BrowseStatus.failure && state.items.isEmpty) {
           return ErrorView(
-            message: state.error ?? 'TelaViva could not reach TMDB.',
+            message: state.error ?? 'O TelaViva não conseguiu acessar o catálogo.',
             onRetry: cubit.start,
           );
         }
@@ -102,14 +102,14 @@ class BrowseView extends StatelessWidget {
             if (!state.isBusy && state.items.isEmpty)
               SliverToBoxAdapter(
                 child: EmptyView(
-                  eyebrow: 'No matches',
+                  eyebrow: 'Nenhum resultado',
                   message:
-                      'Nothing in TMDB matches every filter at once. Try '
-                      'removing one — genre plus language plus decade '
-                      'narrows things quickly.',
+                      'Nenhum título corresponde a todos os filtros. Tente '
+                      'remover um filtro — gênero, idioma e década '
+                      'reduzem bastante os resultados.',
                   action: OutlinedButton(
                     onPressed: cubit.clearFilter,
-                    child: const Text('Clear filters'),
+                    child: const Text('Limpar filtros'),
                   ),
                 ),
               ),
@@ -136,13 +136,13 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCompact = MediaQuery.sizeOf(context).width < Breakpoints.compact;
-    final heading = type == MediaType.movie ? 'Films' : 'Series';
+    final heading = type == MediaType.movie ? 'Filmes' : 'Séries';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: ShellChrome.of(context) + Insets.lg),
-        const Eyebrow('Browse the catalogue'),
+        const Eyebrow('Explorar catálogo'),
         const SizedBox(height: Insets.xs),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -179,7 +179,7 @@ String _yearLabel(int from, int? to) {
   return '$from–$to';
 }
 
-/// Films ⇄ Series without losing the filter — a Netflix "See all" can show
+/// Films ⇄ Series without losing the filter — a Netflix "Ver tudo" can show
 /// its series too.
 class _TypeSwitch extends StatelessWidget {
   const _TypeSwitch({required this.type, required this.filter});
@@ -195,8 +195,8 @@ class _TypeSwitch extends StatelessWidget {
       spacing: Insets.xs,
       children: [
         for (final (option, label) in [
-          (MediaType.movie, 'Films'),
-          (MediaType.tv, 'Series'),
+          (MediaType.movie, 'Filmes'),
+          (MediaType.tv, 'Séries'),
         ])
           ChoiceChip(
             label: Text(label),
@@ -242,7 +242,7 @@ class _FilterButton extends StatelessWidget {
         size: 18,
         color: count > 0 ? AppColors.lamp : AppColors.screen,
       ),
-      label: Text(count > 0 ? 'Filters · $count' : 'Filters'),
+      label: Text(count > 0 ? 'Filters · $count' : 'Filtros'),
     );
   }
 }
@@ -337,7 +337,7 @@ class _ActiveFilters extends StatelessWidget {
             ),
           TextButton(
             onPressed: cubit.clearFilter,
-            child: const Text('Clear all'),
+            child: const Text('Limpar tudo'),
           ),
         ],
       ),
@@ -377,7 +377,7 @@ class _LoadMore extends StatelessWidget {
     if (!state.hasMore) {
       return Center(
         child: Text(
-          "That's every match.",
+          "Você chegou ao fim dos resultados.",
           style: AppTypography.monoStyle(),
         ),
       );
@@ -395,7 +395,7 @@ class _LoadMore extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(Icons.expand_more_rounded, size: 20),
-        label: Text(isLoading ? 'Loading' : 'Load more'),
+        label: Text(isLoading ? 'Carregando' : 'Carregar mais'),
       ),
     );
   }
@@ -436,7 +436,7 @@ class _DiscoveryPresets extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Eyebrow('Try browsing by'),
+          const Eyebrow('Experimente explorar por'),
           const SizedBox(height: Insets.xs),
           Wrap(
             spacing: Insets.xs,
