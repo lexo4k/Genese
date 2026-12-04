@@ -50,7 +50,9 @@ class WebEmbed extends StatelessWidget {
 
     final scheme = uri.scheme.toLowerCase();
     if (scheme == 'file') {
-      return PlaybackAddressKind.progressive;
+      return kIsWeb
+          ? PlaybackAddressKind.unsupportedProtocol
+          : PlaybackAddressKind.progressive;
     }
     if (uri.host.isEmpty) return PlaybackAddressKind.invalid;
     if (_nativeProtocols.contains(scheme)) {
