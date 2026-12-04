@@ -200,7 +200,7 @@ class WatchCubit extends Cubit<WatchState> {
       type: MediaType.tv,
       seriesTitle: detail.title,
     );
-    if (source == null || state.isClosed) return;
+    if (source == null || isClosed) return;
     emit(state.copyWith(sources: [...state.sources, source]));
     selectSource(state.sources.length - 1);
   }
