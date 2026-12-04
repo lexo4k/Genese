@@ -85,12 +85,18 @@ void main() {
       expect(withRuntime(null).runtime, isNull);
     });
 
-    test('reads the US certification for a movie', () {
+    test('prefers Brazilian movie certification over the US rating', () {
       final detail = MediaDetail.fromJson(
         payload(
           extra: {
             'release_dates': {
               'results': [
+                {
+                  'iso_3166_1': 'BR',
+                  'release_dates': [
+                    {'certification': '16'},
+                  ],
+                },
                 {
                   'iso_3166_1': 'GB',
                   'release_dates': [
@@ -111,9 +117,46 @@ void main() {
         type: MediaType.movie,
       );
 
+      expect(detail.certification, '16');
+    });
+
+    test('uses US movie certification when Brazil has no record', () {
+      final detail = MediaDetail.fromJson(
+        payload(
+          extra: {
+            'release_dates': {
+              'results': [
+                {
+                  'iso_3166_1': 'US',
+                  'release_dates': [
+                    {'certification': 'R'},
+                  ],
+                },
+              ],
+            },
+          },
+        ),
+        type: MediaType.movie,
+      );
       expect(detail.certification, 'R');
     });
 
+    test('prefers Brazilian content rating for a series', () {
+      final detail = MediaDetail.fromJson(
+        const {
+          'id': 1396,
+          'name': 'Breaking Bad',
+          'content_ratings': {
+            'results': [
+              {'iso_3166_1': 'US', 'rating': 'TV-MA'},
+              {'iso_3166_1': 'BR', 'rating': '16'},
+            ],
+          },
+        },
+        type: MediaType.tv,
+      );
+      expect(detail.certification, '16');
+    });
     test('summarises seasons for a series', () {
       final detail = MediaDetail.fromJson(
         const {
