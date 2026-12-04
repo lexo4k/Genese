@@ -23,11 +23,11 @@ class ErrorView extends StatelessWidget {
       compact: compact,
       icon: Icons.wifi_tethering_off_rounded,
       iconColor: AppColors.filament,
-      eyebrow: 'Signal lost',
+      eyebrow: 'Conexão perdida',
       message: message,
       action: onRetry == null
           ? null
-          : FilledButton(onPressed: onRetry, child: const Text('Try again')),
+          : FilledButton(onPressed: onRetry, child: const Text('Tentar novamente')),
     );
   }
 }
