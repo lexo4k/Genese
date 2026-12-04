@@ -105,7 +105,7 @@ void main() {
 
     test('rejects unsupported schemes and malformed addresses', () {
       expect(
-        WebEmbed.classify('magnet:?xt=urn:btih:example'),
+        WebEmbed.classify('smb://cdn.example/video'),
         PlaybackAddressKind.unsupportedProtocol,
       );
       expect(
