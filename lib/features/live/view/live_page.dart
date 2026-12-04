@@ -32,7 +32,7 @@ class _LiveChannel {
 const _channels = [
   _LiveChannel(
     name: 'CazéTV',
-    description: 'Futebol e grandes eventos esportivos ao vivo, quando houver transmissão.',
+    description: 'Futebol e grandes eventos esportivos ao vivo, quando disponíveis.',
     channelId: 'UCZiYbVptd3PVPf4f6eR6UaQ',
     youtubeUrl: 'https://www.youtube.com/@CazeTV/live',
   ),
@@ -151,8 +151,8 @@ class _LivePageState extends State<LivePage> {
                 ),
                 const SizedBox(height: Insets.md),
                 Text(
-                  'O player mostra a transmissão quando o canal está ao vivo. '
-                  'Se não houver evento ativo ou o canal bloquear a incorporação, o player permanecerá indisponível dentro do app.',
+                  'O player exibe a transmissão quando o canal está ao vivo. '
+                  'Se não houver evento ativo ou o canal bloquear a reprodução incorporada, o player ficará indisponível no aplicativo.',
                   style: AppTypography.bodyStyle(
                     size: 12,
                     color: AppColors.screenDim,
