@@ -145,10 +145,12 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                         final position = value.position;
                         final max = duration.inMilliseconds
                             .toDouble()
-                            .clamp(1, double.infinity);
+                            .clamp(1, double.infinity)
+                            .toDouble();
                         final current = position.inMilliseconds
                             .toDouble()
-                            .clamp(0, max);
+                            .clamp(0, max)
+                            .toDouble();
                         return Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
