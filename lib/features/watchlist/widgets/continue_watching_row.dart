@@ -38,13 +38,13 @@ class ContinueWatchingRow extends HookWidget {
                 Row(
                   children: [
                     Text(
-                      'Jump back in',
+                      'Continuar assistindo',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const Spacer(),
                     TextButton(
                       onPressed: context.read<ContinueWatchingCubit>().clear,
-                      child: const Text('Clear'),
+                      child: const Text('Limpar'),
                     ),
                   ],
                 ),
@@ -192,7 +192,7 @@ class _RemoveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Remove from this row',
+      message: 'Remover desta lista',
       child: IconButton(
         onPressed: () => context.read<ContinueWatchingCubit>().remove(entry),
         iconSize: 15,
