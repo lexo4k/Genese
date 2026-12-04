@@ -8,10 +8,12 @@ The native Android/iOS/desktop player uses MediaKit with libmpv/FFmpeg for broad
 
 - MP4, MOV, MKV, WebM, MPEG-TS and other media containers supported by the bundled FFmpeg build.
 - HLS and DASH playback where the stream and platform support them.
-- Native RTSP, RTMP/RTMPS, UDP, TCP, SRT and RIST transport attempts.
+- Native RTSP/RTP, RTMP/RTMPS, UDP, TCP, SRT and RIST transport attempts.
+- Native local-file URI playback where Android grants the app access to the file.
 - Play/pause, seeking, fullscreen and playback speed.
 - Audio-track and subtitle-track selection, external audio/subtitle URLs, and subtitle rendering.
 - HLS bitrate policy selection on native platforms.
+- A bounded source-open timeout and an in-player retry action for transient network failures.
 - Per-source HTTP headers for authorized endpoints that require authentication, a referrer or a custom user agent.
 
 On the web, playback is handled by browser media capabilities. Browser codec support, HLS/DASH support, cross-origin rules and autoplay policies vary. Native protocols such as RTSP and RTMP are not available in ordinary browser playback.
