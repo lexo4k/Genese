@@ -57,10 +57,10 @@ class SearchView extends HookWidget {
                 SizedBox(
                   height: ShellChrome.of(context) + Insets.lg,
                 ),
-                const Eyebrow('Search the catalogue'),
+                const Eyebrow('Pesquisar no catálogo'),
                 const SizedBox(height: Insets.xs),
                 Text(
-                  'Find something to watch',
+                  'Encontre algo para assistir',
                   style: AppTypography.displayStyle(
                     size: isCompact ? 30 : 42,
                   ),
@@ -78,7 +78,7 @@ class SearchView extends HookWidget {
                       color: AppColors.emulsion,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Title, franchise, or character',
+                      hintText: 'Título, franquia ou personagem',
                       prefixIcon: const Icon(
                         Icons.search_rounded,
                         color: AppColors.screenDim,
@@ -87,7 +87,7 @@ class SearchView extends HookWidget {
                       suffixIcon: controller.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Clear search',
+                              tooltip: 'Limpar pesquisa',
                               icon: const Icon(Icons.close_rounded, size: 18),
                               color: AppColors.screenDim,
                               onPressed: () {
@@ -135,8 +135,8 @@ class _Results extends StatelessWidget {
             child: EmptyView(
               compact: true,
               icon: Icons.search_rounded,
-              eyebrow: 'Nothing searched yet',
-              message: 'Start typing and results appear as you go.',
+              eyebrow: 'Você ainda não pesquisou',
+              message: 'Digite para ver os resultados.',
             ),
           ),
           SearchStatus.typing || SearchStatus.loading => SliverPadding(
@@ -146,17 +146,17 @@ class _Results extends StatelessWidget {
           SearchStatus.failure => SliverToBoxAdapter(
             child: ErrorView(
               compact: true,
-              message: state.error ?? 'Search failed.',
+              message: state.error ?? 'A pesquisa falhou.',
               onRetry: context.read<SearchCubit>().retry,
             ),
           ),
           SearchStatus.ready when state.results.isEmpty => SliverToBoxAdapter(
             child: EmptyView(
               compact: true,
-              eyebrow: 'No matches',
+              eyebrow: 'Nenhum resultado',
               message:
                   'Nothing in TMDB matches "${state.query}". '
-                  'Check the spelling, or try fewer words.',
+                  'Confira a escrita ou tente menos palavras.',
             ),
           ),
           SearchStatus.ready => SliverPadding(
