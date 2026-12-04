@@ -34,7 +34,7 @@ class RecommendedRow extends HookWidget {
     return PagePadding(
       vertical: Insets.xl,
       child: MediaRow(
-        title: 'Because you added ${seed.title}',
+        title: 'Recomendados porque você salvou ${seed.title}',
         items: items,
         onSelect: (item) => context.push('/title/${item.type.wire}/${item.id}'),
       ),
