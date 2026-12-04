@@ -203,6 +203,9 @@ class WatchCubit extends Cubit<WatchState> {
     required String title,
     required MediaType type,
   }) async {
+    // Public archives in this app are verified movie records, not episode
+    // providers. TV episodes require an explicit episode-aware source.
+    if (type != MediaType.movie) return const [];
     // A single offline or rate-limited archive must never prevent the
     // remaining providers from returning a playable source.
     final results = await Future.wait<Object?>([
