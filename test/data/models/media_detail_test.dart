@@ -78,9 +78,9 @@ void main() {
         type: MediaType.movie,
       );
 
-      expect(withRuntime(136).runtime, '2h 16m');
-      expect(withRuntime(120).runtime, '2h');
-      expect(withRuntime(48).runtime, '48m');
+      expect(withRuntime(136).runtime, '2 h 16 min');
+      expect(withRuntime(120).runtime, '2 h');
+      expect(withRuntime(48).runtime, '48 min');
       expect(withRuntime(0).runtime, isNull);
       expect(withRuntime(null).runtime, isNull);
     });
@@ -182,8 +182,8 @@ void main() {
         type: MediaType.tv,
       );
 
-      expect(detail.seasonSummary, '5 seasons');
-      expect(detail.runtime, '47m');
+      expect(detail.seasonSummary, '5 temporadas');
+      expect(detail.runtime, '47 min');
       // Seasons with no episodes are dropped.
       expect(detail.seasons.single.seasonNumber, 1);
     });
