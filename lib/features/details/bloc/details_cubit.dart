@@ -74,6 +74,7 @@ class DetailsCubit extends Cubit<DetailsState> {
     emit(state.copyWith(status: DetailsStatus.loading));
     try {
       final detail = await _repository.detail(type, id);
+      if (isClosed) return;
       emit(state.copyWith(status: DetailsStatus.ready, detail: detail));
 
       // Open on the requested season when it exists, else the first real one.
@@ -83,6 +84,7 @@ class DetailsCubit extends Cubit<DetailsState> {
           seasons.firstOrNull;
       if (opening != null) await selectSeason(opening.seasonNumber);
     } on Object catch (error) {
+      if (isClosed) return;
       emit(
         state.copyWith(status: DetailsStatus.failure, error: ApiException.from(error).message),
       );
