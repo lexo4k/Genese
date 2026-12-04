@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 /// Native TelaViva playback surface for direct media manifests and files.
@@ -67,6 +68,16 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         : '$minutes:$seconds';
   }
 
+
+  Future<void> _openFullscreen() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _TelaVivaFullscreen(controller: _controller),
+      ),
+    );
+    if (mounted) setState(() => _showControls = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_failed) {
@@ -118,6 +129,17 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                       ),
                     ),
                     child: SizedBox.expand(),
+                  ),
+
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: IconButton(
+                      tooltip: 'Tela cheia',
+                      color: Colors.white,
+                      onPressed: _openFullscreen,
+                      icon: const Icon(Icons.fullscreen_rounded),
+                    ),
                   ),
                   IconButton(
                     tooltip: _controller.value.isPlaying ? 'Pausar' : 'Reproduzir',
@@ -218,4 +240,134 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       ),
     );
   }
+}
+
+
+/// Fullscreen surface shares the active controller, so playback is not restarted.
+class _TelaVivaFullscreen extends StatefulWidget {
+  const _TelaVivaFullscreen({required this.controller});
+
+  final VideoPlayerController controller;
+
+  @override
+  State<_TelaVivaFullscreen> createState() => _TelaVivaFullscreenState();
+}
+
+class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
+  bool _controlsVisible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    super.dispose();
+  }
+
+  String _time(Duration value) {
+    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return value.inHours > 0
+        ? '${value.inHours}:$minutes:$seconds'
+        : '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.black,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _controlsVisible = !_controlsVisible),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Center(
+                child: AspectRatio(
+                  aspectRatio: widget.controller.value.aspectRatio > 0
+                      ? widget.controller.value.aspectRatio
+                      : 16 / 9,
+                  child: VideoPlayer(widget.controller),
+                ),
+              ),
+              if (_controlsVisible) ...[
+                IconButton(
+                  iconSize: 64,
+                  color: Colors.white,
+                  onPressed: () => setState(() {
+                    widget.controller.value.isPlaying
+                        ? widget.controller.pause()
+                        : widget.controller.play();
+                  }),
+                  icon: Icon(
+                    widget.controller.value.isPlaying
+                        ? Icons.pause_circle_filled
+                        : Icons.play_circle_fill,
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 12,
+                  child: IconButton(
+                    tooltip: 'Sair da tela cheia',
+                    color: Colors.white,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.fullscreen_exit_rounded, size: 30),
+                  ),
+                ),
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  bottom: 12,
+                  child: ValueListenableBuilder<VideoPlayerValue>(
+                    valueListenable: widget.controller,
+                    builder: (context, value, _) {
+                      final max = value.duration.inMilliseconds
+                          .toDouble()
+                          .clamp(1, double.infinity);
+                      final current = value.position.inMilliseconds
+                          .toDouble()
+                          .clamp(0, max);
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Slider(
+                            value: current,
+                            max: max,
+                            onChanged: value.duration == Duration.zero
+                                ? null
+                                : (next) => widget.controller.seekTo(
+                                      Duration(milliseconds: next.round()),
+                                    ),
+                            activeColor: Colors.white,
+                            inactiveColor: Colors.white38,
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '${_time(value.position)} / ${_time(value.duration)}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
 }
