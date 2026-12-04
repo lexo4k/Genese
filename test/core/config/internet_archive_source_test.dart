@@ -7,7 +7,6 @@ void main() {
     final sources = await InternetArchiveSource.findAll(
       title: 'Pilot',
       type: MediaType.tv,
-      seriesTitle: 'Example Series',
     );
     expect(sources, isEmpty);
   });
