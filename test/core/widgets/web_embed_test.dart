@@ -53,6 +53,22 @@ void main() {
       );
     });
 
+    test('routes free provider homepages into the in-app browser', () {
+      for (final url in [
+        'https://pluto.tv/br/live-tv',
+        'https://watch.plex.tv/',
+        'https://play.mercadolivre.com.br/',
+        'https://globoplay.globo.com/',
+        'https://telabrasil.cultura.gov.br/',
+        'https://libreflix.org/',
+      ]) {
+        expect(
+          WebEmbed.classify(url),
+          PlaybackAddressKind.providerPage,
+          reason: url,
+        );
+      }
+    });
     test('attempts extensionless and signed HTTP stream URLs in the player', () {
       expect(
         WebEmbed.classify('https://cdn.example/live?id=123&token=abc'),
