@@ -203,8 +203,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                                     setState(() => _speed = speed);
                                     _controller.setPlaybackSpeed(speed);
                                   },
-                                  itemBuilder: (_) => [0.5, 0.75, 1, 1.25, 1.5, 2]
-                                      .map((speed) => PopupMenuItem(
+                                  itemBuilder: (_) => <double>[0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+                                      .map((speed) => PopupMenuItem<double>(
                                             value: speed,
                                             child: Text(
                                               '${speed}x',
