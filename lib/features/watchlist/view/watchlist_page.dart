@@ -37,7 +37,7 @@ class WatchlistPage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            'My list',
+                            'Minha lista',
                             style: AppTypography.displayStyle(
                               size: isCompact ? 34 : 46,
                             ),
