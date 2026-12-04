@@ -198,6 +198,8 @@ void main() {
       const bollywood = MediaFilter(language: 'hi', country: 'IN');
       expect(bollywood.matchingIndustry, 'Bollywood');
 
+      const brazilian = MediaFilter(language: 'pt', country: 'BR');
+      expect(brazilian.matchingIndustry, 'Cinema brasileiro');
       const justHindi = MediaFilter(language: 'hi');
       expect(justHindi.matchingIndustry, isNull);
     });
