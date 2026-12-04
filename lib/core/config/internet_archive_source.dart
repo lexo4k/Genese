@@ -26,14 +26,15 @@ class InternetArchiveSource {
     return all.firstOrNull;
   }
 
-  /// Returns up to five independently playable matches instead of silently
-  /// discarding every result after the first archive item.
+  /// Returns up to five independently playable matches. HTML embed pages are
+  /// deliberately not returned as media sources: the native player needs a
+  /// real media file URL, not an archive web page.
   static Future<List<StreamSource>> findAll({
     required String title,
     required MediaType type,
     int limit = 5,
   }) async {
-    if (title.trim().isEmpty) return const [];
+    if (title.trim().isEmpty || limit < 1) return const [];
 
     final safeTitle = _escape(title);
     final sources = <StreamSource>[];
@@ -77,11 +78,14 @@ class InternetArchiveSource {
           continue;
         }
 
-        final playableUrl = await _directVideoUrl(identifier) ??
-            'https://archive.org/embed/$identifier';
+        // An /embed/ page is HTML, not a playable video stream. Returning it
+        // made the app show a source that could never open in MediaKit.
+        final playableUrl = await _directVideoUrl(identifier);
+        if (playableUrl == null) continue;
+
         sources.add(StreamSource(
           id: 'internet-archive-$identifier',
-          name: 'Internet Archive · ${candidateTitle.isEmpty ? identifier : candidateTitle}',
+          name: 'Internet Archive · \${candidateTitle.isEmpty ? identifier : candidateTitle}',
           movieTemplate: type == MediaType.movie ? playableUrl : '',
           tvTemplate: type == MediaType.tv ? playableUrl : '',
         ));
@@ -117,7 +121,19 @@ class InternetArchiveSource {
       }).toList();
 
       if (candidates.isEmpty) return null;
+      // Prefer formats with broad browser support before considering size.
+      // On Android, MediaKit can still decode the other formats when needed.
+      int preference(Map<String, dynamic> file) {
+        final name = file['name']?.toString().toLowerCase() ?? '';
+        if (name.endsWith('.mp4') || name.endsWith('.m4v')) return 0;
+        if (name.endsWith('.webm')) return 1;
+        if (name.endsWith('.mov') || name.endsWith('.ogv')) return 2;
+        return 3;
+      }
+
       candidates.sort((a, b) {
+        final byFormat = preference(a).compareTo(preference(b));
+        if (byFormat != 0) return byFormat;
         final aSize = int.tryParse(a['size']?.toString() ?? '') ?? 0;
         final bSize = int.tryParse(b['size']?.toString() ?? '') ?? 0;
         return bSize.compareTo(aSize);
