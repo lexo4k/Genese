@@ -171,15 +171,15 @@ class MediaDetail extends Equatable {
     if (minutes == null || minutes <= 0) return null;
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
-    if (hours == 0) return '${rest}m';
-    if (rest == 0) return '${hours}h';
-    return '${hours}h ${rest}m';
+    if (hours == 0) return '${rest} min';
+    if (rest == 0) return '${hours} h';
+    return '${hours} h ${rest} min';
   }
 
   String? get seasonSummary {
     final count = numberOfSeasons;
     if (count == null || count <= 0) return null;
-    return count == 1 ? '1 season' : '$count seasons';
+    return count == 1 ? '1 temporada' : '$count temporadas';
   }
 
   List<String> get directors => crew
