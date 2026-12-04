@@ -64,6 +64,14 @@ class StreamSource extends Equatable {
   List<Object?> get props => [id, name, movieTemplate, tvTemplate, headers];
 }
 
+String _validTemplate(Object? value) {
+  if (value is! String) return '';
+  final template = value.trim();
+  return RegExp(r'^https?://\S+$', caseSensitive: false).hasMatch(template)
+      ? template
+      : '';
+}
+
 /// Parses the TELAVIVA_SOURCES define once, at first use. Invalid entries are
 /// skipped individually so one malformed source cannot prevent the app from
 /// starting or hide other valid sources.
@@ -113,11 +121,5 @@ abstract final class StreamSources {
       headers.keys.every((key) =>
           key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
 
-  static String _validTemplate(Object? value) {
-    if (value is! String) return '';
-    final template = value.trim();
-    return RegExp(r'^https?://\S+$', caseSensitive: false).hasMatch(template)
-        ? template
-        : '';
-  }
+
 }
