@@ -403,13 +403,12 @@ class _NoPlayback extends StatelessWidget {
         icon: Icons.settings_input_antenna_rounded,
         eyebrow: 'No playback source',
         message: kReleaseMode
-            ? 'TelaViva is a catalogue — this deployment has no playback '
-                  'source, so there is no feature to stream here. The '
-                  'official trailer is available.'
-            : 'This build has no playback source configured. Add '
-                  'TELAVIVA_SOURCES to .env (or the repository secret of '
-                  'the same name for a deploy) to point TelaViva at a '
-                  'library you can stream.',
+            ? 'No matching free, rights-marked copy was found in the '
+                  'Internet Archive for this title. The official trailer '
+                  'is available when provided by TMDB.'
+            : 'No free public-domain copy was found for this title. '
+                  'Licensed sources can also be configured with '
+                  'TELAVIVA_SOURCES.',
         action: state.hasTrailer
             ? OutlinedButton.icon(
                 onPressed: context.read<WatchCubit>().selectTrailer,
