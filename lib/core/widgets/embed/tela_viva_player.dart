@@ -87,6 +87,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           .open(Media(widget.url, httpHeaders: widget.headers))
           .timeout(const Duration(seconds: 35));
       if (!mounted || generation != _openGeneration) return;
+      await _preferPortugueseAudio();
+      if (!mounted || generation != _openGeneration) return;
       final pendingError = _pendingPlayerError;
       if (pendingError != null && pendingError.isNotEmpty) {
         _reportError(pendingError);
@@ -96,6 +98,44 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     } on Object catch (error) {
       if (!mounted || generation != _openGeneration) return;
       _reportError(error.toString());
+    }
+  }
+
+  /// Prefer a Portuguese dub whenever the source exposes one. Keep the
+  /// provider's automatic/default track when no Portuguese track is available.
+  Future<void> _preferPortugueseAudio() async {
+    bool isPortuguese(AudioTrack track) {
+      final language = (track.language ?? '').toLowerCase().replaceAll('_', '-');
+      final title = (track.title ?? '').toLowerCase();
+      return language == 'pt' ||
+          language.startsWith('pt-') ||
+          title.contains('português') ||
+          title.contains('portugues') ||
+          title.contains('portuguese') ||
+          title.contains('brasil') ||
+          title.contains('brazil');
+    }
+
+    var tracks = _player.state.tracks.audio;
+    if (!tracks.any(isPortuguese)) {
+      try {
+        final updated = await _player.stream.tracks
+            .firstWhere((value) => value.audio.any(isPortuguese))
+            .timeout(const Duration(seconds: 4));
+        tracks = updated.audio;
+      } on TimeoutException {
+        return;
+      } on Object {
+        return;
+      }
+    }
+    final preferred = tracks.where(isPortuguese).firstOrNull;
+    if (preferred != null) {
+      try {
+        await _player.setAudioTrack(preferred);
+      } on Object {
+        // A stream can disappear while its tracks are being enumerated.
+      }
     }
   }
 
