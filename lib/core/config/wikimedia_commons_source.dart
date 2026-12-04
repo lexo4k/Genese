@@ -35,14 +35,14 @@ class WikimediaCommonsSource {
           'generator': 'search',
           'gsrnamespace': 6,
           'gsrlimit': 20,
-          'gsrsearch': '"${title.trim()}" filemime:video/mp4 OR filemime:video/webm',
+          'gsrsearch': '"\${title.trim()}" filemime:video/mp4 OR filemime:video/webm',
           'prop': 'imageinfo',
           'iiprop': 'url|mime|extmetadata',
         },
       );
 
-      final pages = response.data?['query'];
-      final rawPages = pages is Map ? pages['pages'] : null;
+      final query = response.data?['query'];
+      final rawPages = query is Map ? query['pages'] : null;
       if (rawPages is! Map) return null;
 
       final wanted = _normalize(title);
@@ -52,7 +52,7 @@ class WikimediaCommonsSource {
         final normalizedFilename = _normalize(
           filename
               .replaceFirst(RegExp(r'^File:', caseSensitive: false), '')
-              .replaceFirst(RegExp(r'\.(mp4|webm)
+              .replaceFirst(RegExp(r'\.(mp4|webm)$', caseSensitive: false), ''),
         );
         if (!_matchesTitle(normalizedFilename, wanted)) continue;
 
@@ -76,15 +76,15 @@ class WikimediaCommonsSource {
         if (!isOpenLicense) continue;
 
         final url = info['url']?.toString();
-        if (url == null || !(url.startsWith('https://upload.wikimedia.org/'))) {
+        if (url == null || !url.startsWith('https://upload.wikimedia.org/')) {
           continue;
         }
 
         final pageId = raw['pageid']?.toString() ?? filename.hashCode.toString();
         final licenseLabel = license.isEmpty ? 'licença aberta' : license;
         return StreamSource(
-          id: 'wikimedia-commons-$pageId',
-          name: 'Wikimedia Commons · $licenseLabel',
+          id: 'wikimedia-commons-\$pageId',
+          name: 'Wikimedia Commons · \$licenseLabel',
           movieTemplate: type == MediaType.movie ? url : '',
           tvTemplate: type == MediaType.tv ? url : '',
         );
@@ -104,69 +104,7 @@ class WikimediaCommonsSource {
 
   static bool _matchesTitle(String candidate, String wanted) {
     if (candidate == wanted) return true;
-    final withoutYear = candidate.replaceFirst(RegExp(r'\s+\d{4}$'), '');
-    return withoutYear == wanted;
-  }
-
-  static String _normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-      .trim();
-}
-, caseSensitive: false), ''),
-        );
-        if (!_matchesTitle(normalizedFilename, wanted)) continue;
-
-        final imageInfo = raw['imageinfo'];
-        if (imageInfo is! List || imageInfo.isEmpty || imageInfo.first is! Map) {
-          continue;
-        }
-        final info = imageInfo.first as Map;
-        final mime = info['mime']?.toString().toLowerCase() ?? '';
-        if (mime != 'video/mp4' && mime != 'video/webm') continue;
-
-        final metadata = info['extmetadata'];
-        if (metadata is! Map) continue;
-        final license = _metadataValue(metadata['LicenseShortName']).toLowerCase();
-        final licenseUrl = _metadataValue(metadata['LicenseUrl']).toLowerCase();
-        final isOpenLicense = license.contains('public domain') ||
-            license.contains('cc0') ||
-            license.contains('cc zero') ||
-            licenseUrl.contains('/publicdomain/') ||
-            licenseUrl.contains('/zero/');
-        if (!isOpenLicense) continue;
-
-        final url = info['url']?.toString();
-        if (url == null || !(url.startsWith('https://upload.wikimedia.org/'))) {
-          continue;
-        }
-
-        final pageId = raw['pageid']?.toString() ?? filename.hashCode.toString();
-        final licenseLabel = license.isEmpty ? 'licença aberta' : license;
-        return StreamSource(
-          id: 'wikimedia-commons-$pageId',
-          name: 'Wikimedia Commons · $licenseLabel',
-          movieTemplate: type == MediaType.movie ? url : '',
-          tvTemplate: type == MediaType.tv ? url : '',
-        );
-      }
-    } on DioException {
-      // Commons being unavailable must never block the catalogue.
-    } on FormatException {
-      // Ignore malformed metadata and retain the other sources.
-    }
-    return null;
-  }
-
-  static String _metadataValue(Object? value) {
-    if (value is Map) return value['value']?.toString() ?? '';
-    return value?.toString() ?? '';
-  }
-
-  static bool _matchesTitle(String candidate, String wanted) {
-    if (candidate == wanted) return true;
-    final withoutYear = candidate.replaceFirst(RegExp(r'\s+\d{4}$'), '');
-    return withoutYear == wanted;
+    return candidate.replaceFirst(RegExp(r'\s+\d{4}$'), '') == wanted;
   }
 
   static String _normalize(String value) => value
