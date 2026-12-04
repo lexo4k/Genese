@@ -2,9 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
-/// Discovers multiple exact-title Internet Archive items whose published
-/// metadata declares Public Domain Mark or CC0. Rights metadata is uploader
-/// supplied; the app keeps the rights label visible for item-level review.
+/// Discovers exact-title Internet Archive video items whose published
+/// metadata declares Public Domain Mark or CC0. This includes individual TV
+/// episodes; an episode is never reused as an entire series. Rights metadata
+/// is uploader supplied and remains subject to item-level review.
 class InternetArchiveSource {
   InternetArchiveSource._();
 
@@ -32,7 +33,7 @@ class InternetArchiveSource {
     required MediaType type,
     int limit = 5,
   }) async {
-    if (title.trim().isEmpty || type != MediaType.movie) return const [];
+    if (title.trim().isEmpty) return const [];
 
     final safeTitle = _escape(title);
     final sources = <StreamSource>[];
@@ -81,8 +82,8 @@ class InternetArchiveSource {
         sources.add(StreamSource(
           id: 'internet-archive-$identifier',
           name: 'Internet Archive · ${candidateTitle.isEmpty ? identifier : candidateTitle}',
-          movieTemplate: playableUrl,
-          tvTemplate: '',
+          movieTemplate: type == MediaType.movie ? playableUrl : '',
+          tvTemplate: type == MediaType.tv ? playableUrl : '',
         ));
       }
     } on DioException {
@@ -104,15 +105,15 @@ class InternetArchiveSource {
       final candidates = files.whereType<Map<String, dynamic>>().where((file) {
         final name = file['name']?.toString().toLowerCase() ?? '';
         final format = file['format']?.toString().toLowerCase() ?? '';
-        return name.endsWith('.mp4') &&
+        final isVideoFile = const [
+          '.mp4', '.m4v', '.webm', '.ogv', '.mov', '.mkv', '.avi', '.mpeg', '.mpg',
+        ].any(name.endsWith);
+        return isVideoFile &&
             !name.contains('sample') &&
             !name.contains('preview') &&
             !name.contains('thumb') &&
-            (format.contains('mpeg4') ||
-                format.contains('mpeg-4') ||
-                format.contains('h.264') ||
-                format.contains('h264') ||
-                format.contains('mp4'));
+            !format.contains('thumbnail') &&
+            !format.contains('sample');
       }).toList();
 
       if (candidates.isEmpty) return null;
