@@ -93,7 +93,18 @@ class WebEmbed extends StatelessWidget {
     final knownVideoSite = host == 'youtube.com' ||
         host.endsWith('.youtube.com') ||
         host == 'youtu.be';
-    if (knownPlayerPath || knownVideoSite) {
+    const providerHosts = {
+      'pluto.tv',
+      'plex.tv',
+      'play.mercadolivre.com.br',
+      'globoplay.globo.com',
+      'telabrasil.cultura.gov.br',
+      'libreflix.org',
+    };
+    final knownProviderHost = providerHosts.any(
+      (domain) => host == domain || host.endsWith('.$domain'),
+    );
+    if (knownPlayerPath || knownVideoSite || knownProviderHost) {
       return PlaybackAddressKind.providerPage;
     }
     return PlaybackAddressKind.unknownHttp;
