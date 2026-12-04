@@ -450,7 +450,6 @@ class _BelowStage extends StatelessWidget {
           _DefaultSourceHint(state: state),
           const SizedBox(height: Insets.sm),
         ],
-        if (state.sources.isNotEmpty) const _SourceAdsNotice(),
         if (state.hasNoSourceConfigured) const _TrailerNotice(),
         if (detail.type == MediaType.tv) ...[
           const SizedBox(height: Insets.lg),
@@ -623,40 +622,6 @@ class _DefaultSourceHint extends StatelessWidget {
 
 /// A quiet reminder that any ads belong to the third-party player, not to
 /// TelaViva, which never serves them.
-class _SourceAdsNotice extends StatelessWidget {
-  const _SourceAdsNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Insets.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            size: 14,
-            color: AppColors.screenDim,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: SelectableCopy(
-              child: Text(
-                'Caution: Some sources may show ads or pop-ups. Those come from '
-                'the player itself, not from TelaViva.',
-                style: AppTypography.bodyStyle(
-                  size: 12,
-                  color: AppColors.screenDim,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Explains, once, why the trailer is playing instead of the feature.
 class _TrailerNotice extends StatelessWidget {
   const _TrailerNotice();
