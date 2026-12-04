@@ -103,7 +103,12 @@ class WebEmbed extends StatelessWidget {
           onPlaybackError: onPlaybackError,
         );
       case PlaybackAddressKind.nativeStream:
-        if (!kIsWeb) return TelaVivaPlayer(url: url);
+        if (!kIsWeb) {
+          return TelaVivaPlayer(
+            url: url,
+            onPlaybackError: onPlaybackError,
+          );
+        }
         return const _SourceDiagnostic(
           title: 'Protocolo não disponível no navegador',
           detail: 'Este protocolo requer o mecanismo nativo do TelaViva. '
