@@ -21,7 +21,12 @@ enum PlaybackAddressKind {
 /// extensionless HTTP streams (including signed URLs). Provider pages are
 /// embedded only after the media engine reports that the URL is not playable.
 class WebEmbed extends StatelessWidget {
-  const WebEmbed({required this.url, this.headers = const {}, super.key});
+  const WebEmbed({
+    required this.url,
+    this.headers = const {},
+    this.onPlaybackError,
+    super.key,
+  });
 
   static bool get isSupported => impl.isEmbedSupported;
 
@@ -83,6 +88,7 @@ class WebEmbed extends StatelessWidget {
 
   final String url;
   final Map<String, String> headers;
+  final ValueChanged<String>? onPlaybackError;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +97,11 @@ class WebEmbed extends StatelessWidget {
       case PlaybackAddressKind.progressive:
       case PlaybackAddressKind.hls:
       case PlaybackAddressKind.dash:
-        return TelaVivaPlayer(url: url, headers: headers);
+        return TelaVivaPlayer(
+          url: url,
+          headers: headers,
+          onPlaybackError: onPlaybackError,
+        );
       case PlaybackAddressKind.nativeStream:
         if (!kIsWeb) return TelaVivaPlayer(url: url);
         return const _SourceDiagnostic(
@@ -100,7 +110,11 @@ class WebEmbed extends StatelessWidget {
               'Abra a versão Android para tentar reproduzi-lo.',
         );
       case PlaybackAddressKind.unknownHttp:
-        return _MediaFirstFallback(url: url, headers: headers);
+        return _MediaFirstFallback(
+          url: url,
+          headers: headers,
+          onPlaybackError: onPlaybackError,
+        );
       case PlaybackAddressKind.providerPage:
         return impl.buildEmbed(url);
       case PlaybackAddressKind.unsupportedProtocol:
@@ -119,10 +133,15 @@ class WebEmbed extends StatelessWidget {
 }
 
 class _MediaFirstFallback extends StatefulWidget {
-  const _MediaFirstFallback({required this.url, required this.headers});
+  const _MediaFirstFallback({
+    required this.url,
+    required this.headers,
+    this.onPlaybackError,
+  });
 
   final String url;
   final Map<String, String> headers;
+  final ValueChanged<String>? onPlaybackError;
 
   @override
   State<_MediaFirstFallback> createState() => _MediaFirstFallbackState();
@@ -137,8 +156,11 @@ class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
     return TelaVivaPlayer(
       url: widget.url,
       headers: widget.headers,
-      onPlaybackError: (_) {
-        if (mounted) setState(() => _useProviderEmbed = true);
+      onPlaybackError: (error) {
+        widget.onPlaybackError?.call(error);
+        if (widget.onPlaybackError == null && mounted) {
+          setState(() => _useProviderEmbed = true);
+        }
       },
     );
   }
