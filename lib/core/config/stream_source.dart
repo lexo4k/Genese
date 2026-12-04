@@ -67,7 +67,18 @@ class StreamSource extends Equatable {
 String _validTemplate(Object? value) {
   if (value is! String) return '';
   final template = value.trim();
-  return RegExp(r'^https?://\S+$', caseSensitive: false).hasMatch(template)
+  final match = RegExp(
+    r'^([a-z][a-z0-9+.-]*)://\\S+$',
+    caseSensitive: false,
+  ).firstMatch(template);
+  if (match == null) return '';
+  const allowedSchemes = {
+    'http', 'https', 'file', 'rtsp', 'rtp', 'rtmp', 'rtmps', 'rtmpe',
+    'rtmpt', 'rtmpte', 'rtmpts', 'udp', 'udplite', 'tcp', 'sctp',
+    'srt', 'srtp', 'rist', 'ftp', 'ftps', 'gopher', 'icecast',
+    'mmsh', 'mmst', 'mms', 'unix',
+  };
+  return allowedSchemes.contains(match.group(1)!.toLowerCase())
       ? template
       : '';
 }
