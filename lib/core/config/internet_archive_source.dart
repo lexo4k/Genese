@@ -38,7 +38,7 @@ class InternetArchiveSource {
     String? seriesTitle,
     int limit = 5,
   }) async {
-    if (title.trim().isEmpty || type == MediaType.person) return const [];
+    if (title.trim().isEmpty || type != MediaType.movie) return const [];
 
     final safeTitle = _escape(title);
     final sources = <StreamSource>[];
@@ -97,8 +97,8 @@ class InternetArchiveSource {
         sources.add(StreamSource(
           id: 'internet-archive-$identifier',
           name: 'Internet Archive · ${candidateTitle.isEmpty ? identifier : candidateTitle}',
-          movieTemplate: type == MediaType.movie ? playableUrl : '',
-          tvTemplate: type == MediaType.tv ? playableUrl : '',
+          movieTemplate: playableUrl,
+          tvTemplate: '',
         ));
       }
     } on DioException {
