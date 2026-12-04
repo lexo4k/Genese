@@ -22,12 +22,12 @@ class Wordmark extends StatelessWidget {
           text: TextSpan(
             style: base,
             children: [
-              const TextSpan(text: 'FREE'),
+              const TextSpan(text: 'TELA'),
               TextSpan(
-                text: 'P',
+                text: 'V',
                 style: base.copyWith(color: AppColors.lamp),
               ),
-              const TextSpan(text: 'LIX'),
+              const TextSpan(text: 'IVA'),
             ],
           ),
         ),
