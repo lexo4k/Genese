@@ -6,26 +6,26 @@ import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/features/settings/bloc/settings_cubit.dart';
 
-/// A curated set of TMDB movie genres for the "Surprise me" preference,
+/// A curated set of TMDB movie genres for the "Surpreenda-me" preference,
 /// as (id, label) pairs.
 const kSurpriseGenres = <(int, String)>[
-  (28, 'Action'),
-  (12, 'Adventure'),
-  (16, 'Animation'),
-  (35, 'Comedy'),
+  (28, 'Ação'),
+  (12, 'Aventura'),
+  (16, 'Animação'),
+  (35, 'Comédia'),
   (80, 'Crime'),
-  (99, 'Documentary'),
+  (99, 'Documentário'),
   (18, 'Drama'),
-  (10751, 'Family'),
-  (14, 'Fantasy'),
-  (36, 'History'),
-  (27, 'Horror'),
-  (9648, 'Mystery'),
+  (10751, 'Família'),
+  (14, 'Fantasia'),
+  (36, 'História'),
+  (27, 'Terror'),
+  (9648, 'Mistério'),
   (10749, 'Romance'),
-  (878, 'Sci-Fi'),
-  (53, 'Thriller'),
-  (10752, 'War'),
-  (37, 'Western'),
+  (878, 'Ficção científica'),
+  (53, 'Suspense'),
+  (10752, 'Guerra'),
+  (37, 'Faroeste'),
 ];
 
 /// Accents a viewer can give their avatar. The first is the default.
@@ -138,14 +138,14 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 const UserAvatar(size: 44),
                 const SizedBox(width: Insets.md),
                 Text(
-                  'Your profile',
+                  'Seu perfil',
                   style: AppTypography.displayStyle(size: 22),
                 ),
               ],
             ),
             const SizedBox(height: Insets.lg),
 
-            const _Label('Display name'),
+            const _Label('Nome de exibição'),
             const SizedBox(height: Insets.xs),
             TextField(
               controller: _name,
@@ -156,7 +156,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 color: AppColors.emulsion,
               ),
               decoration: InputDecoration(
-                hintText: 'Add a name for your avatar',
+                hintText: 'Adicione um nome ao seu perfil',
                 hintStyle: AppTypography.bodyStyle(
                   size: 14,
                   color: AppColors.screenDim,
@@ -183,7 +183,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
             const SizedBox(height: Insets.lg),
 
-            const _Label('Avatar colour'),
+            const _Label('Cor do avatar'),
             const SizedBox(height: Insets.sm),
             BlocBuilder<SettingsCubit, SettingsState>(
               buildWhen: (a, b) => a.accent != b.accent,
@@ -202,11 +202,11 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
             const SizedBox(height: Insets.xl),
 
-            const _Label('Default video source'),
+            const _Label('Fonte de vídeo padrão'),
             const SizedBox(height: Insets.xs),
             Text(
-              'Applies to every title you play. You can still switch sources '
-              'from the player.',
+              'Aplica-se a todos os títulos. Você ainda pode trocar a fonte '
+              'no player.',
               style: AppTypography.bodyStyle(
                 size: 12.5,
                 color: AppColors.screenDim,
@@ -215,7 +215,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             const SizedBox(height: Insets.sm),
             if (sources.isEmpty)
               Text(
-                'This build has no playback sources configured.',
+                'Esta versão não tem fontes de reprodução configuradas.',
                 style: AppTypography.bodyStyle(size: 13.5),
               )
             else
@@ -229,9 +229,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   return Column(
                     children: [
                       _SourceOption(
-                        title: 'First available',
+                        title: 'Primeira disponível',
                         subtitle:
-                            'Let TelaViva pick the first configured source',
+                            'Deixar o TelaViva escolher a primeira fonte disponível',
                         selected: selected == null,
                         onTap: () => cubit.setDefaultSource(null),
                       ),
@@ -247,10 +247,10 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               ),
             const SizedBox(height: Insets.xl),
 
-            const _Label('Favourite genres'),
+            const _Label('Gêneros favoritos'),
             const SizedBox(height: Insets.xs),
             Text(
-              'Tailors your "Surprise me" pick to what you like.',
+              'Tailors your "Surpreenda-me" pick to what you like.',
               style: AppTypography.bodyStyle(
                 size: 12.5,
                 color: AppColors.screenDim,
