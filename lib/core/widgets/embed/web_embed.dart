@@ -10,6 +10,13 @@ class WebEmbed extends StatelessWidget {
 
   static bool get isSupported => impl.isEmbedSupported;
 
+  /// Direct media files need a native HTML5 video element; provider pages
+  /// continue to load as embedded documents.
+  static bool isDirectVideoUrl(String value) {
+    final path = Uri.tryParse(value)?.path.toLowerCase() ?? '';
+    return path.endsWith('.mp4') || path.endsWith('.webm');
+  }
+
   final String url;
 
   @override
