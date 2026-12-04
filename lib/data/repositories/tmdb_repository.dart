@@ -194,6 +194,21 @@ class TmdbRepository {
   }
 
   /// Services carrying titles in [region], most prominent first.
+  /// Per-title streaming, rental and purchase availability for Brazil.
+  /// TMDB's provider data is supplied by JustWatch; it returns discovery
+  /// links, not playable video streams.
+  Future<Map<String, dynamic>?> titleWatchAvailability(
+    MediaType type,
+    int id, {
+    String region = 'BR',
+  }) async {
+    final json = await _client.get('/${type.wire}/$id/watch/providers');
+    final results = json['results'];
+    if (results is! Map) return null;
+    final country = results[region];
+    return country is Map<String, dynamic> ? country : null;
+  }
+
   Future<List<WatchProviderRef>> watchProviders(
     MediaType type,
     String region,
