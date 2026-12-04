@@ -183,18 +183,40 @@ class WatchCubit extends Cubit<WatchState> {
     }
   }
 
+  Future<T> _ignoreSourceFailure<T>(
+    Future<T> Function() request,
+    T fallback,
+  ) async {
+    try {
+      return await request().timeout(const Duration(seconds: 14));
+    } on Object {
+      return fallback;
+    }
+  }
+
   Future<List<StreamSource>> _discoverSources({
     required String title,
     required MediaType type,
     String? seriesTitle,
   }) async {
+    // A single offline or rate-limited archive must never prevent the
+    // remaining providers from returning a playable source.
     final results = await Future.wait<Object?>([
-      WikimediaCommonsSource.find(title: title, type: type),
-      LibraryOfCongressSource.find(title: title, type: type),
-      InternetArchiveSource.findAll(
-        title: title,
-        type: type,
-        seriesTitle: seriesTitle,
+      _ignoreSourceFailure<StreamSource?>(
+        () => WikimediaCommonsSource.find(title: title, type: type),
+        null,
+      ),
+      _ignoreSourceFailure<StreamSource?>(
+        () => LibraryOfCongressSource.find(title: title, type: type),
+        null,
+      ),
+      _ignoreSourceFailure<List<StreamSource>>(
+        () => InternetArchiveSource.findAll(
+          title: title,
+          type: type,
+          seriesTitle: seriesTitle,
+        ),
+        const [],
       ),
     ]);
     return [
