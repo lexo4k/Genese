@@ -51,6 +51,12 @@ jobs:
             exit 1
           fi
           echo "TMDB credential accepted (mode: $AUTH_MODE)."
+      - name: Verify release network permission
+        run: |
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml || {
+            echo "::error::Android release manifest is missing INTERNET permission."
+            exit 1
+          }
       - name: Build TelaViva APK
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
