@@ -1,0 +1,7 @@
+{
+  "@@locale": "pt_BR",
+  "counterAppBarTitle": "Contador",
+  "@counterAppBarTitle": {
+    "description": "Título da barra do aplicativo da página de contador"
+  }
+}
