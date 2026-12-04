@@ -700,12 +700,6 @@ class _TrailerNotice extends StatelessWidget {
                     style: AppTypography.bodyStyle(size: 13.5),
                   ),
                   const SizedBox(height: Insets.xs),
-
-                        mode: LaunchMode.externalApplication,
-                      ),
-                      child: const Text('How to configure a source'),
-                    ),
-                  ),
                 ],
               ),
             ),
