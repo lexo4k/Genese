@@ -141,7 +141,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelarar'),
+            child: const Text('Cancelar'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, field.text.trim()),
@@ -173,7 +173,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     }
   }
 
-  Future<void> _openTela cheia() async {
+  Future<void> _openFullscreen() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => _TelaVivaFullscreen(
@@ -198,7 +198,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       itemBuilder: (context) => const [
         PopupMenuItem<String>(
           value: 'max',
-          child: Text('Automáticasmática / melhor disponível', style: TextStyle(color: Colors.white)),
+          child: Text('Automático / melhor disponível', style: TextStyle(color: Colors.white)),
         ),
         PopupMenuItem<String>(
           value: 'min',
@@ -295,7 +295,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           itemBuilder: (context) => [
             const PopupMenuItem<String>(
               value: '__auto__',
-              child: Text('Automáticasmáticas', style: TextStyle(color: Colors.white)),
+              child: Text('Automáticos', style: TextStyle(color: Colors.white)),
             ),
             const PopupMenuItem<String>(
               value: '__off__',
@@ -369,7 +369,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                 alignment: Alignment.topRight,
                 child: IconButton(
                   tooltip: 'Tela cheia',
-                  onPressed: _openTela cheia,
+                  onPressed: _openFullscreen,
                   icon: const Icon(Icons.fullscreen_rounded, color: Colors.white),
                 ),
               ),
