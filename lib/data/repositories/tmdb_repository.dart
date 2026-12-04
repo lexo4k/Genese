@@ -329,10 +329,10 @@ class TmdbRepository {
 }
 
 enum MovieFeed {
-  popular('popular', 'Popular movies'),
-  topRated('top_rated', 'Top rated'),
-  nowPlaying('now_playing', 'In theatres now'),
-  upcoming('upcoming', 'Coming soon');
+  popular('popular', 'Filmes populares'),
+  topRated('top_rated', 'Mais bem avaliados'),
+  nowPlaying('now_playing', 'Em cartaz nos cinemas'),
+  upcoming('upcoming', 'Em breve');
 
   const MovieFeed(this.path, this.label);
 
@@ -341,10 +341,10 @@ enum MovieFeed {
 }
 
 enum SeriesFeed {
-  popular('popular', 'Popular series'),
-  topRated('top_rated', 'Top rated series'),
-  airingToday('airing_today', 'Airing today'),
-  onTheAir('on_the_air', 'On the air');
+  popular('popular', 'Séries populares'),
+  topRated('top_rated', 'Séries mais bem avaliadas'),
+  airingToday('airing_today', 'No ar hoje'),
+  onTheAir('on_the_air', 'Em exibição');
 
   const SeriesFeed(this.path, this.label);
 
