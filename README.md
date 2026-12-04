@@ -39,7 +39,7 @@ TelaViva intentionally ships without third-party stream URLs. Configure licensed
 
 Headers are forwarded by the native player to the configured stream server. Do not embed permanent secrets in a distributed client. Use short-lived tokens or a server-side authorization service.
 
-The player attempts extensionless HTTP(S) media URLs before falling back to an in-app provider embed. Provider pages remain subject to the provider's own embedding policy.
+The discovery layer searches Wikimedia Commons (Public Domain/CC0), the Library of Congress National Screening Room (records with explicit no-known-restrictions/public-domain/free-use advisories), and Internet Archive (Public Domain/CC0 metadata). Internet Archive discovery now retains up to five matching items per title instead of discarding all but the first, and exposes each match as a selectable source in the in-app playback switcher. These records are candidate sources, not a blanket legal guarantee: the uploader-supplied rights statement and the specific asset's terms must still be checked. The player attempts extensionless HTTP(S) media URLs before falling back to an in-app provider embed. Provider pages remain subject to the provider's own embedding policy.
 
 ## Features
 
