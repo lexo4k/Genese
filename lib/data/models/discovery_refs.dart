@@ -91,40 +91,40 @@ class DiscoveryPreset extends Equatable {
 abstract final class Presets {
   static const moods = [
     DiscoveryPreset(
-      label: 'Time travel',
-      keyword: KeywordRef(id: 4379, name: 'time travel'),
+      label: 'Viagem no tempo',
+      keyword: KeywordRef(id: 4379, name: 'viagem no tempo'),
     ),
     DiscoveryPreset(
-      label: 'Heist',
-      keyword: KeywordRef(id: 10051, name: 'heist'),
+      label: 'Assalto',
+      keyword: KeywordRef(id: 10051, name: 'assalto'),
     ),
     DiscoveryPreset(
-      label: 'Based on a true story',
-      keyword: KeywordRef(id: 9672, name: 'based on true story'),
+      label: 'Baseado em fatos reais',
+      keyword: KeywordRef(id: 9672, name: 'baseado em fatos reais'),
     ),
     DiscoveryPreset(
-      label: 'Post-apocalyptic',
-      keyword: KeywordRef(id: 4458, name: 'post-apocalyptic future'),
+      label: 'Pós-apocalíptico',
+      keyword: KeywordRef(id: 4458, name: 'futuro pós-apocalíptico'),
     ),
     DiscoveryPreset(
-      label: 'Revenge',
-      keyword: KeywordRef(id: 9748, name: 'revenge'),
+      label: 'Vingança',
+      keyword: KeywordRef(id: 9748, name: 'vingança'),
     ),
     DiscoveryPreset(
-      label: 'Dystopia',
-      keyword: KeywordRef(id: 4565, name: 'dystopia'),
+      label: 'Distopia',
+      keyword: KeywordRef(id: 4565, name: 'distopia'),
     ),
     DiscoveryPreset(
-      label: 'Coming of age',
-      keyword: KeywordRef(id: 10683, name: 'coming of age'),
+      label: 'Amadurecimento',
+      keyword: KeywordRef(id: 10683, name: 'amadurecimento'),
     ),
-    DiscoveryPreset(label: 'Date night', genreId: 10749),
+    DiscoveryPreset(label: 'Encontro romântico', genreId: 10749),
     DiscoveryPreset(
-      label: 'Erotic thrillers',
-      keyword: KeywordRef(id: 207767, name: 'erotic thriller'),
+      label: 'Suspenses eróticos',
+      keyword: KeywordRef(id: 207767, name: 'suspense erótico'),
     ),
     DiscoveryPreset(
-      label: 'Feel-good',
+      label: 'Para se sentir bem',
       keyword: KeywordRef(id: 275276, name: 'feelgood'),
     ),
   ];
