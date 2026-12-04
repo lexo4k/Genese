@@ -74,9 +74,6 @@ class DetailsView extends StatelessWidget {
             slivers: [
               SliverToBoxAdapter(child: _Banner(detail: detail)),
               SliverToBoxAdapter(
-                child: PagePadding(child: _WhereToWatch(detail: detail)),
-              ),
-              SliverToBoxAdapter(
                 child: PagePadding(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
