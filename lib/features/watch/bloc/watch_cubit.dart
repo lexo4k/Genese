@@ -186,16 +186,20 @@ class WatchCubit extends Cubit<WatchState> {
     required MediaType type,
     String? seriesTitle,
   }) async {
-    final discovered = await Future.wait<StreamSource?>([
+    final results = await Future.wait<Object?>([
       WikimediaCommonsSource.find(title: title, type: type),
       LibraryOfCongressSource.find(title: title, type: type),
-      InternetArchiveSource.find(
+      InternetArchiveSource.findAll(
         title: title,
         type: type,
         seriesTitle: seriesTitle,
       ),
     ]);
-    return discovered.whereType<StreamSource>().toList();
+    return [
+      if (results[0] is StreamSource) results[0]! as StreamSource,
+      if (results[1] is StreamSource) results[1]! as StreamSource,
+      if (results[2] is List<StreamSource>) ...results[2]! as List<StreamSource>,
+    ];
   }
 
   List<StreamSource> _mergeSources(
