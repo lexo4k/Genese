@@ -14,11 +14,13 @@ import 'package:media_kit_video/media_kit_video.dart';
 class TelaVivaPlayer extends StatefulWidget {
   const TelaVivaPlayer({
     required this.url,
+    this.headers = const {},
     this.onPlaybackError,
     super.key,
   });
 
   final String url;
+  final Map<String, String> headers;
   final ValueChanged<String>? onPlaybackError;
 
   @override
@@ -60,7 +62,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       });
     }
     try {
-      await _player.open(Media(widget.url));
+      await _player.open(Media(widget.url, httpHeaders: widget.headers));
       if (!mounted) return;
       setState(() => _opening = false);
     } on Object catch (error) {
@@ -80,7 +82,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   @override
   void didUpdateWidget(covariant TelaVivaPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) {
+    if (oldWidget.url != widget.url || !mapEquals(oldWidget.headers, widget.headers)) {
       _rate = 1;
       _openSource();
     }
