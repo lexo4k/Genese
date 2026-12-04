@@ -125,7 +125,7 @@ class EpisodeList extends StatelessWidget {
 
     if (episodes.isEmpty) {
       return Text(
-        'TMDB has no episode listing for this season yet.',
+        'O TMDB ainda não disponibilizou a lista de episódios desta temporada.',
         style: AppTypography.bodyStyle(size: 14),
       );
     }
