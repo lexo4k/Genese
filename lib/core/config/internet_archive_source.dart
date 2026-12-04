@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/core/config/stream_source.dart';
+import 'package:telaviva/data/models/media_type.dart';
 
 /// Finds exact-title Internet Archive items with Public Domain Mark or CC0
 /// metadata. Rights metadata is uploader supplied and must still be checked.
@@ -21,14 +21,14 @@ class InternetArchiveSource {
     required MediaType type,
     String? seriesTitle,
   }) async {
-    if (title.trim().isEmpty) return null;
-    if (type == MediaType.person) return null;
+    if (title.trim().isEmpty || type == MediaType.person) return null;
 
     final safeTitle = _escape(title);
     final safeSeries = seriesTitle == null ? null : _escape(seriesTitle);
     final seriesConstraint = type == MediaType.tv && safeSeries != null
         ? ' AND description:"$safeSeries"'
         : '';
+
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/advancedsearch.php',
@@ -42,9 +42,8 @@ class InternetArchiveSource {
           'output': 'json',
         },
       );
-      final docs = response.data?['response'] is Map
-          ? (response.data!['response'] as Map)['docs']
-          : null;
+      final responseData = response.data?['response'];
+      final docs = responseData is Map ? responseData['docs'] : null;
       if (docs is! List) return null;
 
       final wanted = _normalize(title);
@@ -61,8 +60,9 @@ class InternetArchiveSource {
             licenses.contains('/zero/');
         final seriesMatches = wantedSeries == null ||
             description.contains(wantedSeries);
+
         if (identifier.isEmpty ||
-            _normalize(candidateTitle) != wanted ||
+            !_matchesTitle(candidateTitle, wanted) ||
             !permitted ||
             !seriesMatches) {
           continue;
@@ -91,12 +91,7 @@ class InternetArchiveSource {
     final normalized = _normalize(candidate);
     if (normalized == wanted) return true;
     // Archive uploaders often append the original release year to the title.
-    final withoutYear = normalized.replaceFirst(RegExp(r'\\s+\\d{4}      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-      .trim();
-}
-), '');
-    return withoutYear == wanted;
+    return normalized.replaceFirst(RegExp(r'\\s+\\d{4}$'), '') == wanted;
   }
 
   static String _normalize(String value) => value
