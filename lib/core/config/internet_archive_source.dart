@@ -20,13 +20,8 @@ class InternetArchiveSource {
   static Future<StreamSource?> find({
     required String title,
     required MediaType type,
-    String? seriesTitle,
   }) async {
-    final all = await findAll(
-      title: title,
-      type: type,
-      seriesTitle: seriesTitle,
-    );
+    final all = await findAll(title: title, type: type);
     return all.firstOrNull;
   }
 
@@ -35,7 +30,6 @@ class InternetArchiveSource {
   static Future<List<StreamSource>> findAll({
     required String title,
     required MediaType type,
-    String? seriesTitle,
     int limit = 5,
   }) async {
     if (title.trim().isEmpty || type != MediaType.movie) return const [];
@@ -48,10 +42,9 @@ class InternetArchiveSource {
       final response = await _dio.get<Map<String, dynamic>>(
         '/advancedsearch.php',
         queryParameters: {
-          'q': 'mediatype:movies AND (title:"$safeTitle" OR '
-              'description:"$safeTitle") AND '
+          'q': 'mediatype:movies AND title:"$safeTitle" AND '
               '(licenseurl:*publicdomain* OR licenseurl:*zero*)',
-          'fl[]': ['identifier', 'title', 'description', 'licenseurl'],
+          'fl[]': ['identifier', 'title', 'licenseurl'],
           'rows': 100,
           'sort[]': 'downloads desc',
           'page': 1,
@@ -63,31 +56,22 @@ class InternetArchiveSource {
       if (docs is! List) return const [];
 
       final wanted = _normalize(title);
-      final wantedSeries =
-          seriesTitle == null ? null : _normalize(seriesTitle);
 
       for (final raw in docs.whereType<Map<String, dynamic>>()) {
         if (sources.length >= limit) break;
         final identifier = raw['identifier'] as String? ?? '';
         final candidateTitle = raw['title'] as String? ?? '';
-        final description = _normalize(raw['description']?.toString() ?? '');
         final license = raw['licenseurl'];
         final licenses = license is List
             ? license.join(' ').toLowerCase()
             : (license?.toString().toLowerCase() ?? '');
         final permitted = licenses.contains('publicdomain') ||
             licenses.contains('/zero/');
-        final titleMatches = _matchesTitle(candidateTitle, wanted) ||
-            description.contains(wanted);
-        final normalizedCandidate = _normalize(candidateTitle);
-        final seriesMatches = wantedSeries == null ||
-            description.contains(wantedSeries) ||
-            normalizedCandidate.contains(wantedSeries);
+        final titleMatches = _matchesTitle(candidateTitle, wanted);
 
         if (identifier.isEmpty ||
             !titleMatches ||
             !permitted ||
-            !seriesMatches ||
             !seen.add(identifier)) {
           continue;
         }
