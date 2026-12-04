@@ -171,6 +171,7 @@ class BrowseCubit extends Cubit<BrowseState> {
         ),
       );
     } on Object catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(status: BrowseStatus.failure, error: ApiException.from(error).message));
     }
   }
