@@ -43,11 +43,11 @@ class NavDestination {
 }
 
 const navDestinations = [
-  NavDestination('Home', '/', Icons.home_rounded),
-  NavDestination('Films', '/movies', Icons.movie_rounded),
-  NavDestination('Series', '/series', Icons.live_tv_rounded),
-  NavDestination('Ao vivo', '/live', Icons.sports_soccer_rounded),
-  NavDestination('My list', '/list', Icons.bookmark_rounded),
+  NavDestination('Início', '/', Icons.home_rounded),
+  NavDestination('Filmes', '/movies', Icons.movie_rounded),
+  NavDestination('Séries', '/series', Icons.live_tv_rounded),
+  NavDestination('TV e esportes', '/live', Icons.sports_soccer_rounded),
+  NavDestination('Minha lista', '/list', Icons.bookmark_rounded),
 ];
 
 /// Persistent chrome. On wide screens the navigation lives in a top rail that
@@ -149,7 +149,7 @@ class _CompactBar extends StatelessWidget {
               const Spacer(),
               const _SurpriseButton(compact: true),
               IconButton(
-                tooltip: 'Search TelaViva',
+                tooltip: 'Buscar no TelaViva',
                 onPressed: () => openSearchOverlay(context),
                 icon: const Icon(Icons.search_rounded, size: 22),
                 color: AppColors.screen,
@@ -224,7 +224,7 @@ class _AvatarButton extends StatelessWidget {
       message: 'Profile & settings',
       child: Semantics(
         button: true,
-        label: 'Profile and settings',
+        label: 'Perfil e configurações',
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
@@ -272,7 +272,7 @@ class _SurpriseButton extends HookWidget {
     }
 
     return Tooltip(
-      message: 'Surprise me',
+      message: 'Surpreenda-me',
       child: IconButton(
         onPressed: loading.value ? null : surprise,
         color: AppColors.screen,
@@ -294,7 +294,7 @@ class _WordmarkLink extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'TelaViva, go to home',
+      label: 'TelaViva, ir para o início',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
