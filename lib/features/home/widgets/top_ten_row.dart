@@ -20,18 +20,18 @@ import 'package:go_router/go_router.dart';
 /// a big ghosted numeral, the way a chart should read at a glance.
 class TopTenRow extends HookWidget {
   /// The day's trending chart. No browse equivalent, so no "See all".
-  const TopTenRow({super.key}) : title = 'Top 10 today', filter = null;
+  const TopTenRow({super.key}) : title = 'Top 10 de hoje', filter = null;
 
-  /// Ten most popular on Netflix right now.
+  /// Dez títulos populares disponíveis na Netflix, conforme dados do catálogo.
   const TopTenRow.netflix({super.key})
-    : title = 'Top 10 on Netflix',
+    : title = 'Populares na Netflix',
       filter = const MediaFilter(
         provider: WatchProviderRef(id: 8, name: 'Netflix'),
       );
 
-  /// Ten most popular on Prime Video right now.
+  /// Dez títulos populares disponíveis no Prime Video, conforme dados do catálogo.
   const TopTenRow.primeVideo({super.key})
-    : title = 'Top 10 on Prime Video',
+    : title = 'Populares no Prime Video',
       filter = const MediaFilter(
         provider: WatchProviderRef(id: 9, name: 'Prime Video'),
       );
@@ -86,7 +86,7 @@ class TopTenRow extends HookWidget {
                     onPressed: () => context.push(
                       filter!.browseLocation(MediaType.movie),
                     ),
-                    child: const Text('See all'),
+                    child: const Text('Ver todos'),
                   ),
                 ],
               ],
@@ -153,7 +153,7 @@ class _RankedCard extends HookWidget {
 
     return Semantics(
       button: true,
-      label: 'Number $rank, ${item.title}',
+      label: 'Número $rank, ${item.title}',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         onEnter: (_) => hovered.value = true,
