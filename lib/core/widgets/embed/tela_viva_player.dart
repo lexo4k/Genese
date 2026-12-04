@@ -312,7 +312,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         children: [
           Video(
             controller: _videoController,
-            controls: NoVideoControls,
+            controls: (state) => const SizedBox.shrink(),
             subtitleViewConfiguration: const SubtitleViewConfiguration(
               style: TextStyle(
                 color: Colors.white,
