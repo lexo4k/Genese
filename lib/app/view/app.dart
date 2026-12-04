@@ -60,6 +60,7 @@ class _AppState extends State<App> {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark,
           routerConfig: _router,
+          locale: const Locale('pt', 'BR'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           // TelaViva is a dark room by design; it does not follow the
