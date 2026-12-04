@@ -44,8 +44,20 @@ class TmdbRepository {
   final _personCache = <int, PersonRef>{};
   final _collectionCache = <int, List<MediaItem>>{};
 
-  Future<MediaPage> trending({String window = 'week', int page = 1}) =>
-      _page('/trending/all/$window', page: page);
+  Future<MediaPage> trending({String window = 'week', int page = 1}) async {
+    final result = await _page('/trending/all/$window', page: page);
+    // TMDB's /trending/all endpoint also returns people. They are not
+    // playable movie or series titles, so keep them out of title rails.
+    final titles = result.items
+        .where((item) => item.type != MediaType.person)
+        .toList(growable: false);
+    return MediaPage(
+      items: titles,
+      page: result.page,
+      totalPages: result.totalPages,
+      totalResults: result.totalResults,
+    );
+  }
 
   final _random = Random();
 
