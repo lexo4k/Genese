@@ -223,7 +223,7 @@ class _EpisodeTile extends HookWidget {
                     const SizedBox(height: 3),
                     MetaBar(
                       entries: [
-                        if (isPlaying) 'Now playing',
+                        if (isPlaying) 'Reproduzindo',
                         if (episode.runtime != null) '${episode.runtime}m',
                         if (episode.airDate != null) '${episode.airDate!.year}',
                         if (!episode.hasAired) 'Unaired',
