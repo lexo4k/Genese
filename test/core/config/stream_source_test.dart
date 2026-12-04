@@ -42,6 +42,41 @@ void main() {
       expect(parsed, source);
     });
 
+
+    test('invalid URL schemes are rejected', () {
+      final parsed = StreamSource.fromJson(const {
+        'id': 'invalid',
+        'name': 'Invalid',
+        'movie': 'javascript:alert(1)',
+        'tv': 'file:///private/video.mp4',
+      });
+      expect(parsed.movieTemplate, isEmpty);
+      expect(parsed.tvTemplate, isEmpty);
+    });
+
+    test('malformed identifiers do not throw', () {
+      final parsed = StreamSource.fromJson(const {
+        'id': 123,
+        'name': false,
+        'movie': 'https://example.com/movie.m3u8',
+      });
+      expect(parsed.id, isEmpty);
+      expect(parsed.name, isEmpty);
+    });
+
+    test('unsafe header values are discarded', () {
+      final parsed = StreamSource.fromJson(const {
+        'id': 'library',
+        'name': 'Library',
+        'movie': 'https://example.com/movie.m3u8',
+        'headers': {
+          'Authorization': 'Bearer safe-token',
+          'X-Injected': 'bad\\r\\nInjected: yes',
+        },
+      });
+      expect(parsed.headers, {'Authorization': 'Bearer safe-token'});
+    });
+
     test('parses optional authorized HTTP headers', () {
       final parsed = StreamSource.fromJson(const {
         'id': 'library',
