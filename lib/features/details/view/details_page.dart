@@ -183,7 +183,7 @@ class _WhereToWatch extends HookWidget {
                     'A reprodução acontece no serviço licenciado.',
                     style: AppTypography.bodyStyle(
                       size: 11,
-                      color: AppColors.muted,
+                      color: AppColors.screenDim,
                     ),
                   ),
                 ],
