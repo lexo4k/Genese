@@ -335,6 +335,9 @@ class _Stage extends StatelessWidget {
           headers: state.kind == PlaybackKind.source
               ? state.activeSource?.headers ?? const {}
               : const {},
+          onPlaybackError: state.kind == PlaybackKind.source
+              ? (_) => context.read<WatchCubit>().tryNextSource()
+              : null,
         ),
     };
 
