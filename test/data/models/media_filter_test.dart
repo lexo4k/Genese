@@ -105,6 +105,15 @@ void main() {
       expect(query['watch_region'], 'IN');
     });
 
+    test('defaults streaming provider discovery to Brazil', () {
+      const filter = MediaFilter(
+        provider: WatchProviderRef(id: 8, name: 'Netflix'),
+      );
+      expect(filter.watchRegion, 'BR');
+      expect(filter.toQuery(MediaType.movie)['watch_region'], 'BR');
+      expect(MediaFilter.fromParams(const {}).watchRegion, 'BR');
+    });
+
     test('no region is sent when no service is chosen', () {
       final query = const MediaFilter(watchRegion: 'IN').toQuery(
         MediaType.movie,
