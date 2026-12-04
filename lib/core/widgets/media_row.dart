@@ -109,7 +109,7 @@ class _RowHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Title and "See all" stay left; the Expanded soaks up the middle so
+        // Title and "Ver tudo" stay left; the Expanded soaks up the middle so
         // the nudge buttons pin flush to the right end of the row. (A Flexible
         // title beside a Spacer leaves its slack after the buttons, which
         // pushes them inward on wide screens.)
@@ -125,7 +125,7 @@ class _RowHeader extends StatelessWidget {
               ),
               if (onSeeAll != null) ...[
                 const SizedBox(width: Insets.sm),
-                TextButton(onPressed: onSeeAll, child: const Text('See all')),
+                TextButton(onPressed: onSeeAll, child: const Text('Ver tudo')),
               ],
             ],
           ),
@@ -138,13 +138,13 @@ class _RowHeader extends StatelessWidget {
               children: [
                 _NudgeButton(
                   icon: Icons.chevron_left_rounded,
-                  tooltip: 'Scroll left',
+                  tooltip: 'Rolar para a esquerda',
                   onPressed: showControls ? () => onNudge(-1) : null,
                 ),
                 const SizedBox(width: Insets.xxs),
                 _NudgeButton(
                   icon: Icons.chevron_right_rounded,
-                  tooltip: 'Scroll right',
+                  tooltip: 'Rolar para a direita',
                   onPressed: showControls ? () => onNudge(1) : null,
                 ),
               ],
