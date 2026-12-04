@@ -25,15 +25,17 @@ class InternetArchiveSource {
 
     final safeTitle = _escape(title);
     final safeSeries = seriesTitle == null ? null : _escape(seriesTitle);
-    final seriesConstraint = type == MediaType.tv && safeSeries != null
-        ? ' AND description:"$safeSeries"'
-        : '';
 
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/advancedsearch.php',
         queryParameters: {
-          'q': 'mediatype:movies AND title:"$safeTitle"$seriesConstraint AND '
+          // Internet Archive stores many episodic works as movie records.
+          // Search both title and description so an episode can be found when
+          // the item title is the series name and the episode title is in its
+          // description.
+          'q': 'mediatype:movies AND (title:"$safeTitle" OR '
+              'description:"$safeTitle") AND '
               '(licenseurl:*publicdomain* OR licenseurl:*zero*)',
           'fl[]': ['identifier', 'title', 'description', 'licenseurl'],
           'rows': 100,
@@ -58,11 +60,15 @@ class InternetArchiveSource {
             : (license?.toString().toLowerCase() ?? '');
         final permitted = licenses.contains('publicdomain') ||
             licenses.contains('/zero/');
+        final titleMatches = _matchesTitle(candidateTitle, wanted) ||
+            description.contains(wanted);
+        final normalizedCandidate = _normalize(candidateTitle);
         final seriesMatches = wantedSeries == null ||
-            description.contains(wantedSeries);
+            description.contains(wantedSeries) ||
+            normalizedCandidate.contains(wantedSeries);
 
         if (identifier.isEmpty ||
-            !_matchesTitle(candidateTitle, wanted) ||
+            !titleMatches ||
             !permitted ||
             !seriesMatches) {
           continue;
