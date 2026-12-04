@@ -9,14 +9,7 @@ import 'package:telaviva/data/models/season.dart';
 import 'package:telaviva/data/repositories/tmdb_repository.dart';
 
 enum WatchStatus { loading, ready, failure }
-
-/// What the player is showing. The trailer is its own choice, not a
-/// consolation prize: it stays reachable even when a source is playing.
-enum PlaybackKind {
-  source,
-  trailer,
-  nothing,
-}
+enum PlaybackKind { source, trailer, nothing }
 
 class WatchState extends Equatable {
   WatchState({
@@ -41,7 +34,6 @@ class WatchState extends Equatable {
 
   StreamSource? get activeSource =>
       sources.isEmpty ? null : sources[sourceIndex % sources.length];
-
   bool get hasTrailer => detail?.trailer != null;
 
   String? get sourceUrl {
@@ -65,7 +57,6 @@ class WatchState extends Equatable {
     PlaybackKind.trailer => detail?.trailer?.embedUrl,
     PlaybackKind.nothing => null,
   };
-
   bool get hasNoSourceConfigured => sources.isEmpty;
 
   String? get episodeLabel {
@@ -85,25 +76,20 @@ class WatchState extends Equatable {
     String? error,
     PlaybackKind? Function()? requestedKind,
     List<StreamSource>? sources,
-  }) {
-    return WatchState(
-      sources: sources ?? this.sources,
-      status: status ?? this.status,
-      detail: detail ?? this.detail,
-      sourceIndex: sourceIndex ?? this.sourceIndex,
-      season: season ?? this.season,
-      episode: episode ?? this.episode,
-      error: error,
-      requestedKind: requestedKind == null
-          ? this.requestedKind
-          : requestedKind(),
-    );
-  }
+  }) => WatchState(
+    sources: sources ?? this.sources,
+    status: status ?? this.status,
+    detail: detail ?? this.detail,
+    sourceIndex: sourceIndex ?? this.sourceIndex,
+    season: season ?? this.season,
+    episode: episode ?? this.episode,
+    error: error,
+    requestedKind: requestedKind == null ? this.requestedKind : requestedKind(),
+  );
 
   @override
-  List<Object?> get props => [
-    status, detail, sourceIndex, season, episode, error, requestedKind, sources,
-  ];
+  List<Object?> get props =>
+      [status, detail, sourceIndex, season, episode, error, requestedKind, sources];
 }
 
 class WatchCubit extends Cubit<WatchState> {
@@ -115,14 +101,12 @@ class WatchCubit extends Cubit<WatchState> {
     int? episode,
     bool trailer = false,
     String? preferredSourceId,
-  }) : super(
-         WatchState(
-           season: season,
-           episode: episode,
-           requestedKind: trailer ? PlaybackKind.trailer : null,
-           sourceIndex: _indexForPreferred(preferredSourceId),
-         ),
-       );
+  }) : super(WatchState(
+          season: season,
+          episode: episode,
+          requestedKind: trailer ? PlaybackKind.trailer : null,
+          sourceIndex: _indexForPreferred(preferredSourceId),
+        ));
 
   static int _indexForPreferred(String? id) {
     if (id == null) return 0;
@@ -138,55 +122,81 @@ class WatchCubit extends Cubit<WatchState> {
     emit(state.copyWith(status: WatchStatus.loading));
     try {
       final detail = await _repository.detail(type, id);
-      final season =
-          state.season ??
-          detail.seasons
-              .where((s) => s.seasonNumber > 0)
-              .firstOrNull
-              ?.seasonNumber;
-
+      final selectedSeason = state.season ??
+          detail.seasons.where((s) => s.seasonNumber > 0).firstOrNull?.seasonNumber ??
+          1;
+      final selectedEpisode = state.episode ?? 1;
       var sources = state.sources;
-      // Add a built-in, title-matched public-domain movie when the Archive
-      // explicitly marks the item as Public Domain or CC0.
+
       if (type == MediaType.movie) {
-        final archiveSource = await InternetArchiveSource.find(
+        final source = await InternetArchiveSource.find(
           title: detail.title,
           type: type,
         );
-        if (archiveSource != null &&
-            !sources.any((source) => source.id == archiveSource.id)) {
-          sources = [...sources, archiveSource];
+        if (source != null && !sources.any((s) => s.id == source.id)) {
+          sources = [...sources, source];
+        }
+      } else if (type == MediaType.tv) {
+        final episodes = await _safeEpisodes(selectedSeason);
+        final selected = episodes.where((e) => e.episodeNumber == selectedEpisode).firstOrNull;
+        if (selected != null) {
+          final source = await InternetArchiveSource.find(
+            title: selected.name,
+            type: type,
+            seriesTitle: detail.title,
+          );
+          if (source != null && !sources.any((s) => s.id == source.id)) {
+            sources = [...sources, source];
+          }
         }
       }
 
-      emit(
-        state.copyWith(
-          status: WatchStatus.ready,
-          detail: detail,
-          sources: sources,
-          season: type == MediaType.tv ? (season ?? 1) : null,
-          episode: type == MediaType.tv ? (state.episode ?? 1) : null,
-        ),
-      );
+      emit(state.copyWith(
+        status: WatchStatus.ready,
+        detail: detail,
+        sources: sources,
+        season: type == MediaType.tv ? selectedSeason : null,
+        episode: type == MediaType.tv ? selectedEpisode : null,
+      ));
     } on ApiException catch (error) {
       emit(state.copyWith(status: WatchStatus.failure, error: error.message));
     }
   }
 
-  void selectSource(int index) => emit(
-    state.copyWith(
-      sourceIndex: index,
-      requestedKind: () => PlaybackKind.source,
-    ),
-  );
+  Future<List<Episode>> _safeEpisodes(int season) async {
+    try {
+      return await _repository.episodes(id, season);
+    } on ApiException {
+      return const [];
+    }
+  }
+
+  void selectSource(int index) => emit(state.copyWith(
+    sourceIndex: index,
+    requestedKind: () => PlaybackKind.source,
+  ));
 
   void selectTrailer() =>
       emit(state.copyWith(requestedKind: () => PlaybackKind.trailer));
 
-  void selectEpisode(Episode episode) => emit(
-    state.copyWith(
+  Future<void> selectEpisode(Episode episode) async {
+    emit(state.copyWith(
       season: episode.seasonNumber,
       episode: episode.episodeNumber,
-    ),
-  );
+      requestedKind: () => state.requestedKind,
+    ));
+    final detail = state.detail;
+    if (detail == null || type != MediaType.tv) return;
+    final source = await InternetArchiveSource.find(
+      title: episode.name,
+      type: MediaType.tv,
+      seriesTitle: detail.title,
+    );
+    if (source == null || state.isClosed) return;
+    if (!state.sources.any((s) => s.id == source.id)) {
+      emit(state.copyWith(sources: [...state.sources, source]));
+    }
+    final index = state.sources.indexWhere((s) => s.id == source.id);
+    if (index >= 0) selectSource(index);
+  }
 }
