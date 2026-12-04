@@ -96,6 +96,7 @@ class BrowseCubit extends Cubit<BrowseState> {
     emit(state.copyWith(status: BrowseStatus.loading));
     try {
       final genres = await _repository.genres(type);
+      if (isClosed) return;
       emit(state.copyWith(genres: genres));
 
       // Label the chip with the exact tapped name when the link carried it
@@ -114,6 +115,7 @@ class BrowseCubit extends Cubit<BrowseState> {
       } else if (castId != null) {
         try {
           final who = await _repository.person(castId);
+          if (isClosed) return;
           emit(state.copyWith(filter: state.filter.copyWith(cast: {who})));
         } on Object {
           // A bad id in the URL should not take the whole page down.
@@ -121,6 +123,7 @@ class BrowseCubit extends Cubit<BrowseState> {
       }
       await _fetch(reset: true);
     } on Object catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(status: BrowseStatus.failure, error: ApiException.from(error).message));
     }
   }
@@ -157,6 +160,7 @@ class BrowseCubit extends Cubit<BrowseState> {
         filter: state.filter,
       );
 
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: BrowseStatus.ready,
