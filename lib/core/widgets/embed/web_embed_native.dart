@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:telaviva/core/widgets/embed/web_embed.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 const isEmbedSupported = true;
@@ -33,16 +34,43 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
             return NavigationDecision.navigate;
           },
         ),
-      )
-      ..loadRequest(Uri.parse(widget.url));
+      );
+    _load(widget.url);
   }
+
+  void _load(String url) {
+    if (WebEmbed.isDirectVideoUrl(url)) {
+      final safeUrl = _escapeHtml(url);
+      _controller.loadHtmlString('''
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+html, body { margin: 0; width: 100%; height: 100%; background: #000; }
+video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+</style>
+</head>
+<body>
+<video controls playsinline preload="metadata" autoplay src="$safeUrl"></video>
+</body>
+</html>
+''');
+      return;
+    }
+    _controller.loadRequest(Uri.parse(url));
+  }
+
+  String _escapeHtml(String value) => value
+      .replaceAll('&', '&amp;')
+      .replaceAll('"', '&quot;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
 
   @override
   void didUpdateWidget(covariant _NativeWebEmbed oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) {
-      _controller.loadRequest(Uri.parse(widget.url));
-    }
+    if (oldWidget.url != widget.url) _load(widget.url);
   }
 
   @override
