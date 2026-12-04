@@ -67,6 +67,7 @@ void main() {
     test('routes native streaming protocols to the advanced engine', () {
       for (final url in [
         'rtsp://stream.example/live',
+        'rtp://stream.example/live',
         'rtmp://stream.example/live',
         'rtmps://stream.example/live',
         'udp://stream.example:1234',
@@ -80,6 +81,13 @@ void main() {
           reason: url,
         );
       }
+    });
+
+    test('recognizes local files for native playback', () {
+      expect(
+        WebEmbed.classify('file:///storage/emulated/0/Movies/video.mkv'),
+        PlaybackAddressKind.progressive,
+      );
     });
 
     test('rejects unsupported schemes and malformed addresses', () {
