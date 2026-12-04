@@ -103,6 +103,7 @@ void main() {
         'icecast://radio.example/live',
         'mmsh://cdn.example/video',
         'mmst://cdn.example/video',
+        'mms://cdn.example/video',
       ]) {
         expect(
           WebEmbed.classify(url),
