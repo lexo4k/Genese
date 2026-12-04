@@ -61,7 +61,7 @@ class DetailsView extends StatelessWidget {
 
         if (state.status == DetailsStatus.failure) {
           return ErrorView(
-            message: state.error ?? 'TelaViva could not load that title.',
+            message: state.error ?? 'O TelaViva não conseguiu carregar este título.',
             onRetry: context.read<DetailsCubit>().load,
           );
         }
@@ -85,7 +85,7 @@ class DetailsView extends StatelessWidget {
                       ],
                       if (detail.cast.isNotEmpty) ...[
                         const SizedBox(height: Insets.xxl),
-                        const _SectionTitle('Cast'),
+                        const _SectionTitle('Elenco'),
                         const SizedBox(height: Insets.md),
                         CastRail(cast: detail.cast),
                       ],
@@ -96,7 +96,7 @@ class DetailsView extends StatelessWidget {
                       if (detail.similar.isNotEmpty) ...[
                         const SizedBox(height: Insets.xxl),
                         MediaRow(
-                          title: 'More like this',
+                          title: 'Mais como este',
                           items: detail.similar,
                           onSelect: (item) => context.push(
                             '/title/${item.type.wire}/${item.id}',
@@ -218,7 +218,7 @@ class _BackButton extends StatelessWidget {
       left: 0,
       child: PagePadding(
         child: Tooltip(
-          message: 'Back',
+          message: 'Voltar',
           child: Material(
             color: Colors.black.withValues(alpha: 0.45),
             shape: const CircleBorder(),
@@ -346,7 +346,7 @@ class _Headline extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 720),
             child: Text(
               detail.overview.isEmpty
-                  ? 'TMDB has no synopsis for this title yet.'
+                  ? 'Ainda não há sinopse disponível para este título.'
                   : detail.overview,
               style: AppTypography.bodyStyle(size: isCompact ? 14 : 15.5),
             ),
@@ -395,8 +395,8 @@ class _Credits extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (detail.directorCrew.isNotEmpty)
-          line('Director', detail.directorCrew),
-        if (detail.writerCrew.isNotEmpty) line('Writer', detail.writerCrew),
+          line('Direção', detail.directorCrew),
+        if (detail.writerCrew.isNotEmpty) line('Roteiro', detail.writerCrew),
       ],
     );
   }
@@ -458,7 +458,7 @@ class _Actions extends StatelessWidget {
                 '/watch/${detail.type.wire}/${detail.id}',
               ),
               icon: const Icon(Icons.play_arrow_rounded, size: 22),
-              label: const Text('Watch'),
+              label: const Text('Assistir'),
             ),
             // Its own action, not a fallback hiding behind Watch.
             if (detail.trailer != null)
@@ -476,7 +476,7 @@ class _Actions extends StatelessWidget {
                 size: 20,
                 color: saved ? AppColors.verdant : null,
               ),
-              label: Text(saved ? 'In my list' : 'My list'),
+              label: Text(saved ? 'Na minha lista' : 'Minha lista'),
             ),
             BlocBuilder<WatchedCubit, WatchedState>(
               builder: (context, watched) {
@@ -488,14 +488,14 @@ class _Actions extends StatelessWidget {
                     size: 19,
                     color: seen ? AppColors.lamp : null,
                   ),
-                  label: Text(seen ? 'Watched' : 'Mark watched'),
+                  label: Text(seen ? 'Assistido' : 'Marcar como assistido'),
                 );
               },
             ),
             OutlinedButton.icon(
               onPressed: () => _share(context, detail),
               icon: const Icon(Icons.ios_share_rounded, size: 19),
-              label: const Text('Share'),
+              label: const Text('Compartilhar'),
             ),
           ],
         );
@@ -510,7 +510,7 @@ class _Actions extends StatelessWidget {
     if (result == ShareResult.copied) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Link copied to clipboard'),
+          content: Text('Link copiado'),
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 2),
         ),
@@ -588,7 +588,7 @@ class _Episodes extends StatelessWidget {
       children: [
         const Row(
           children: [
-            _SectionTitle('Episodes'),
+            _SectionTitle('Episódios'),
             Spacer(),
           ],
         ),
