@@ -46,6 +46,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         _repository.discover(MediaType.tv, filter: latestBrazilian),
       ]);
 
+      if (emit.isDone) return;
       final trending = results[0].items;
 
       emit(
@@ -90,6 +91,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         ),
       );
     } on Object catch (error) {
+      if (emit.isDone) return;
       emit(state.copyWith(status: HomeStatus.failure, error: ApiException.from(error).message));
     }
   }
