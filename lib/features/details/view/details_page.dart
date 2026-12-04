@@ -25,6 +25,7 @@ import 'package:telaviva/shell/view/app_footer.dart';
 import 'package:telaviva/shell/view/app_shell.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class DetailsPage extends StatelessWidget {
   const DetailsPage({required this.type, required this.id, super.key});
@@ -75,6 +76,9 @@ class DetailsView extends StatelessWidget {
             slivers: [
               SliverToBoxAdapter(child: _Banner(detail: detail)),
               SliverToBoxAdapter(
+                child: PagePadding(child: _WhereToWatch(detail: detail)),
+              ),
+              SliverToBoxAdapter(
                 child: PagePadding(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,6 +116,90 @@ class DetailsView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _WhereToWatch extends HookWidget {
+  const _WhereToWatch({required this.detail});
+
+  final MediaDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final repository = context.read<TmdbRepository>();
+    final future = useMemoized(
+      () => repository.titleWatchAvailability(detail.type, detail.id),
+      [detail.type, detail.id],
+    );
+    final snapshot = useFuture(future);
+    final availability = snapshot.data;
+    if (availability == null) return const SizedBox.shrink();
+
+    final names = <String>{};
+    for (final category in ['flatrate', 'free', 'ads', 'rent', 'buy']) {
+      final entries = availability[category];
+      if (entries is List) {
+        for (final entry in entries.whereType<Map>()) {
+          final name = entry['provider_name']?.toString();
+          if (name != null && name.isNotEmpty) names.add(name);
+        }
+      }
+    }
+    final link = availability['link']?.toString();
+    if (names.isEmpty || link == null || !link.startsWith('https://')) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: Insets.xl),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(Insets.md),
+        decoration: BoxDecoration(
+          color: AppColors.soot,
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(color: AppColors.ash),
+        ),
+        child: Wrap(
+          spacing: Insets.md,
+          runSpacing: Insets.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Eyebrow('WHERE TO WATCH IN BRAZIL'),
+                  const SizedBox(height: Insets.xs),
+                  Text(
+                    names.join(' · '),
+                    style: AppTypography.bodyStyle(size: 13),
+                  ),
+                  const SizedBox(height: Insets.xs),
+                  Text(
+                    'Disponibilidade informada pelo JustWatch via TMDB. '
+                    'A reprodução acontece no serviço licenciado.',
+                    style: AppTypography.bodyStyle(
+                      size: 11,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => launchUrl(
+                Uri.parse(link),
+                mode: LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.open_in_new_rounded, size: 17),
+              label: const Text('Ver opções'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
