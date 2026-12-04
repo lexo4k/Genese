@@ -393,62 +393,36 @@ class _Stage extends StatelessWidget {
   }
 }
 
-class _NoPlayback extends HookWidget {
+class _NoPlayback extends StatelessWidget {
   const _NoPlayback({required this.state});
 
   final WatchState state;
 
   @override
   Widget build(BuildContext context) {
-    final detail = state.detail!;
-    final future = useMemoized(
-      () => context.read<TmdbRepository>().titleWatchAvailability(
-        detail.type,
-        detail.id,
-      ),
-      [detail.type, detail.id],
-    );
-    final availability = useFuture(future).data;
-    final providerLink = availability?['link']?.toString();
-    final hasProviderLink = providerLink != null &&
-        providerLink.startsWith('https://');
-
     if (state.hasNoSourceConfigured) {
       return EmptyView(
         compact: true,
-        icon: Icons.settings_input_antenna_rounded,
-        eyebrow: 'No playback source',
-        message: kReleaseMode
-            ? 'No matching free, rights-marked copy was found in the '
-                  'Internet Archive for this title. Check licensed '
-                  'streaming options below.'
-            : 'No free public-domain copy was found for this title. '
-                  'Licensed sources can also be configured with '
-                  'TELAVIVA_SOURCES.',
-        action: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: const Text('Find where to watch in Brazil'),
-              ),
-            if (state.hasTrailer) ...[
-              const SizedBox(height: Insets.sm),
-              OutlinedButton.icon(
+        icon: Icons.movie_outlined,
+        eyebrow: 'Ainda não disponível no TelaViva',
+        message: 'Não encontramos uma fonte de vídeo autorizada para este título. '
+            'Quando houver uma fonte compatível, a reprodução aparecerá aqui, '
+            'sem abrir outro aplicativo.',
+        action: state.hasTrailer
+            ? OutlinedButton.icon(
                 onPressed: context.read<WatchCubit>().selectTrailer,
                 icon: const Icon(Icons.movie_creation_outlined, size: 18),
-                label: const Text('Watch the trailer instead'),
-              ),
-            ],
-          ],
-        ),
+                label: const Text('Assistir trailer'),
+              )
+            : null,
       );
     }
 
     return const EmptyView(
       compact: true,
       icon: Icons.videocam_off_outlined,
-      eyebrow: 'Nothing to play',
-      message: 'TMDB has no trailer for this title.',
+      eyebrow: 'Vídeo indisponível',
+      message: 'Não há vídeo autorizado disponível para reprodução interna.',
     );
   }
 }
