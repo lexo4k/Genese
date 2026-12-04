@@ -74,6 +74,19 @@ void main() {
         'tcp://stream.example:1234',
         'srt://stream.example:1234',
         'rist://stream.example:1234',
+        'rtmpe://stream.example/live',
+        'rtmpt://stream.example/live',
+        'rtmpte://stream.example/live',
+        'rtmpts://stream.example/live',
+        'udplite://stream.example:1234',
+        'sctp://stream.example:1234',
+        'srtp://stream.example:1234',
+        'ftp://cdn.example/video',
+        'ftps://cdn.example/video',
+        'gopher://cdn.example/video',
+        'icecast://radio.example/live',
+        'mmsh://cdn.example/video',
+        'mmst://cdn.example/video',
       ]) {
         expect(
           WebEmbed.classify(url),
@@ -92,7 +105,7 @@ void main() {
 
     test('rejects unsupported schemes and malformed addresses', () {
       expect(
-        WebEmbed.classify('ftp://cdn.example/video'),
+        WebEmbed.classify('magnet:?xt=urn:btih:example'),
         PlaybackAddressKind.unsupportedProtocol,
       );
       expect(
