@@ -24,7 +24,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     emit(state.copyWith(status: HomeStatus.loading));
 
     // Everything made in India this year, every language — Bollywood plus
-    // Tamil, Telugu, Malayalam and the rest. "See all" opens this filter.
+    // Tamil, Telugu, Malayalam and the rest. "Ver tudo" opens this filter.
     final now = DateTime.now();
     final latestIndian = MediaFilter(
       country: 'IN',
@@ -56,36 +56,36 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               .take(6)
               .toList(),
           rails: [
-            HomeRail(title: 'Trending this week', items: trending),
+            HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
-              'Latest Bollywood & Indian films',
+              'Lançamentos de Bollywood e do cinema indiano',
               results[6].items,
               seeAll: latestIndian.browseLocation(MediaType.movie),
             ),
             ..._railIfAny(
-              'Latest Indian series',
+              'Séries indianas recentes',
               results[7].items,
               seeAll: latestIndian.browseLocation(MediaType.tv),
             ),
             HomeRail(
-              title: 'In theatres now',
+              title: 'Em cartaz nos cinemas',
               items: results[1].items,
               seeAll: '/movies',
             ),
             HomeRail(
-              title: 'Popular series',
+              title: 'Séries populares',
               items: results[2].items,
               seeAll: '/series',
             ),
             HomeRail(
-              title: 'Top rated films',
+              title: 'Filmes mais bem avaliados',
               items: results[3].items,
               seeAll: const MediaFilter(
                 sort: SortOption.rated,
               ).browseLocation(MediaType.movie),
             ),
-            HomeRail(title: 'On the air', items: results[4].items),
-            HomeRail(title: 'Coming soon', items: results[5].items),
+            HomeRail(title: 'No ar', items: results[4].items),
+            HomeRail(title: 'Em breve', items: results[5].items),
           ],
         ),
       );
