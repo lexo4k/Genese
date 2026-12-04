@@ -60,6 +60,28 @@ jobs:
             echo "::error::Android release manifest is missing INTERNET permission."
             exit 1
           }
+      - name: Inspect playback source configuration
+        env:
+          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          raw = os.environ.get("TELAVIVA_SOURCES", "").strip()
+          if not raw:
+              print("Playback source config: empty; only automatic public-archive discovery is available.")
+              sys.exit(0)
+          try:
+              data = json.loads(raw)
+              if not isinstance(data, list):
+                  raise ValueError("expected a JSON array")
+              valid = [item for item in data if isinstance(item, dict)
+                       and isinstance(item.get("id"), str)
+                       and (item.get("movie") or item.get("tv"))]
+              print(f"Playback source config: {len(valid)} configured source(s) detected.")
+          except Exception as exc:
+              print(f"::warning::Playback source config is invalid JSON or has an invalid shape: {exc}")
+          PY
       - name: Build TelaViva APK
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
