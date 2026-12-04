@@ -23,7 +23,6 @@ import 'package:telaviva/features/watch/bloc/watch_cubit.dart';
 import 'package:telaviva/features/watchlist/bloc/continue_watching_cubit.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class WatchPage extends StatelessWidget {
   const WatchPage({
@@ -327,7 +326,12 @@ class _Stage extends StatelessWidget {
 
     final picture = switch (state.kind) {
       PlaybackKind.nothing => _NoPlayback(state: state),
-      _ when !WebEmbed.isSupported => _OpenExternally(url: url!),
+      _ when !WebEmbed.isSupported => const EmptyView(
+          compact: true,
+          icon: Icons.videocam_off_outlined,
+          eyebrow: 'Player indisponível',
+          message: 'Este dispositivo não oferece reprodução incorporada.',
+        ),
       _ => WebEmbed(url: url!),
     };
 
@@ -424,12 +428,6 @@ class _NoPlayback extends HookWidget {
         action: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (hasProviderLink)
-              FilledButton.icon(
-                onPressed: () => launchUrl(
-                  Uri.parse(providerLink),
-                  mode: LaunchMode.externalApplication,
-                ),
                 icon: const Icon(Icons.open_in_new_rounded, size: 18),
                 label: const Text('Find where to watch in Brazil'),
               ),
@@ -451,33 +449,6 @@ class _NoPlayback extends HookWidget {
       icon: Icons.videocam_off_outlined,
       eyebrow: 'Nothing to play',
       message: 'TMDB has no trailer for this title.',
-    );
-  }
-}
-
-/// Mobile and desktop builds hand playback to the system browser rather than
-/// embedding a frame the platform cannot sandbox.
-class _OpenExternally extends StatelessWidget {
-  const _OpenExternally({required this.url});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return EmptyView(
-      compact: true,
-      icon: Icons.open_in_new_rounded,
-      eyebrow: 'Opens outside TelaViva',
-      message:
-          'The in-app player is web-only for now. Open this title in your '
-          'browser to watch it.',
-      action: FilledButton(
-        onPressed: () => launchUrl(
-          Uri.parse(url),
-          mode: LaunchMode.externalApplication,
-        ),
-        child: const Text('Open in browser'),
-      ),
     );
   }
 }
