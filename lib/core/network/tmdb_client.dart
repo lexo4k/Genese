@@ -12,17 +12,18 @@ class TmdbClient {
         receiveTimeout: const Duration(seconds: 15),
         headers: {
           'accept': 'application/json',
-          if (AppConfig.tmdbReadToken.isNotEmpty)
-            'Authorization': 'Bearer ${AppConfig.tmdbReadToken}',
+          if (AppConfig.effectiveTmdbReadToken.isNotEmpty)
+            'Authorization': 'Bearer ${AppConfig.effectiveTmdbReadToken}',
         },
       )
       ..interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) {
-            // v3 key only when there is no bearer token to use.
-            if (AppConfig.tmdbReadToken.isEmpty &&
-                AppConfig.tmdbApiKey.isNotEmpty) {
-              options.queryParameters['api_key'] = AppConfig.tmdbApiKey;
+            // Use the v3 query key when no valid v4 JWT is configured.
+            if (AppConfig.effectiveTmdbReadToken.isEmpty &&
+                AppConfig.effectiveTmdbApiKey.isNotEmpty) {
+              options.queryParameters['api_key'] =
+                  AppConfig.effectiveTmdbApiKey;
             }
             options.queryParameters.putIfAbsent('language', () => 'en-US');
             handler.next(options);
