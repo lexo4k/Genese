@@ -5,38 +5,47 @@ import 'package:telaviva/core/config/app_config.dart';
 
 /// A playback source TelaViva can hand a title off to.
 ///
-/// TelaViva ships with **no** sources configured. The catalogue, artwork and
-/// metadata all come from TMDB; where the actual video comes from is a
-/// deployment decision, so operators supply their own licensed or
-/// self-hosted endpoints at build time via `TELAVIVA_SOURCES`:
+/// Configure only licensed or self-hosted endpoints via TELAVIVA_SOURCES:
 ///
 /// ```json
 /// [
 ///   {
 ///     "id": "my-library",
 ///     "name": "My Library",
-///     "movie": "https://example.com/embed/movie/{tmdbId}",
-///     "tv": "https://example.com/embed/tv/{tmdbId}/{season}/{episode}"
+///     "movie": "https://example.com/movie/{tmdbId}/master.m3u8",
+///     "tv": "https://example.com/tv/{tmdbId}/{season}/{episode}/master.m3u8",
+///     "headers": {
+///       "Authorization": "Bearer YOUR_SHORT_LIVED_TOKEN",
+///       "Referer": "https://example.com/"
+///     }
 ///   }
 /// ]
 /// ```
 ///
-/// With no sources configured the watch screen plays the official TMDB
-/// trailer instead, which is what a clean checkout does out of the box.
+/// Headers are sent to the media server by the native playback engine. Avoid
+/// embedding permanent secrets in a distributed client application.
 class StreamSource extends Equatable {
   const StreamSource({
     required this.id,
     required this.name,
     required this.movieTemplate,
     required this.tvTemplate,
+    this.headers = const {},
   });
 
   factory StreamSource.fromJson(Map<String, dynamic> json) {
+    final rawHeaders = json['headers'];
+    final headers = rawHeaders is Map
+        ? rawHeaders.map(
+            (key, value) => MapEntry(key.toString(), value.toString()),
+          )
+        : const <String, String>{};
     return StreamSource(
       id: json['id'] as String,
       name: json['name'] as String,
       movieTemplate: json['movie'] as String? ?? '',
       tvTemplate: json['tv'] as String? ?? '',
+      headers: headers,
     );
   }
 
@@ -44,6 +53,7 @@ class StreamSource extends Equatable {
   final String name;
   final String movieTemplate;
   final String tvTemplate;
+  final Map<String, String> headers;
 
   String? movieUrl(int tmdbId) {
     if (movieTemplate.isEmpty) return null;
@@ -59,10 +69,11 @@ class StreamSource extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, name, movieTemplate, tvTemplate];
+  List<Object?> get props =>
+      [id, name, movieTemplate, tvTemplate, headers];
 }
 
-/// Parses the `TELAVIVA_SOURCES` define once, at first use.
+/// Parses the TELAVIVA_SOURCES define once, at first use.
 abstract final class StreamSources {
   static List<StreamSource>? _cache;
 
