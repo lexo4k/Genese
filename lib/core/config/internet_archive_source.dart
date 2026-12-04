@@ -40,60 +40,72 @@ class InternetArchiveSource {
     final sources = <StreamSource>[];
     final seen = <String>{};
 
-    try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '/advancedsearch.php',
-        queryParameters: {
-          'q': 'mediatype:movies AND title:"$safeTitle" AND '
-              '(licenseurl:*publicdomain* OR licenseurl:*zero*)',
-          'fl[]': ['identifier', 'title', 'licenseurl'],
-          'rows': 100,
-          'sort[]': 'downloads desc',
-          'page': 1,
-          'output': 'json',
-        },
-      );
-      final responseData = response.data?['response'];
-      final docs = responseData is Map ? responseData['docs'] : null;
-      if (docs is! List) return const [];
+    final wanted = _normalize(title);
+    // Archive metadata is inconsistent, so try an exact phrase and then
+    // an all-words fallback. Every result is still title- and rights-checked.
+    final words = wanted.split(' ').where((word) => word.length > 1).toList();
+    final queries = <String>[
+      'mediatype:movies AND title:"$safeTitle" AND '
+          '(licenseurl:*publicdomain* OR licenseurl:*zero*)',
+      if (words.length > 1)
+        'mediatype:movies AND ' +
+            words.map((word) => 'title:$word').join(' AND ') +
+            ' AND (licenseurl:*publicdomain* OR licenseurl:*zero*)',
+    ];
 
-      final wanted = _normalize(title);
+    for (final query in queries) {
+      if (sources.length >= limit) break;
+      try {
+        final response = await _dio.get<Map<String, dynamic>>(
+          '/advancedsearch.php',
+          queryParameters: {
+            'q': query,
+            'fl[]': ['identifier', 'title', 'licenseurl'],
+            'rows': 100,
+            'sort[]': 'downloads desc',
+            'page': 1,
+            'output': 'json',
+          },
+        );
+        final responseData = response.data?['response'];
+        final docs = responseData is Map ? responseData['docs'] : null;
+        if (docs is! List) continue;
 
-      for (final raw in docs.whereType<Map<String, dynamic>>()) {
-        if (sources.length >= limit) break;
-        final identifier = raw['identifier'] as String? ?? '';
-        final candidateTitle = raw['title'] as String? ?? '';
-        final license = raw['licenseurl'];
-        final licenses = license is List
-            ? license.join(' ').toLowerCase()
-            : (license?.toString().toLowerCase() ?? '');
-        final permitted = licenses.contains('publicdomain') ||
-            licenses.contains('/zero/');
-        final titleMatches = _matchesTitle(candidateTitle, wanted);
+        for (final raw in docs.whereType<Map<String, dynamic>>()) {
+          if (sources.length >= limit) break;
+          final identifier = raw['identifier'] as String? ?? '';
+          final candidateTitle = raw['title'] as String? ?? '';
+          final license = raw['licenseurl'];
+          final licenses = license is List
+              ? license.join(' ').toLowerCase()
+              : (license?.toString().toLowerCase() ?? '');
+          final permitted = licenses.contains('publicdomain') ||
+              licenses.contains('/zero/');
+          if (identifier.isEmpty ||
+              !_matchesTitle(candidateTitle, wanted) ||
+              !permitted ||
+              !seen.add(identifier)) {
+            continue;
+          }
 
-        if (identifier.isEmpty ||
-            !titleMatches ||
-            !permitted ||
-            !seen.add(identifier)) {
-          continue;
+          // Resolve a real media file, never an HTML item/embed page.
+          final playableUrl = await _directVideoUrl(identifier);
+          if (playableUrl == null) continue;
+
+          sources.add(StreamSource(
+            id: 'internet-archive-$identifier',
+            name: 'Internet Archive · ' +
+                (candidateTitle.isEmpty ? identifier : candidateTitle),
+            movieTemplate: type == MediaType.movie ? playableUrl : '',
+            tvTemplate: type == MediaType.tv ? playableUrl : '',
+          ));
         }
-
-        // An /embed/ page is HTML, not a playable video stream. Returning it
-        // made the app show a source that could never open in MediaKit.
-        final playableUrl = await _directVideoUrl(identifier);
-        if (playableUrl == null) continue;
-
-        sources.add(StreamSource(
-          id: 'internet-archive-$identifier',
-          name: 'Internet Archive · ' + (candidateTitle.isEmpty ? identifier : candidateTitle),
-          movieTemplate: type == MediaType.movie ? playableUrl : '',
-          tvTemplate: type == MediaType.tv ? playableUrl : '',
-        ));
+      } on DioException {
+        // Try the next query if this request is rate-limited or unavailable.
+        continue;
+      } on FormatException {
+        continue;
       }
-    } on DioException {
-      // An unavailable archive must not prevent the catalogue opening.
-    } on FormatException {
-      // Ignore malformed responses and retain the normal player state.
     }
     return sources;
   }
