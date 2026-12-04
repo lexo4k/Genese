@@ -11,14 +11,15 @@ enum PlaybackAddressKind {
   hls,
   dash,
   providerPage,
+  unknownHttp,
   nativeStream,
   unsupportedProtocol,
   invalid,
 }
 
-/// Classifies the transport before routing to the native engine or browser.
-/// MediaKit/libmpv handles a broader set of network protocols on native
-/// platforms; browser playback remains restricted to browser-supported media.
+/// Classifies known formats and uses an in-app media-first fallback for
+/// extensionless HTTP streams (including signed URLs). Provider pages are
+/// embedded only after the media engine reports that the URL is not playable.
 class WebEmbed extends StatelessWidget {
   const WebEmbed({required this.url, super.key});
 
@@ -51,11 +52,25 @@ class WebEmbed extends StatelessWidget {
     final path = uri.path.toLowerCase();
     if (path.endsWith('.m3u8')) return PlaybackAddressKind.hls;
     if (path.endsWith('.mpd')) return PlaybackAddressKind.dash;
-    if (const ['.mp4', '.m4v', '.webm', '.mov', '.mkv', '.avi', '.ts', '.m4s']
-        .any(path.endsWith)) {
+    if (const [
+      '.mp4', '.m4v', '.webm', '.mov', '.mkv', '.avi', '.ts', '.m4s',
+      '.m4a', '.mp3', '.aac', '.flac', '.ogg',
+    ].any(path.endsWith)) {
       return PlaybackAddressKind.progressive;
     }
-    return PlaybackAddressKind.providerPage;
+
+    final host = uri.host.toLowerCase();
+    final knownPlayerPath = path.contains('/embed/') ||
+        path.contains('/watch/') ||
+        path == '/watch' ||
+        path.contains('/player/');
+    final knownVideoSite = host == 'youtube.com' ||
+        host.endsWith('.youtube.com') ||
+        host == 'youtu.be';
+    if (knownPlayerPath || knownVideoSite) {
+      return PlaybackAddressKind.providerPage;
+    }
+    return PlaybackAddressKind.unknownHttp;
   }
 
   static bool isDirectVideoUrl(String value) {
@@ -63,7 +78,8 @@ class WebEmbed extends StatelessWidget {
     return kind == PlaybackAddressKind.progressive ||
         kind == PlaybackAddressKind.hls ||
         kind == PlaybackAddressKind.dash ||
-        kind == PlaybackAddressKind.nativeStream;
+        kind == PlaybackAddressKind.nativeStream ||
+        kind == PlaybackAddressKind.unknownHttp;
   }
 
   final String url;
@@ -83,6 +99,8 @@ class WebEmbed extends StatelessWidget {
           detail: 'Este protocolo requer o mecanismo nativo do TelaViva. '
               'Abra a versão Android para tentar reproduzi-lo.',
         );
+      case PlaybackAddressKind.unknownHttp:
+        return _MediaFirstFallback(url: url);
       case PlaybackAddressKind.providerPage:
         return impl.buildEmbed(url);
       case PlaybackAddressKind.unsupportedProtocol:
@@ -97,6 +115,30 @@ class WebEmbed extends StatelessWidget {
           detail: 'A fonte não contém um endereço válido.',
         );
     }
+  }
+}
+
+class _MediaFirstFallback extends StatefulWidget {
+  const _MediaFirstFallback({required this.url});
+
+  final String url;
+
+  @override
+  State<_MediaFirstFallback> createState() => _MediaFirstFallbackState();
+}
+
+class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
+  bool _useProviderEmbed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_useProviderEmbed) return impl.buildEmbed(widget.url);
+    return TelaVivaPlayer(
+      url: widget.url,
+      onPlaybackError: (_) {
+        if (mounted) setState(() => _useProviderEmbed = true);
+      },
+    );
   }
 }
 
