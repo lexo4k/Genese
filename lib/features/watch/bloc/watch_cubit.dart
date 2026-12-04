@@ -116,6 +116,8 @@ class WatchCubit extends Cubit<WatchState> {
     return index < 0 ? 0 : index;
   }
 
+  final Set<String> _failedSourceIds = {};
+
   final TmdbRepository _repository;
   final MediaType type;
   final int id;
@@ -218,10 +220,29 @@ class WatchCubit extends Cubit<WatchState> {
     }
   }
 
-  void selectSource(int index) => emit(state.copyWith(
-    sourceIndex: index,
-    requestedKind: () => PlaybackKind.source,
-  ));
+  void selectSource(int index) {
+    _failedSourceIds.clear();
+    emit(state.copyWith(
+      sourceIndex: index,
+      requestedKind: () => PlaybackKind.source,
+    ));
+  }
+
+  /// Automatically advances to the next not-yet-failed source after a player
+  /// error. Each candidate is attempted at most once per title/episode.
+  void tryNextSource() {
+    final current = state.activeSource;
+    if (current != null) _failedSourceIds.add(current.id);
+    final nextIndex = state.sources.indexWhere(
+      (source) => !_failedSourceIds.contains(source.id),
+    );
+    if (nextIndex >= 0) {
+      emit(state.copyWith(
+        sourceIndex: nextIndex,
+        requestedKind: () => PlaybackKind.source,
+      ));
+    }
+  }
 
   void selectTrailer() =>
       emit(state.copyWith(requestedKind: () => PlaybackKind.trailer));
@@ -237,6 +258,7 @@ class WatchCubit extends Cubit<WatchState> {
     final retainedIndex = retainedSources.indexWhere(
       (source) => source.id == previousSourceId,
     );
+    _failedSourceIds.clear();
     emit(state.copyWith(
       season: episode.seasonNumber,
       episode: episode.episodeNumber,
