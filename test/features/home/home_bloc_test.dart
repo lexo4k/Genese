@@ -61,7 +61,7 @@ void main() {
           MediaItem(
             id: 30,
             type: MediaType.movie,
-            title: 'Indian title',
+            title: 'Brazilian title',
             posterPath: '/p.jpg',
           ),
         ],
@@ -82,11 +82,11 @@ void main() {
       verify: (bloc) {
         expect(bloc.state.status, HomeStatus.ready);
         expect(bloc.state.rails, hasLength(8));
-        // "See all" opens the very filter the Indian rail was loaded with.
-        final indian = bloc.state.rails.firstWhere(
-          (r) => r.title.startsWith('Lançamentos de Bollywood'),
+        // "See all" preserves the Brazilian region filter from the rail.
+        final brazilian = bloc.state.rails.firstWhere(
+          (r) => r.title == 'Cinema brasileiro recente',
         );
-        expect(indian.seeAll, startsWith('/movies?country=IN'));
+        expect(brazilian.seeAll, startsWith('/movies?country=BR'));
         expect(bloc.state.spotlight, hasLength(2));
         expect(bloc.state.featured?.id, 1);
       },
