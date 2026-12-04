@@ -79,11 +79,14 @@ GoRouter createRouter() {
             path: '/title/:type/:id',
             pageBuilder: (context, state) {
               final id = _intParam(state.pathParameters['id']);
-              if (id == null) return _fade(state, const NotFoundPage());
+              final type = _mediaTypeParam(state.pathParameters['type']);
+              if (id == null || type == null) {
+                return _fade(state, const NotFoundPage());
+              }
               return _fade(
                 state,
                 DetailsPage(
-                  type: MediaType.fromWire(state.pathParameters['type']),
+                  type: type,
                   id: id,
                 ),
               );
@@ -96,11 +99,14 @@ GoRouter createRouter() {
         path: '/watch/:type/:id',
         pageBuilder: (context, state) {
           final id = _intParam(state.pathParameters['id']);
-          if (id == null) return _fade(state, const NotFoundPage());
+          final type = _mediaTypeParam(state.pathParameters['type']);
+          if (id == null || type == null) {
+            return _fade(state, const NotFoundPage());
+          }
           return _fade(
             state,
             WatchPage(
-              type: MediaType.fromWire(state.pathParameters['type']),
+              type: type,
               id: id,
               season: _intParam(state.uri.queryParameters['s']),
               episode: _intParam(state.uri.queryParameters['e']),
@@ -114,6 +120,12 @@ GoRouter createRouter() {
 }
 
 int? _intParam(String? raw) => raw == null ? null : int.tryParse(raw);
+
+MediaType? _mediaTypeParam(String? raw) => switch (raw) {
+  'movie' => MediaType.movie,
+  'tv' => MediaType.tv,
+  _ => null,
+};
 
 CustomTransitionPage<void> _fade(GoRouterState state, Widget child) {
   return CustomTransitionPage(
