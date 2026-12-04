@@ -203,32 +203,35 @@ class WatchCubit extends Cubit<WatchState> {
     required String title,
     required MediaType type,
   }) async {
-    // Public archives in this app are verified movie records, not episode
-    // providers. TV episodes require an explicit episode-aware source.
-    if (type != MediaType.movie) return const [];
-    // A single offline or rate-limited archive must never prevent the
-    // remaining providers from returning a playable source.
+    // Public archives may contain independently licensed TV episodes as
+    // well as films. Wikimedia and LOC are film-only adapters; Internet
+    // Archive is queried for the exact episode title when watching a series.
+    // A single offline or rate-limited archive must never prevent other
+    // eligible providers from returning a playable source.
     final results = await Future.wait<Object?>([
-      _ignoreSourceFailure<StreamSource?>(
-        () => WikimediaCommonsSource.find(title: title, type: type),
-        null,
-      ),
-      _ignoreSourceFailure<StreamSource?>(
-        () => LibraryOfCongressSource.find(title: title, type: type),
-        null,
-      ),
-      _ignoreSourceFailure<List<StreamSource>>(
-        () => InternetArchiveSource.findAll(
-          title: title,
-          type: type,
+      if (type == MediaType.movie) ...[
+        _ignoreSourceFailure<StreamSource?>(
+          () => WikimediaCommonsSource.find(title: title, type: type),
+          null,
         ),
+        _ignoreSourceFailure<StreamSource?>(
+          () => LibraryOfCongressSource.find(title: title, type: type),
+          null,
+        ),
+      ],
+      _ignoreSourceFailure<List<StreamSource>>(
+        () => InternetArchiveSource.findAll(title: title, type: type),
         const [],
       ),
     ]);
+    final offset = type == MediaType.movie ? 2 : 0;
     return [
-      if (results[0] is StreamSource) results[0]! as StreamSource,
-      if (results[1] is StreamSource) results[1]! as StreamSource,
-      if (results[2] is List<StreamSource>) ...results[2]! as List<StreamSource>,
+      if (type == MediaType.movie && results[0] is StreamSource)
+        results[0]! as StreamSource,
+      if (type == MediaType.movie && results[1] is StreamSource)
+        results[1]! as StreamSource,
+      if (results[offset] is List<StreamSource>)
+        ...results[offset]! as List<StreamSource>,
     ];
   }
 
