@@ -58,6 +58,7 @@ class CountryOption extends Equatable {
 /// no honest way to filter on it.
 abstract final class FilterOptions {
   static const languages = [
+    LanguageOption('pt', 'Português'),
     LanguageOption('en', 'Inglês'),
     LanguageOption('hi', 'Hindi'),
     LanguageOption('ta', 'Tâmil'),
@@ -76,7 +77,6 @@ abstract final class FilterOptions {
     LanguageOption('fr', 'Francês'),
     LanguageOption('de', 'Alemão'),
     LanguageOption('it', 'Italiano'),
-    LanguageOption('pt', 'Português'),
     LanguageOption('ru', 'Russo'),
     LanguageOption('ar', 'Árabe'),
     LanguageOption('tr', 'Turco'),
@@ -84,6 +84,7 @@ abstract final class FilterOptions {
   ];
 
   static const countries = [
+    CountryOption('BR', 'Brasil'),
     CountryOption('US', 'Estados Unidos'),
     CountryOption('IN', 'Índia'),
     CountryOption('GB', 'Reino Unido'),
@@ -96,7 +97,6 @@ abstract final class FilterOptions {
     CountryOption('IT', 'Itália'),
     CountryOption('NP', 'Nepal'),
     CountryOption('PK', 'Paquistão'),
-    CountryOption('BR', 'Brasil'),
     CountryOption('MX', 'México'),
     CountryOption('CA', 'Canadá'),
     CountryOption('AU', 'Austrália'),
@@ -108,6 +108,7 @@ abstract final class FilterOptions {
   /// Shorthands people actually search by. Each is just a language and
   /// country pair TMDB understands — the label is the familiar name.
   static const industries = <String, ({String language, String country})>{
+    'Cinema brasileiro': (language: 'pt', country: 'BR'),
     'Bollywood': (language: 'hi', country: 'IN'),
     'Tollywood': (language: 'te', country: 'IN'),
     'Kollywood': (language: 'ta', country: 'IN'),
