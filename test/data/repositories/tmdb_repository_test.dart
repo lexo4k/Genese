@@ -1,0 +1,46 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:telaviva/data/models/media_type.dart';
+import 'package:telaviva/data/repositories/tmdb_repository.dart';
+import 'package:telaviva/core/network/tmdb_client.dart';
+
+class _MockTmdbClient extends Mock implements TmdbClient {}
+
+void main() {
+  late _MockTmdbClient client;
+  late TmdbRepository repository;
+
+  setUpAll(() {
+    registerFallbackValue(<String, dynamic>{});
+  });
+
+  setUp(() {
+    client = _MockTmdbClient();
+    repository = TmdbRepository(client: client);
+  });
+
+  test('trending feed excludes people and keeps movies and series', () async {
+    when(() => client.get(
+      '/trending/all/week',
+      query: any(named: 'query'),
+    )).thenAnswer((_) async => {
+      'page': 1,
+      'total_pages': 1,
+      'total_results': 3,
+      'results': [
+        {'id': 1, 'media_type': 'movie', 'title': 'Film'},
+        {'id': 2, 'media_type': 'tv', 'name': 'Series'},
+        {'id': 3, 'media_type': 'person', 'name': 'Actor'},
+      ],
+    });
+
+    final result = await repository.trending();
+
+    expect(result.items.map((item) => item.id), [1, 2]);
+    expect(result.items.map((item) => item.type), [
+      MediaType.movie,
+      MediaType.tv,
+    ]);
+    expect(result.totalResults, 3);
+  });
+}
