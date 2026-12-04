@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:collection/collection.dart';
@@ -162,6 +163,46 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           player: _player,
         ),
       ),
+    );
+  }
+
+  Widget _qualityControls() {
+    final isHls = Uri.tryParse(widget.url)?.path.toLowerCase().endsWith('.m3u8') ?? false;
+    if (kIsWeb || !isHls || _player.platform is! NativePlayer) {
+      return const SizedBox.shrink();
+    }
+    return PopupMenuButton<String>(
+      tooltip: 'Qualidade da transmissão HLS',
+      color: const Color(0xFF202020),
+      onSelected: (value) async {
+        final native = _player.platform;
+        if (native is NativePlayer) {
+          await native.setProperty('hls-bitrate', value);
+        }
+      },
+      itemBuilder: (context) => const [
+        PopupMenuItem<String>(
+          value: 'max',
+          child: Text('Automática / melhor disponível', style: TextStyle(color: Colors.white)),
+        ),
+        PopupMenuItem<String>(
+          value: 'min',
+          child: Text('Economia de dados', style: TextStyle(color: Colors.white)),
+        ),
+        PopupMenuItem<String>(
+          value: '1500000',
+          child: Text('Até 1,5 Mbps', style: TextStyle(color: Colors.white)),
+        ),
+        PopupMenuItem<String>(
+          value: '3000000',
+          child: Text('Até 3 Mbps', style: TextStyle(color: Colors.white)),
+        ),
+        PopupMenuItem<String>(
+          value: '5000000',
+          child: Text('Até 5 Mbps', style: TextStyle(color: Colors.white)),
+        ),
+      ],
+      icon: const Icon(Icons.hd_rounded, color: Colors.white),
     );
   }
 
@@ -373,6 +414,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                                         initialData: _player.state.tracks,
                                         builder: (context, snapshot) => _trackControls(snapshot.data ?? _player.state.tracks),
                                       ),
+                                      _qualityControls(),
                                       PopupMenuButton<double>(
                                         initialValue: _rate,
                                         tooltip: 'Velocidade',
