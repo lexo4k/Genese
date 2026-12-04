@@ -5,6 +5,9 @@ on:
   push:
     branches: [telaviva-freeplix, telaviva-core-integration]
   workflow_dispatch:
+concurrency:
+  group: telaviva-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
