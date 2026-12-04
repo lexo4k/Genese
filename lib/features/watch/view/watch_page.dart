@@ -330,7 +330,12 @@ class _Stage extends StatelessWidget {
           eyebrow: 'Player indisponível',
           message: 'Este dispositivo não oferece reprodução incorporada.',
         ),
-      _ => WebEmbed(url: url!),
+      _ => WebEmbed(
+          url: url!,
+          headers: state.kind == PlaybackKind.source
+              ? state.activeSource?.headers ?? const {}
+              : const {},
+        ),
     };
 
     // Phones get the full width; there is no room to be precious about it.
