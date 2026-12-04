@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:telaviva/core/config/internet_archive_source.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/network/api_exception.dart';
 import 'package:telaviva/data/models/media_detail.dart';
@@ -12,13 +13,8 @@ enum WatchStatus { loading, ready, failure }
 /// What the player is showing. The trailer is its own choice, not a
 /// consolation prize: it stays reachable even when a source is playing.
 enum PlaybackKind {
-  /// A configured playback source (see [StreamSource]).
   source,
-
-  /// The official TMDB trailer.
   trailer,
-
-  /// Nothing to play: no source selected and TMDB has no trailer.
   nothing,
 }
 
@@ -40,11 +36,7 @@ class WatchState extends Equatable {
   final int? season;
   final int? episode;
   final String? error;
-
-  /// What the reader explicitly asked for, or null to let TelaViva decide.
   final PlaybackKind? requestedKind;
-
-  /// Defaults to what the build was configured with; injectable for tests.
   final List<StreamSource> sources;
 
   StreamSource? get activeSource =>
@@ -52,7 +44,6 @@ class WatchState extends Equatable {
 
   bool get hasTrailer => detail?.trailer != null;
 
-  /// The URL for the currently selected source, if it can build one.
   String? get sourceUrl {
     final media = detail;
     final source = activeSource;
@@ -62,11 +53,6 @@ class WatchState extends Equatable {
         : source.episodeUrl(media.id, season ?? 1, episode ?? 1);
   }
 
-  /// What the player is showing.
-  ///
-  /// Watching and watching the trailer are separate intents: asking for the
-  /// feature never silently gives you the trailer instead. When no source is
-  /// configured the player says so rather than quietly substituting.
   PlaybackKind get kind {
     if (requestedKind == PlaybackKind.trailer) {
       return hasTrailer ? PlaybackKind.trailer : PlaybackKind.nothing;
@@ -74,18 +60,14 @@ class WatchState extends Equatable {
     return sourceUrl != null ? PlaybackKind.source : PlaybackKind.nothing;
   }
 
-  /// The URL the player frame should load, or null when there is nothing.
   String? get playbackUrl => switch (kind) {
     PlaybackKind.source => sourceUrl,
     PlaybackKind.trailer => detail?.trailer?.embedUrl,
     PlaybackKind.nothing => null,
   };
 
-  /// True when this build has no playback source at all — the state that
-  /// needs explaining, and the one a clean checkout is in.
   bool get hasNoSourceConfigured => sources.isEmpty;
 
-  /// `S02 · E07` for the currently selected episode.
   String? get episodeLabel {
     if (detail?.type != MediaType.tv || season == null || episode == null) {
       return null;
@@ -120,14 +102,7 @@ class WatchState extends Equatable {
 
   @override
   List<Object?> get props => [
-    status,
-    detail,
-    sourceIndex,
-    season,
-    episode,
-    error,
-    requestedKind,
-    sources,
+    status, detail, sourceIndex, season, episode, error, requestedKind, sources,
   ];
 }
 
@@ -149,8 +124,6 @@ class WatchCubit extends Cubit<WatchState> {
          ),
        );
 
-  /// Where in the configured sources the viewer's default sits, or 0 (the
-  /// first) when they have no preference or it is no longer configured.
   static int _indexForPreferred(String? id) {
     if (id == null) return 0;
     final index = StreamSources.all.indexWhere((s) => s.id == id);
@@ -165,8 +138,6 @@ class WatchCubit extends Cubit<WatchState> {
     emit(state.copyWith(status: WatchStatus.loading));
     try {
       final detail = await _repository.detail(type, id);
-
-      // A series always needs a season and episode to play something.
       final season =
           state.season ??
           detail.seasons
@@ -174,10 +145,25 @@ class WatchCubit extends Cubit<WatchState> {
               .firstOrNull
               ?.seasonNumber;
 
+      var sources = state.sources;
+      // Add a built-in, title-matched public-domain movie when the Archive
+      // explicitly marks the item as Public Domain or CC0.
+      if (type == MediaType.movie) {
+        final archiveSource = await InternetArchiveSource.find(
+          title: detail.title,
+          type: type,
+        );
+        if (archiveSource != null &&
+            !sources.any((source) => source.id == archiveSource.id)) {
+          sources = [...sources, archiveSource];
+        }
+      }
+
       emit(
         state.copyWith(
           status: WatchStatus.ready,
           detail: detail,
+          sources: sources,
           season: type == MediaType.tv ? (season ?? 1) : null,
           episode: type == MediaType.tv ? (state.episode ?? 1) : null,
         ),
@@ -187,7 +173,6 @@ class WatchCubit extends Cubit<WatchState> {
     }
   }
 
-  /// Play through one of the configured sources.
   void selectSource(int index) => emit(
     state.copyWith(
       sourceIndex: index,
@@ -195,7 +180,6 @@ class WatchCubit extends Cubit<WatchState> {
     ),
   );
 
-  /// Play the official trailer, whether or not a source is available.
   void selectTrailer() =>
       emit(state.copyWith(requestedKind: () => PlaybackKind.trailer));
 
