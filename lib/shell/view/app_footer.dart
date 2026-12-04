@@ -89,8 +89,7 @@ class _Identity extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 420),
           child: SelectableCopy(
             child: Text(
-              'Um catálogo de código aberto de filmes e séries, desenvolvido para '
-              'fins educacionais e de aprendizado. Licença MIT, sem contas e sem rastreamento.',
+              'Catálogo e player de filmes e séries, com descoberta de títulos e reprodução por fontes autorizadas.',
               style: AppTypography.bodyStyle(size: 13.5),
             ),
           ),
@@ -101,12 +100,12 @@ class _Identity extends StatelessWidget {
           runSpacing: Insets.xs,
           children: [
             _Credit(
-              label: 'Desenvolvido por',
+              label: 'Projeto original',
               name: AppConfig.authorName,
               url: AppConfig.authorUrl,
             ),
             _Credit(
-              label: 'Inspirado por',
+              label: 'Créditos de inspiração',
               name: AppConfig.inspiredByName,
               url: AppConfig.inspiredByUrl,
             ),
@@ -154,7 +153,7 @@ class _Links extends StatelessWidget {
           emphasis: true,
         ),
         _ActionLink(
-          label: '@${AppConfig.authorHandle}',
+          label: 'Código original · @${AppConfig.authorHandle}',
           icon: Icons.person_outline_rounded,
           url: AppConfig.authorUrl,
         ),
