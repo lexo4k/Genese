@@ -41,6 +41,22 @@ void main() {
       });
       expect(parsed, source);
     });
+
+    test('parses optional authorized HTTP headers', () {
+      final parsed = StreamSource.fromJson(const {
+        'id': 'library',
+        'name': 'Library',
+        'movie': 'https://example.com/movie/{tmdbId}',
+        'headers': {
+          'Authorization': 'Bearer temporary-token',
+          'Referer': 'https://example.com/',
+        },
+      });
+      expect(parsed.headers, {
+        'Authorization': 'Bearer temporary-token',
+        'Referer': 'https://example.com/',
+      });
+    });
   });
 
   group('StreamSources', () {
