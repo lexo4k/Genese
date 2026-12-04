@@ -52,7 +52,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           'udp', 'udplite', 'rtp', 'tcp', 'sctp', 'tls', 'data', 'file',
           'http', 'https', 'crypto', 'rtsp', 'rtmp', 'rtmps', 'rtmpe',
           'rtmpt', 'rtmpte', 'rtmpts', 'srt', 'srtp', 'rist', 'ftp',
-          'ftps', 'gopher', 'icecast', 'mmsh', 'mmst', 'unix',
+          'ftps', 'gopher', 'icecast', 'mmsh', 'mmst', 'mms', 'unix',
         ],
       ),
     );
