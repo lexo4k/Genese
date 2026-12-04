@@ -8,14 +8,14 @@ class NotFoundPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyView(
-      eyebrow: 'Reel missing',
+      eyebrow: 'Página não encontrada',
       icon: Icons.videocam_off_outlined,
       message:
-          "That page isn't in the catalogue. The address may have "
-          'changed, or the title may have been removed from TMDB.',
+          "Esta página não está no catálogo. O endereço pode ter sido "
+          'alterado ou o título pode ter sido removido do TMDB.',
       action: FilledButton(
         onPressed: () => context.go('/'),
-        child: const Text('Back to home'),
+        child: const Text('Voltar ao início'),
       ),
     );
   }
