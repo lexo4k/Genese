@@ -35,7 +35,7 @@ class WikimediaCommonsSource {
           'generator': 'search',
           'gsrnamespace': 6,
           'gsrlimit': 20,
-          'gsrsearch': '"\${title.trim()}" filemime:video/mp4 OR filemime:video/webm',
+          'gsrsearch': '"' + title.trim() + '" filemime:video/mp4 OR filemime:video/webm',
           'prop': 'imageinfo',
           'iiprop': 'url|mime|extmetadata',
         },
@@ -83,8 +83,8 @@ class WikimediaCommonsSource {
         final pageId = raw['pageid']?.toString() ?? filename.hashCode.toString();
         final licenseLabel = license.isEmpty ? 'licença aberta' : license;
         return StreamSource(
-          id: 'wikimedia-commons-\$pageId',
-          name: 'Wikimedia Commons · \$licenseLabel',
+          id: 'wikimedia-commons-$pageId',
+          name: 'Wikimedia Commons · $licenseLabel',
           movieTemplate: type == MediaType.movie ? url : '',
           tvTemplate: type == MediaType.tv ? url : '',
         );
