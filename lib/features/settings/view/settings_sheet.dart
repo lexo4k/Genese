@@ -250,7 +250,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             const _Label('Gêneros favoritos'),
             const SizedBox(height: Insets.xs),
             Text(
-              'Tailors your "Surpreenda-me" pick to what you like.',
+              'Personaliza as sugestões de "Surpreenda-me" com base nos seus gostos.',
               style: AppTypography.bodyStyle(
                 size: 12.5,
                 color: AppColors.screenDim,
