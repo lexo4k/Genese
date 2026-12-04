@@ -18,13 +18,13 @@ class TelaVivaPlayer extends StatefulWidget {
   const TelaVivaPlayer({
     required this.url,
     this.headers = const {},
-    this.onReproduzirbackError,
+    this.onPlaybackError,
     super.key,
   });
 
   final String url;
   final Map<String, String> headers;
-  final ValueChanged<String>? onReproduzirbackError;
+  final ValueChanged<String>? onPlaybackError;
 
   @override
   State<TelaVivaPlayer> createState() => _TelaVivaPlayerState();
@@ -79,7 +79,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       _opening = false;
       _openError = error;
     });
-    widget.onReproduzirbackError?.call(error);
+    widget.onPlaybackError?.call(error);
   }
 
   @override
