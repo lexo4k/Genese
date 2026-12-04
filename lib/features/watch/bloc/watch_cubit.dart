@@ -131,8 +131,16 @@ class WatchCubit extends Cubit<WatchState> {
           detail.seasons.where((s) => s.seasonNumber > 0).firstOrNull?.seasonNumber ??
           1;
       final selectedEpisode = state.episode ?? 1;
-      var sources = state.sources;
-      var sourceIndex = state.sourceIndex;
+      final preferredSourceId = state.activeSource?.id;
+      var sources = state.sources.where((source) {
+        return type == MediaType.movie
+            ? source.movieUrl(detail.id) != null
+            : source.episodeUrl(detail.id, selectedSeason, selectedEpisode) != null;
+      }).toList();
+      var sourceIndex = sources.indexWhere(
+        (source) => source.id == preferredSourceId,
+      );
+      if (sourceIndex < 0) sourceIndex = 0;
       final discoveredForTitle = <StreamSource>[];
 
       if (type == MediaType.movie) {
@@ -159,13 +167,7 @@ class WatchCubit extends Cubit<WatchState> {
         }
       }
 
-      final configuredSourceCanPlay = type == MediaType.movie
-          ? state.sources.any((source) => source.movieUrl(detail.id) != null)
-          : state.sources.any((source) => source.episodeUrl(
-                detail.id,
-                selectedSeason,
-                selectedEpisode,
-              ) != null);
+      final configuredSourceCanPlay = sources.isNotEmpty;
       if (!configuredSourceCanPlay && discoveredForTitle.isNotEmpty) {
         sourceIndex = sources.indexWhere(
           (source) => source.id == discoveredForTitle.first.id,
