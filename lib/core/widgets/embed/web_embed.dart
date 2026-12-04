@@ -52,6 +52,7 @@ class WebEmbed extends StatelessWidget {
     'icecast',
     'mmsh',
     'mmst',
+    'mms',
     'unix',
   };
 
