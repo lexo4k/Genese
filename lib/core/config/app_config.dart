@@ -1,27 +1,37 @@
 import 'package:telaviva/core/config/stream_source.dart' show StreamSource;
 
 /// Build-time configuration.
-///
-/// Values are injected with `--dart-define` (or `--dart-define-from-file=.env`)
-/// so nothing secret is ever committed to the repository.
 abstract final class AppConfig {
-  /// TMDB v4 read access token. Preferred over the v3 key.
+  /// TMDB v4 read access token (JWT).
   static const tmdbReadToken = String.fromEnvironment(
     'TMDB_API_READ_ACCESS_TOKEN',
   );
 
-  /// TMDB v3 API key. Used as a fallback when no read token is present.
+  /// TMDB v3 API key.
   static const tmdbApiKey = String.fromEnvironment('TMDB_API_KEY');
 
-  /// JSON array describing the playback sources this build ships with.
-  /// Empty by default — see [StreamSource] for the shape.
+  /// A v4 read token is a JWT with three dot-separated sections. If a user
+  /// pasted a v3 API key into the read-token secret, route it as api_key
+  /// instead of incorrectly sending it as a Bearer token.
+  static bool get hasV4ReadToken =>
+      tmdbReadToken.isNotEmpty && tmdbReadToken.split('.').length == 3;
+
+  static String get effectiveTmdbApiKey {
+    if (tmdbApiKey.isNotEmpty) return tmdbApiKey;
+    return hasV4ReadToken ? '' : tmdbReadToken;
+  }
+
+  static String get effectiveTmdbReadToken =>
+      hasV4ReadToken ? tmdbReadToken : '';
+
+  /// JSON array describing licensed playback sources supplied at build time.
   static const streamSourcesJson = String.fromEnvironment('TELAVIVA_SOURCES');
 
   static const tmdbBaseUrl = 'https://api.themoviedb.org/3';
   static const tmdbImageBaseUrl = 'https://image.tmdb.org/t/p';
 
   static bool get hasTmdbCredentials =>
-      tmdbReadToken.isNotEmpty || tmdbApiKey.isNotEmpty;
+      effectiveTmdbReadToken.isNotEmpty || effectiveTmdbApiKey.isNotEmpty;
 
   static const repositoryUrl = 'https://github.com/lexo4k/Genese';
   static const authorUrl = 'https://github.com/iamnabink';
@@ -32,7 +42,6 @@ abstract final class AppConfig {
   static const inspiredByUrl =
       'https://www.linkedin.com/in/ar-nimisha-bohara-5a13731a5/';
 
-  /// Required by TMDB's terms of use — the wording is theirs, not ours.
   static const tmdbAttribution =
       'This product uses the TMDB API but is not endorsed or certified by TMDB.';
 
