@@ -41,8 +41,8 @@ abstract final class AppConfig {
       'https://www.linkedin.com/in/ar-nimisha-bohara-5a13731a5/';
 
   static const tmdbAttribution =
-      'O TelaViva usa a API do TMDB para informações e imagens do catálogo.';
+      'This product uses the TMDB API but is not endorsed or certified by TMDB.';
 
   static const purposeNotice =
-      'TelaViva is a cross-platform movie and TV discovery application using a shared Flutter codebase for web, iOS and Android.';
+      'O TelaViva é um aplicativo multiplataforma de descoberta de filmes e séries, desenvolvido com Flutter para web, iOS e Android.';
 }
