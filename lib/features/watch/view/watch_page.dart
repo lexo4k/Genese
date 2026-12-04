@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:telaviva/core/config/app_config.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
@@ -696,19 +694,13 @@ class _TrailerNotice extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'TelaViva ships with no playback source. It reads its '
-                    'catalogue from TMDB and plays the trailers TMDB '
-                    'publishes. To point this build at a library you are '
-                    'licensed to stream, set TELAVIVA_SOURCES at build time.',
+                    'O catálogo e as informações vêm do TMDB. O vídeo completo só aparece '
+                    'quando uma fonte autorizada estiver integrada ao player '
+                    'da TelaViva.',
                     style: AppTypography.bodyStyle(size: 13.5),
                   ),
                   const SizedBox(height: Insets.xs),
-                  SelectionContainer.disabled(
-                    child: TextButton(
-                      onPressed: () => launchUrl(
-                        Uri.parse(
-                          '${AppConfig.repositoryUrl}#playback-sources',
-                        ),
+
                         mode: LaunchMode.externalApplication,
                       ),
                       child: const Text('How to configure a source'),
