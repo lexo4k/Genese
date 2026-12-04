@@ -23,7 +23,7 @@ class WikimediaCommonsSource {
     required String title,
     required MediaType type,
   }) async {
-    if (title.trim().isEmpty || type == MediaType.person) return null;
+    if (title.trim().isEmpty || type != MediaType.movie) return null;
 
     try {
       final response = await _dio.get<Map<String, dynamic>>(
@@ -88,8 +88,8 @@ class WikimediaCommonsSource {
         return StreamSource(
           id: 'wikimedia-commons-$pageId',
           name: 'Wikimedia Commons · $licenseLabel',
-          movieTemplate: type == MediaType.movie ? url : '',
-          tvTemplate: type == MediaType.tv ? url : '',
+          movieTemplate: url,
+          tvTemplate: '',
         );
       }
     } on DioException {
