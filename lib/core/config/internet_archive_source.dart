@@ -24,7 +24,6 @@ class InternetArchiveSource {
     if (title.trim().isEmpty || type == MediaType.person) return null;
 
     final safeTitle = _escape(title);
-    final safeSeries = seriesTitle == null ? null : _escape(seriesTitle);
 
     try {
       final response = await _dio.get<Map<String, dynamic>>(
