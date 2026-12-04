@@ -54,16 +54,15 @@ class WebEmbed extends StatelessWidget {
     if (path.endsWith('.mpd')) return PlaybackAddressKind.dash;
     if (const [
       '.mp4', '.m4v', '.webm', '.mov', '.mkv', '.avi', '.ts', '.m4s',
-      '.m4a', '.mp3', '.aac', '.flac', '.ogg',
+      '.m4a', '.mp3', '.aac', '.flac', '.ogg', '.opus', '.wav', '.wma',
+      '.flv', '.mpeg', '.mpg', '.wmv', '.3gp', '.m2ts', '.mts', '.vob', '.m3u',
     ].any(path.endsWith)) {
       return PlaybackAddressKind.progressive;
     }
 
     final host = uri.host.toLowerCase();
-    final knownPlayerPath = path.contains('/embed/') ||
-        path.contains('/watch/') ||
-        path == '/watch' ||
-        path.contains('/player/');
+    final knownPlayerPath =
+        path.contains('/embed/') || path.contains('/player/');
     final knownVideoSite = host == 'youtube.com' ||
         host.endsWith('.youtube.com') ||
         host == 'youtu.be';
