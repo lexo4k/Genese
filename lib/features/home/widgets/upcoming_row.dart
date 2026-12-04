@@ -53,7 +53,7 @@ class UpcomingRow extends HookWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Coming up', style: Theme.of(context).textTheme.headlineSmall),
+          Text('Próximos episódios', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: Insets.md),
           SizedBox(
             height: 150 * 1.5 + 46,
@@ -187,22 +187,22 @@ class _UpcomingCard extends StatelessWidget {
     final day = DateTime(date.year, date.month, date.day);
     final today = DateTime(now.year, now.month, now.day);
     final days = day.difference(today).inDays;
-    if (days <= 0) return 'TODAY';
-    if (days == 1) return 'TOMORROW';
-    if (days < 7) return 'IN $days DAYS';
+    if (days <= 0) return 'HOJE';
+    if (days == 1) return 'AMANHÃ';
+    if (days < 7) return 'EM $days DIAS';
     const months = [
       'JAN',
-      'FEB',
+      'FEV',
       'MAR',
-      'APR',
-      'MAY',
+      'ABR',
+      'MAI',
       'JUN',
       'JUL',
-      'AUG',
-      'SEP',
-      'OCT',
+      'AGO',
+      'SET',
+      'OUT',
       'NOV',
-      'DEC',
+      'DEZ',
     ];
     return '${months[date.month - 1]} ${date.day}';
   }
