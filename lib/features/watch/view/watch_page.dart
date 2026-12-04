@@ -389,14 +389,26 @@ class _Stage extends StatelessWidget {
   }
 }
 
-class _NoPlayback extends StatelessWidget {
+class _NoPlayback extends HookWidget {
   const _NoPlayback({required this.state});
 
   final WatchState state;
 
   @override
   Widget build(BuildContext context) {
-    // Two very different reasons to be here — say which one it is.
+    final detail = state.detail!;
+    final future = useMemoized(
+      () => context.read<TmdbRepository>().titleWatchAvailability(
+        detail.type,
+        detail.id,
+      ),
+      [detail.type, detail.id],
+    );
+    final availability = useFuture(future).data;
+    final providerLink = availability?['link']?.toString();
+    final hasProviderLink = providerLink != null &&
+        providerLink.startsWith('https://');
+
     if (state.hasNoSourceConfigured) {
       return EmptyView(
         compact: true,
@@ -404,18 +416,33 @@ class _NoPlayback extends StatelessWidget {
         eyebrow: 'No playback source',
         message: kReleaseMode
             ? 'No matching free, rights-marked copy was found in the '
-                  'Internet Archive for this title. The official trailer '
-                  'is available when provided by TMDB.'
+                  'Internet Archive for this title. Check licensed '
+                  'streaming options below.'
             : 'No free public-domain copy was found for this title. '
                   'Licensed sources can also be configured with '
                   'TELAVIVA_SOURCES.',
-        action: state.hasTrailer
-            ? OutlinedButton.icon(
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasProviderLink)
+              FilledButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(providerLink),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: const Text('Find where to watch in Brazil'),
+              ),
+            if (state.hasTrailer) ...[
+              const SizedBox(height: Insets.sm),
+              OutlinedButton.icon(
                 onPressed: context.read<WatchCubit>().selectTrailer,
                 icon: const Icon(Icons.movie_creation_outlined, size: 18),
                 label: const Text('Watch the trailer instead'),
-              )
-            : null,
+              ),
+            ],
+          ],
+        ),
       );
     }
 
