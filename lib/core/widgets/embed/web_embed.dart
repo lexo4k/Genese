@@ -21,7 +21,7 @@ enum PlaybackAddressKind {
 /// extensionless HTTP streams (including signed URLs). Provider pages are
 /// embedded only after the media engine reports that the URL is not playable.
 class WebEmbed extends StatelessWidget {
-  const WebEmbed({required this.url, super.key});
+  const WebEmbed({required this.url, this.headers = const {}, super.key});
 
   static bool get isSupported => impl.isEmbedSupported;
 
@@ -83,6 +83,7 @@ class WebEmbed extends StatelessWidget {
   }
 
   final String url;
+  final Map<String, String> headers;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +92,7 @@ class WebEmbed extends StatelessWidget {
       case PlaybackAddressKind.progressive:
       case PlaybackAddressKind.hls:
       case PlaybackAddressKind.dash:
-        return TelaVivaPlayer(url: url);
+        return TelaVivaPlayer(url: url, headers: headers);
       case PlaybackAddressKind.nativeStream:
         if (!kIsWeb) return TelaVivaPlayer(url: url);
         return const _SourceDiagnostic(
@@ -100,7 +101,7 @@ class WebEmbed extends StatelessWidget {
               'Abra a versão Android para tentar reproduzi-lo.',
         );
       case PlaybackAddressKind.unknownHttp:
-        return _MediaFirstFallback(url: url);
+        return _MediaFirstFallback(url: url, headers: headers);
       case PlaybackAddressKind.providerPage:
         return impl.buildEmbed(url);
       case PlaybackAddressKind.unsupportedProtocol:
@@ -119,9 +120,10 @@ class WebEmbed extends StatelessWidget {
 }
 
 class _MediaFirstFallback extends StatefulWidget {
-  const _MediaFirstFallback({required this.url});
+  const _MediaFirstFallback({required this.url, required this.headers});
 
   final String url;
+  final Map<String, String> headers;
 
   @override
   State<_MediaFirstFallback> createState() => _MediaFirstFallbackState();
@@ -135,6 +137,7 @@ class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
     if (_useProviderEmbed) return impl.buildEmbed(widget.url);
     return TelaVivaPlayer(
       url: widget.url,
+      headers: widget.headers,
       onPlaybackError: (_) {
         if (mounted) setState(() => _useProviderEmbed = true);
       },
