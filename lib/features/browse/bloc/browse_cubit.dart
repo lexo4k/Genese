@@ -115,13 +115,13 @@ class BrowseCubit extends Cubit<BrowseState> {
         try {
           final who = await _repository.person(castId);
           emit(state.copyWith(filter: state.filter.copyWith(cast: {who})));
-        } on ApiException {
+        } on Object {
           // A bad id in the URL should not take the whole page down.
         }
       }
       await _fetch(reset: true);
-    } on ApiException catch (error) {
-      emit(state.copyWith(status: BrowseStatus.failure, error: error.message));
+    } on Object catch (error) {
+      emit(state.copyWith(status: BrowseStatus.failure, error: ApiException.from(error).message));
     }
   }
 
@@ -166,8 +166,8 @@ class BrowseCubit extends Cubit<BrowseState> {
           hasMore: result.hasMore,
         ),
       );
-    } on ApiException catch (error) {
-      emit(state.copyWith(status: BrowseStatus.failure, error: error.message));
+    } on Object catch (error) {
+      emit(state.copyWith(status: BrowseStatus.failure, error: ApiException.from(error).message));
     }
   }
 }
