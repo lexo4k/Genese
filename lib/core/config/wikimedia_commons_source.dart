@@ -35,7 +35,7 @@ class WikimediaCommonsSource {
           'generator': 'search',
           'gsrnamespace': 6,
           'gsrlimit': 20,
-          'gsrsearch': '"' + title.trim() + '" filemime:video/mp4 OR filemime:video/webm',
+          'gsrsearch': '"' + title.trim() + '"',
           'prop': 'imageinfo',
           'iiprop': 'url|mime|extmetadata',
         },
