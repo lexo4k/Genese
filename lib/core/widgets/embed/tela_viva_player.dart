@@ -501,10 +501,13 @@ class _PlaybackError extends StatelessWidget {
                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                Tooltip(
+                  message: message,
+                  child: const Text(
+                    'A fonte não conseguiu iniciar a reprodução. Selecione outra fonte ou tente novamente.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
                 ),
               ],
             ),
