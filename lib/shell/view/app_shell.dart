@@ -46,6 +46,7 @@ const navDestinations = [
   NavDestination('Home', '/', Icons.home_rounded),
   NavDestination('Films', '/movies', Icons.movie_rounded),
   NavDestination('Series', '/series', Icons.live_tv_rounded),
+  NavDestination('Ao vivo', '/live', Icons.sports_soccer_rounded),
   NavDestination('My list', '/list', Icons.bookmark_rounded),
 ];
 
