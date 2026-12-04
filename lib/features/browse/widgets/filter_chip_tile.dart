@@ -90,7 +90,7 @@ class ActiveFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Remove filter $label',
+      label: 'Remover filtro $label',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
