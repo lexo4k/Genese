@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <!-- Replaced by the --base-href passed to `flutter build web`.
        GitHub Pages serves this project from /TelaViva/. -->
@@ -10,10 +10,10 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="theme-color" content="#0A0B0D">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="TelaViva is an open source movie and TV catalogue built with Flutter and powered by the TMDB API. An open source project built for learning.">
+  <meta name="description" content="TelaViva: descubra filmes e séries, organize sua lista e acompanhe o que deseja assistir.">
 
   <meta property="og:title" content="TelaViva">
-  <meta property="og:description" content="An open source movie and TV catalogue built with Flutter. Open source, built for learning.">
+  <meta property="og:description" content="Seu próximo filme começa aqui.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
 
@@ -35,7 +35,6 @@
       overscroll-behavior: none;
     }
 
-    /* The projection booth, before Flutter has painted a frame. */
     #boot {
       position: fixed;
       inset: 0;
@@ -54,14 +53,13 @@
     #boot.done { opacity: 0; pointer-events: none; }
 
     #boot .mark {
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
+      font-size: 34px;
+      font-weight: 850;
+      letter-spacing: -1.2px;
     }
 
-    #boot .mark b { color: #FFC24B; font-weight: 800; }
+    #boot .mark b { color: #FFC24B; font-weight: 850; }
 
-    /* A length of film running through the gate. */
     #boot .gate {
       width: 168px;
       height: 5px;
@@ -92,16 +90,16 @@
       font-size: 11px;
       letter-spacing: 1.6px;
       text-transform: uppercase;
-      color: #5C6673;
+      color: #8A929D;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
   </style>
 </head>
 <body>
-  <div id="boot">
-    <div class="mark">FREE<b>P</b>LIX</div>
+  <div id="boot" aria-label="TelaViva carregando">
+    <div class="mark">TELA<b>VIVA</b></div>
     <div class="gate"></div>
-    <div class="note">Threading the reel</div>
+    <div class="note">Seu próximo filme começa aqui</div>
   </div>
 
   <script>
@@ -116,10 +114,6 @@
   <script>
     {{flutter_js}}
     {{flutter_build_config}}
-    // Register Flutter's generated service worker so TelaViva is an installable
-    // PWA: the manifest plus an active worker let browsers offer "Install", and
-    // the app shell is cached for instant, offline-capable loads. The worker
-    // picks up a new build on the next visit after a deploy.
     _flutter.loader.load({
       serviceWorkerSettings: {
         serviceWorkerVersion: {{flutter_service_worker_version}},
