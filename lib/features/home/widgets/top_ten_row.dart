@@ -19,7 +19,7 @@ import 'package:go_router/go_router.dart';
 /// The day's ten most trending titles, ranked — each poster rides in front of
 /// a big ghosted numeral, the way a chart should read at a glance.
 class TopTenRow extends HookWidget {
-  /// The day's trending chart. No browse equivalent, so no "See all".
+  /// The day's trending chart. No browse equivalent, so no "Ver tudo".
   const TopTenRow({super.key}) : title = 'Top 10 de hoje', filter = null;
 
   /// Dez títulos populares disponíveis na Netflix, conforme dados do catálogo.
@@ -38,7 +38,7 @@ class TopTenRow extends HookWidget {
 
   final String title;
 
-  /// What the chart ranks; "See all" opens the same filter in Browse.
+  /// What the chart ranks; "Ver tudo" opens the same filter in Browse.
   final MediaFilter? filter;
 
   static const double _posterWidth = 132;
