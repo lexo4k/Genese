@@ -1,9 +1,59 @@
 # TelaViva
 
-TelaViva is a cross-platform movie and series discovery app based on the MIT-licensed Freeplix Flutter project. It uses TMDB for metadata and artwork and does not bundle copyrighted films or unauthorized streams.
+TelaViva is a cross-platform movie and series discovery app built with Flutter. TMDB supplies catalogue metadata and artwork only; it does not provide film, series or live-event video streams.
 
-Features: home spotlight and trending rails; movie/series catalogue; advanced filters; multi-search; detail pages with cast, crew, seasons and episodes; recommendations; watchlist; watched history; continue watching; upcoming episodes; profile settings; random discovery; shareable deep links; configurable playback sources; responsive web, Android and iOS UI.
+## Playback engine
 
-Setup: install Flutter 3.44.8; copy .env.example to .env; set either TMDB_API_READ_ACCESS_TOKEN (v4 JWT) or TMDB_API_KEY (v3 key). TelaViva also detects a v3 key accidentally stored in the v4 secret. Configure only licensed playback sources in TELAVIVA_SOURCES; run flutter pub get and flutter run. Build web with flutter build web --release --base-href "/Genese/" or Android with flutter build apk --release.
+The native Android/iOS/desktop player uses MediaKit with libmpv/FFmpeg for broad container, codec and network-protocol support. It includes:
 
-Upstream: https://github.com/iamnabink/Freeplix. Its MIT license and copyright notice are retained in LICENSE. See THIRD_PARTY_NOTICES.md. TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB.
+- MP4, MOV, MKV, WebM, MPEG-TS and other media containers supported by the bundled FFmpeg build.
+- HLS and DASH playback where the stream and platform support them.
+- Native RTSP, RTMP/RTMPS, UDP, TCP, SRT and RIST transport attempts.
+- Play/pause, seeking, fullscreen and playback speed.
+- Audio-track and subtitle-track selection, external audio/subtitle URLs, and subtitle rendering.
+- HLS bitrate policy selection on native platforms.
+- Per-source HTTP headers for authorized endpoints that require authentication, a referrer or a custom user agent.
+
+On the web, playback is handled by browser media capabilities. Browser codec support, HLS/DASH support, cross-origin rules and autoplay policies vary. Native protocols such as RTSP and RTMP are not available in ordinary browser playback.
+
+**No player can guarantee compatibility with every source.** DRM-protected services require their own licensed DRM systems and credentials; provider sites can block embedding or require authentication. TelaViva does not bypass DRM, paywalls, access controls or provider restrictions. Playback success depends on the actual stream, codecs, network, headers, permissions and platform.
+
+## Configure authorized playback sources
+
+TelaViva intentionally ships without third-party stream URLs. Configure licensed or self-hosted sources at build time using `TELAVIVA_SOURCES`:
+
+```json
+[
+  {
+    "id": "my-library",
+    "name": "My Library",
+    "movie": "https://media.example.com/movie/{tmdbId}/master.m3u8",
+    "tv": "https://media.example.com/tv/{tmdbId}/{season}/{episode}/master.m3u8",
+    "headers": {
+      "Authorization": "Bearer SHORT_LIVED_TOKEN",
+      "Referer": "https://media.example.com/"
+    }
+  }
+]
+```
+
+Headers are forwarded by the native player to the configured stream server. Do not embed permanent secrets in a distributed client. Use short-lived tokens or a server-side authorization service.
+
+The player attempts extensionless HTTP(S) media URLs before falling back to an in-app provider embed. Provider pages remain subject to the provider's own embedding policy.
+
+## Features
+
+Home spotlight and trending rails; movie/series catalogue; advanced filters; multi-search; detail pages with cast, crew, seasons and episodes; recommendations; watchlist; watched history; continue watching; upcoming episodes; profile settings; random discovery; shareable deep links; configurable playback sources; responsive web, Android and iOS UI.
+
+## Setup
+
+Install Flutter 3.44.8. Copy `.env.example` to `.env` and set either `TMDB_API_READ_ACCESS_TOKEN` (v4 JWT) or `TMDB_API_KEY` (v3 key). Configure only authorized playback endpoints in `TELAVIVA_SOURCES`. Then run:
+
+```sh
+flutter pub get
+flutter run
+flutter build web --release --base-href "/Genese/"
+flutter build apk --release
+```
+
+Upstream: https://github.com/iamnabink/Freeplix. Its MIT license and copyright notice are retained in LICENSE. See THIRD_PARTY_NOTICES.md for dependency notices. TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB.
