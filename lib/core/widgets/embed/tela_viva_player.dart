@@ -180,25 +180,36 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                 .toList(),
             icon: const Icon(Icons.high_quality_outlined, color: Colors.white),
           ),
-        PopupMenuButton<AudioTrack>(
+        PopupMenuButton<String>(
           tooltip: 'Idioma do áudio',
           color: const Color(0xFF202020),
-          onSelected: _player.setAudioTrack,
+          onSelected: (id) async {
+            if (id == '__auto__') {
+              await _player.setAudioTrack(AudioTrack.auto());
+            } else if (id == '__off__') {
+              await _player.setAudioTrack(AudioTrack.no());
+            } else if (id == '__external__') {
+              await _showExternalTrackDialog(subtitle: false);
+            } else {
+              final track = audios.where((item) => item.id == id).firstOrNull;
+              if (track != null) await _player.setAudioTrack(track);
+            }
+          },
           itemBuilder: (context) => [
-            const PopupMenuItem<AudioTrack>(
-              value: AudioTrack.auto(),
+            const PopupMenuItem<String>(
+              value: '__auto__',
               child: Text('Automático', style: TextStyle(color: Colors.white)),
             ),
-            ...audios.map((track) => PopupMenuItem<AudioTrack>(
-                  value: track,
+            ...audios.map((track) => PopupMenuItem<String>(
+                  value: track.id,
                   child: Text(_audioLabel(track), style: const TextStyle(color: Colors.white)),
                 )),
-            const PopupMenuItem<AudioTrack>(
-              value: AudioTrack.no(),
+            const PopupMenuItem<String>(
+              value: '__off__',
               child: Text('Sem áudio', style: TextStyle(color: Colors.white)),
             ),
-            const PopupMenuItem<AudioTrack>(
-              value: AudioTrack.uri('about:blank', title: 'Adicionar áudio'),
+            const PopupMenuItem<String>(
+              value: '__external__',
               child: Text('Adicionar áudio externo', style: TextStyle(color: Colors.white)),
             ),
           ],
