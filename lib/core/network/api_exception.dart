@@ -7,7 +7,7 @@ class ApiException implements Exception {
   factory ApiException.from(Object error) {
     if (error is ApiException) return error;
     if (error is! DioException) {
-      return const ApiException("Something went wrong. That's on us.");
+      return const ApiException("Ocorreu um erro inesperado. Tente novamente.");
     }
 
     return switch (error.type) {
@@ -20,7 +20,7 @@ class ApiException implements Exception {
         'Sem conexão. Verifique sua internet e tente novamente.',
       ),
       DioExceptionType.badResponse => ApiException._fromResponse(error.response),
-      _ => const ApiException("Something went wrong. That's on us."),
+      _ => const ApiException("Ocorreu um erro inesperado. Tente novamente."),
     };
   }
 
