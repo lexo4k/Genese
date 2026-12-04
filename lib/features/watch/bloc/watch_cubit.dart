@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:telaviva/core/config/internet_archive_source.dart';
+import 'package:telaviva/core/config/library_of_congress_source.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/wikimedia_commons_source.dart';
 import 'package:telaviva/core/network/api_exception.dart';
@@ -187,6 +188,7 @@ class WatchCubit extends Cubit<WatchState> {
   }) async {
     final discovered = await Future.wait<StreamSource?>([
       WikimediaCommonsSource.find(title: title, type: type),
+      LibraryOfCongressSource.find(title: title, type: type),
       InternetArchiveSource.find(
         title: title,
         type: type,
@@ -225,7 +227,8 @@ class WatchCubit extends Cubit<WatchState> {
     final previousSourceId = state.activeSource?.id;
     final retainedSources = state.sources
         .where((source) => !source.id.startsWith('internet-archive-') &&
-            !source.id.startsWith('wikimedia-commons-'))
+            !source.id.startsWith('wikimedia-commons-') &&
+            !source.id.startsWith('loc-national-screening-room-'))
         .toList();
     final retainedIndex = retainedSources.indexWhere(
       (source) => source.id == previousSourceId,
