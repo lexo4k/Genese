@@ -178,8 +178,8 @@ class WatchCubit extends Cubit<WatchState> {
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
       ));
-    } on ApiException catch (error) {
-      emit(state.copyWith(status: WatchStatus.failure, error: error.message));
+    } on Object catch (error) {
+      emit(state.copyWith(status: WatchStatus.failure, error: ApiException.from(error).message));
     }
   }
 
@@ -237,7 +237,7 @@ class WatchCubit extends Cubit<WatchState> {
   Future<List<Episode>> _safeEpisodes(int season) async {
     try {
       return await _repository.episodes(id, season);
-    } on ApiException {
+    } on Object {
       return const [];
     }
   }
