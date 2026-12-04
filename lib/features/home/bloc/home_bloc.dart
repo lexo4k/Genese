@@ -89,8 +89,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           ],
         ),
       );
-    } on ApiException catch (error) {
-      emit(state.copyWith(status: HomeStatus.failure, error: error.message));
+    } on Object catch (error) {
+      emit(state.copyWith(status: HomeStatus.failure, error: ApiException.from(error).message));
     }
   }
 
