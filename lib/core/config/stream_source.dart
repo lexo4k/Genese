@@ -33,8 +33,8 @@ class StreamSource extends Equatable {
       }
     }
     return StreamSource(
-      id: (json['id'] as String? ?? '').trim(),
-      name: (json['name'] as String? ?? '').trim(),
+      id: (json['id'] is String ? json['id'] as String : '').trim(),
+      name: (json['name'] is String ? json['name'] as String : '').trim(),
       movieTemplate: _validTemplate(json['movie']),
       tvTemplate: _validTemplate(json['tv']),
       headers: Map.unmodifiable(headers),
