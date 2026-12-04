@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:collection/collection.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -31,7 +32,12 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     _player = Player(
       configuration: const PlayerConfiguration(
         title: 'TelaViva',
-        ready: null,
+        libass: true,
+        pitch: true,
+        protocolWhitelist: [
+          'udp', 'rtp', 'tcp', 'tls', 'data', 'file', 'http', 'https',
+          'crypto', 'rtsp', 'rtmp', 'rtmps', 'srt', 'rist',
+        ],
       ),
     );
     _videoController = VideoController(_player);
