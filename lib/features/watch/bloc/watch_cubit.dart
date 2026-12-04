@@ -160,7 +160,6 @@ class WatchCubit extends Cubit<WatchState> {
           final discovered = await _discoverSources(
             title: selected.name,
             type: type,
-            seriesTitle: detail.title,
           );
           discoveredForTitle.addAll(discovered);
           sources = _mergeSources(sources, discovered);
@@ -203,7 +202,6 @@ class WatchCubit extends Cubit<WatchState> {
   Future<List<StreamSource>> _discoverSources({
     required String title,
     required MediaType type,
-    String? seriesTitle,
   }) async {
     // A single offline or rate-limited archive must never prevent the
     // remaining providers from returning a playable source.
@@ -220,7 +218,6 @@ class WatchCubit extends Cubit<WatchState> {
         () => InternetArchiveSource.findAll(
           title: title,
           type: type,
-          seriesTitle: seriesTitle,
         ),
         const [],
       ),
@@ -297,7 +294,6 @@ class WatchCubit extends Cubit<WatchState> {
     final discovered = await _discoverSources(
       title: episode.name,
       type: MediaType.tv,
-      seriesTitle: detail.title,
     );
     if (discovered.isEmpty || isClosed) return;
     final merged = _mergeSources(state.sources, discovered);
