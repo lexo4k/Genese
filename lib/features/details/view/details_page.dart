@@ -140,7 +140,7 @@ class _WhereToWatch extends HookWidget {
     for (final category in ['flatrate', 'free', 'ads', 'rent', 'buy']) {
       final entries = availability[category];
       if (entries is List) {
-        for (final entry in entries.whereType<Map>()) {
+        for (final entry in entries.whereType<Map<Object?, Object?>>()) {
           final name = entry['provider_name']?.toString();
           if (name != null && name.isNotEmpty) names.add(name);
         }
