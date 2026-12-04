@@ -264,7 +264,7 @@ class _Copy extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onWatch,
                   icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                  label: const Text('Watch'),
+                  label: const Text('Assistir'),
                 ),
                 OutlinedButton.icon(
                   onPressed: onToggleSave,
@@ -273,7 +273,7 @@ class _Copy extends StatelessWidget {
                     size: 20,
                     color: isSaved ? AppColors.verdant : null,
                   ),
-                  label: Text(isSaved ? 'In my list' : 'My list'),
+                  label: Text(isSaved ? 'Na minha lista' : 'Minha lista'),
                 ),
                 OutlinedButton.icon(
                   onPressed: onTrailer,
@@ -282,7 +282,7 @@ class _Copy extends StatelessWidget {
                 ),
                 OutlinedButton(
                   onPressed: onDetails,
-                  child: const Text('Details'),
+                  child: const Text('Detalhes'),
                 ),
               ],
             ),
