@@ -22,19 +22,21 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Validate TMDB token
+      - name: Validate TMDB credentials
         env:
-          TMDB_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
-          if [ -z "$TMDB_TOKEN" ]; then
-            echo "::error::TMDB_API_READ_ACCESS_TOKEN is missing or empty."
+          if [ -z "$TMDB_READ_TOKEN" ] && [ -z "$TMDB_V3_KEY" ]; then
+            echo "::error::Set TMDB_API_READ_ACCESS_TOKEN (v4) or TMDB_API_KEY (v3) in repository Actions secrets."
             exit 1
           fi
       - name: Build TelaViva web
         env:
-          TMDB_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
           TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
-        run: flutter build web --release --base-href "/Genese/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_TOKEN" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES"
+        run: flutter build web --release --base-href "/Genese/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES"
       - uses: actions/configure-pages@v5
         with:
           enablement: true
