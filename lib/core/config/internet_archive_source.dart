@@ -91,7 +91,15 @@ class InternetArchiveSource {
     final normalized = _normalize(candidate);
     if (normalized == wanted) return true;
     // Archive uploaders often append the original release year to the title.
-    return normalized.replaceFirst(RegExp(r'\\s+\\d{4}$'), '') == wanted;
+    return normalized.replaceFirst(RegExp(r'\s+\d{4}, '') == wanted;
+  }
+
+  static String _normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
+}
+), '') == wanted;
   }
 
   static String _normalize(String value) => value
