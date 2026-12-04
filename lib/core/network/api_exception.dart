@@ -14,30 +14,41 @@ class ApiException implements Exception {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
       DioExceptionType.receiveTimeout => const ApiException(
-        'TMDB took too long to answer. Try again.',
+        'TMDB demorou para responder. Tente novamente.',
       ),
       DioExceptionType.connectionError => const ApiException(
-        'No connection. Check your network and try again.',
+        'Sem conexão. Verifique sua internet e tente novamente.',
       ),
-      DioExceptionType.badResponse => ApiException._fromStatus(
-        error.response?.statusCode,
-      ),
+      DioExceptionType.badResponse => ApiException._fromResponse(error.response),
       _ => const ApiException("Something went wrong. That's on us."),
     };
   }
 
-  factory ApiException._fromStatus(int? status) => switch (status) {
-    401 => const ApiException(
-      'TMDB rejected the API key. Check your build configuration.',
-      isRetryable: false,
-    ),
-    404 => const ApiException(
-      "That title isn't in the TMDB catalogue.",
-      isRetryable: false,
-    ),
-    429 => const ApiException('Too many requests. Give TMDB a moment.'),
-    _ => const ApiException('TMDB is having trouble. Try again shortly.'),
-  };
+  factory ApiException._fromResponse(Response<dynamic>? response) {
+    final status = response?.statusCode;
+    final body = response?.data;
+    final detail = body is Map ? body['status_message']?.toString() : null;
+
+    if (status == 401) {
+      return const ApiException(
+        'TMDB recusou a credencial. O TelaViva agora aceita a chave API v3 ou o token de leitura v4. Confira se a credencial está ativa nas configurações da TMDB e publique novamente.',
+        isRetryable: false,
+      );
+    }
+    if (status == 404) {
+      return const ApiException(
+        'Esse título não está no catálogo da TMDB.',
+        isRetryable: false,
+      );
+    }
+    if (status == 429) {
+      return const ApiException('Muitas solicitações. Aguarde um pouco.');
+    }
+    if (detail != null && detail.isNotEmpty) {
+      return ApiException('TMDB: $detail');
+    }
+    return const ApiException('A TMDB está com instabilidade. Tente novamente.');
+  }
 
   final String message;
   final bool isRetryable;
