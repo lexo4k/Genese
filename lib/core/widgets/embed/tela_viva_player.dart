@@ -49,8 +49,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         libass: true,
         pitch: true,
         protocolWhitelist: [
-          'udp', 'rtp', 'tcp', 'tls', 'data', 'file', 'http', 'https',
-          'crypto', 'rtsp', 'rtmp', 'rtmps', 'srt', 'rist',
+          'udp', 'udplite', 'rtp', 'tcp', 'sctp', 'tls', 'data', 'file',
+          'http', 'https', 'crypto', 'rtsp', 'rtmp', 'rtmps', 'rtmpe',
+          'rtmpt', 'rtmpte', 'rtmpts', 'srt', 'srtp', 'rist', 'ftp',
+          'ftps', 'gopher', 'icecast', 'mmsh', 'mmst', 'unix',
         ],
       ),
     );
