@@ -36,12 +36,20 @@ void main() {
         PlaybackAddressKind.providerPage,
       );
       expect(
-        WebEmbed.classify('https://service.example/watch/123'),
+        WebEmbed.classify('https://service.example/embed/123'),
         PlaybackAddressKind.providerPage,
       );
       expect(
+        WebEmbed.classify('https://www.youtube.com/watch?v=abc'),
+        PlaybackAddressKind.providerPage,
+      );
+      expect(
+        WebEmbed.classify('https://service.example/watch/123'),
+        PlaybackAddressKind.unknownHttp,
+      );
+      expect(
         WebEmbed.isDirectVideoUrl('https://service.example/watch/123'),
-        isFalse,
+        isTrue,
       );
     });
 
