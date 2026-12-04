@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
-/// Native TelaViva playback surface for direct media manifests and files.
-/// HLS/DASH adaptation and codec support are provided by the platform player.
+/// TelaViva playback surface for direct files and streaming manifests.
+/// The platform engine handles decoding, buffering and adaptive HLS/DASH
+/// playback where the operating system/browser supports the stream.
 class TelaVivaPlayer extends StatefulWidget {
   const TelaVivaPlayer({required this.url, super.key});
 
@@ -22,6 +23,13 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   bool _showControls = true;
   double _speed = 1;
 
+  VideoFormat? get _formatHint {
+    final path = Uri.tryParse(widget.url)?.path.toLowerCase() ?? '';
+    if (path.endsWith('.m3u8')) return VideoFormat.hls;
+    if (path.endsWith('.mpd')) return VideoFormat.dash;
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -29,7 +37,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   }
 
   Future<void> _initialize() async {
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    _controller = VideoPlayerController.networkUrl(
+      Uri.parse(widget.url),
+      formatHint: _formatHint,
+    );
     try {
       await _controller.initialize();
       await _controller.setLooping(false);
@@ -63,11 +74,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
     final hours = value.inHours;
-    return hours > 0
-        ? '$hours:$minutes:$seconds'
-        : '$minutes:$seconds';
+    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
   }
-
 
   Future<void> _openFullscreen() async {
     await Navigator.of(context).push<void>(
@@ -86,11 +94,27 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
-            child: Text(
-              'Não foi possível reproduzir esta transmissão. '
-              'Verifique o formato, o endereço e as permissões da fonte.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline_rounded,
+                    color: Colors.white70, size: 34),
+                SizedBox(height: 12),
+                Text(
+                  'O mecanismo de reprodução não conseguiu abrir esta fonte.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'A causa pode ser endereço expirado, acesso bloqueado, '
+                  'codec não suportado ou proteção DRM. Isso não significa '
+                  'necessariamente que o formato do vídeo seja incompatível.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ],
             ),
           ),
         ),
@@ -123,14 +147,16 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x66000000), Colors.transparent,
-                          Color(0x99000000)],
+                        colors: [
+                          Color(0x66000000),
+                          Colors.transparent,
+                          Color(0x99000000),
+                        ],
                         stops: [0, .48, 1],
                       ),
                     ),
                     child: SizedBox.expand(),
                   ),
-
                   Positioned(
                     top: 4,
                     right: 4,
@@ -142,7 +168,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                     ),
                   ),
                   IconButton(
-                    tooltip: _controller.value.isPlaying ? 'Pausar' : 'Reproduzir',
+                    tooltip:
+                        _controller.value.isPlaying ? 'Pausar' : 'Reproduzir',
                     iconSize: 58,
                     color: Colors.white,
                     onPressed: () => setState(() {
@@ -203,7 +230,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                                     setState(() => _speed = speed);
                                     _controller.setPlaybackSpeed(speed);
                                   },
-                                  itemBuilder: (_) => <double>[0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+                                  itemBuilder: (_) => <double>[
+                                    0.5, 0.75, 1.0, 1.25, 1.5, 2.0,
+                                  ]
                                       .map((speed) => PopupMenuItem<double>(
                                             value: speed,
                                             child: Text(
@@ -241,7 +270,6 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     );
   }
 }
-
 
 /// Fullscreen surface shares the active controller, so playback is not restarted.
 class _TelaVivaFullscreen extends StatefulWidget {
