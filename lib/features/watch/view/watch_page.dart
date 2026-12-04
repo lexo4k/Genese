@@ -37,7 +37,7 @@ class WatchPage extends StatelessWidget {
   final int? season;
   final int? episode;
 
-  /// Arrived via "Assistir ao trailer" rather than "Watch".
+  /// Arrived via "Assistir ao trailer" rather than "Assistir".
   final bool trailer;
 
   @override
@@ -110,7 +110,7 @@ class WatchView extends HookWidget {
         builder: (context, state) {
           if (state.status == WatchStatus.failure) {
             return ErrorView(
-              message: state.error ?? 'TelaViva could not load that title.',
+              message: state.error ?? 'O TelaViva não conseguiu carregar este título.',
               onRetry: context.read<WatchCubit>().load,
             );
           }
@@ -410,7 +410,7 @@ class _NoPlayback extends StatelessWidget {
             ? OutlinedButton.icon(
                 onPressed: context.read<WatchCubit>().selectTrailer,
                 icon: const Icon(Icons.movie_creation_outlined, size: 18),
-                label: const Text('Assistir trailer'),
+                label: const Text('Assistir ao trailer'),
               )
             : null,
       );
@@ -443,7 +443,7 @@ class _BelowStage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (hasChoice) ...[
-          const Eyebrow('Playing'),
+          const Eyebrow('Reproduzindo'),
           const SizedBox(height: Insets.xs),
           _PlaybackSwitcher(state: state),
           const SizedBox(height: Insets.xs),
@@ -525,7 +525,7 @@ class _PlaybackChip extends StatelessWidget {
       selected: selected,
       label: isDefault ? '$label, your default source' : label,
       child: Tooltip(
-        message: isDefault ? 'Your default source' : label,
+        message: isDefault ? 'Sua fonte padrão' : label,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
@@ -608,8 +608,8 @@ class _DefaultSourceHint extends StatelessWidget {
                 ),
                 const TextSpan(
                   text:
-                      ' is your default source — every title starts here. '
-                      'Change it from Profile & settings.',
+                      ' é sua fonte padrão — todos os títulos começam por ela. '
+                      'Altere essa opção em Perfil e configurações.',
                 ),
               ],
             ),
@@ -650,7 +650,7 @@ class _TrailerNotice extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Playing the official trailer',
+                    'Reproduzindo o trailer oficial',
                     style: AppTypography.bodyStyle(
                       size: 14,
                       weight: 600,
@@ -659,9 +659,9 @@ class _TrailerNotice extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'O catálogo e as informações vêm do TMDB. O vídeo completo só aparece '
+                    'O catálogo e as informações vêm do TMDB. O filme ou episódio completo só aparece '
                     'quando uma fonte autorizada estiver integrada ao player '
-                    'da TelaViva.',
+                    'do TelaViva.',
                     style: AppTypography.bodyStyle(size: 13.5),
                   ),
                   const SizedBox(height: Insets.xs),
@@ -693,7 +693,7 @@ class _EpisodePicker extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Episodes',
+              'Episódios',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: Insets.md),
