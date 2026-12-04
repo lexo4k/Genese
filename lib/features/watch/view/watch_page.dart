@@ -37,7 +37,7 @@ class WatchPage extends StatelessWidget {
   final int? season;
   final int? episode;
 
-  /// Arrived via "Watch trailer" rather than "Watch".
+  /// Arrived via "Assistir ao trailer" rather than "Watch".
   final bool trailer;
 
   @override
@@ -222,7 +222,7 @@ class _PlayerBar extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back to details',
+                tooltip: 'Voltar aos detalhes',
                 onPressed: () => context.canPop()
                     ? context.pop()
                     : context.go('/title/${detail.type.wire}/${detail.id}'),
@@ -253,9 +253,9 @@ class _PlayerBar extends StatelessWidget {
                           detail.year,
                           switch (state.kind) {
                             PlaybackKind.source =>
-                              state.activeSource?.name ?? 'Source',
+                              state.activeSource?.name ?? 'Fonte',
                             PlaybackKind.trailer => 'YouTube · Trailer',
-                            PlaybackKind.nothing => 'Nothing to play',
+                            PlaybackKind.nothing => 'Nada para reproduzir',
                           },
                         ],
                       ),
@@ -266,7 +266,7 @@ class _PlayerBar extends StatelessWidget {
               const SizedBox(width: Insets.md),
               if (MediaQuery.sizeOf(context).width >= Breakpoints.compact) ...[
                 Tooltip(
-                  message: wide ? 'Theater view' : 'Wide view',
+                  message: wide ? 'Modo cinema' : 'Tela ampliada',
                   child: IconButton(
                     onPressed: onToggleWide,
                     iconSize: 19,
