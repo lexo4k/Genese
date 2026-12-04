@@ -1,29 +1,110 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:telaviva/core/widgets/embed/tela_viva_player.dart';
 import 'package:telaviva/core/widgets/embed/web_embed_stub.dart'
     if (dart.library.js_interop) 'package:telaviva/core/widgets/embed/web_embed_web.dart'
     if (dart.library.io) 'package:telaviva/core/widgets/embed/web_embed_native.dart'
     as impl;
 
-/// Uses TelaViva's own player for direct media URLs and an in-app embed only
-/// for providers that expose a player page rather than a media manifest.
+enum PlaybackAddressKind {
+  progressive,
+  hls,
+  dash,
+  providerPage,
+  unsupportedProtocol,
+  invalid,
+}
+
+/// Routes known media manifests/files to TelaViva's player. Provider pages
+/// remain in-app embeds; unsupported transport schemes are reported honestly.
 class WebEmbed extends StatelessWidget {
   const WebEmbed({required this.url, super.key});
 
   static bool get isSupported => impl.isEmbedSupported;
 
+  static PlaybackAddressKind classify(String value) {
+    final uri = Uri.tryParse(value.trim());
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      return PlaybackAddressKind.invalid;
+    }
+
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'http' && scheme != 'https') {
+      return PlaybackAddressKind.unsupportedProtocol;
+    }
+
+    final path = uri.path.toLowerCase();
+    if (path.endsWith('.m3u8')) return PlaybackAddressKind.hls;
+    if (path.endsWith('.mpd')) return PlaybackAddressKind.dash;
+    if (const ['.mp4', '.m4v', '.webm', '.mov'].any(path.endsWith)) {
+      return PlaybackAddressKind.progressive;
+    }
+    return PlaybackAddressKind.providerPage;
+  }
+
   static bool isDirectVideoUrl(String value) {
-    final path = Uri.tryParse(value)?.path.toLowerCase() ?? '';
-    return path.endsWith('.mp4') ||
-        path.endsWith('.webm') ||
-        path.endsWith('.m3u8') ||
-        path.endsWith('.mpd');
+    final kind = classify(value);
+    return kind == PlaybackAddressKind.progressive ||
+        kind == PlaybackAddressKind.hls ||
+        kind == PlaybackAddressKind.dash;
   }
 
   final String url;
 
   @override
-  Widget build(BuildContext context) => isDirectVideoUrl(url)
-      ? TelaVivaPlayer(url: url)
-      : impl.buildEmbed(url);
+  Widget build(BuildContext context) {
+    final kind = classify(url);
+    switch (kind) {
+      case PlaybackAddressKind.progressive:
+      case PlaybackAddressKind.hls:
+      case PlaybackAddressKind.dash:
+        return TelaVivaPlayer(url: url);
+      case PlaybackAddressKind.providerPage:
+        return impl.buildEmbed(url);
+      case PlaybackAddressKind.unsupportedProtocol:
+        return const _SourceDiagnostic(
+          title: 'Protocolo ainda não suportado',
+          detail: 'Esta fonte usa um protocolo de transmissão que o player '
+              'atual não consegue abrir. RTSP/RTMP e outros transportes '
+              'precisam de um mecanismo específico.',
+        );
+      case PlaybackAddressKind.invalid:
+        return const _SourceDiagnostic(
+          title: 'Endereço de transmissão inválido',
+          detail: 'A fonte não contém um endereço HTTP ou HTTPS válido.',
+        );
+    }
+  }
+}
+
+class _SourceDiagnostic extends StatelessWidget {
+  const _SourceDiagnostic({required this.title, required this.detail});
+
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+        color: const Color(0xFF000000),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.warning_amber_rounded,
+                    color: Colors.white70, size: 34),
+                const SizedBox(height: 12),
+                Text(title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Text(detail,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70)),
+              ],
+            ),
+          ),
+        ),
+      );
 }
