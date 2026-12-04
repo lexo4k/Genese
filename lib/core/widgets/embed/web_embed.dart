@@ -32,6 +32,7 @@ class WebEmbed extends StatelessWidget {
 
   static const _nativeProtocols = {
     'rtsp',
+    'rtp',
     'rtmp',
     'rtmps',
     'udp',
@@ -41,12 +42,17 @@ class WebEmbed extends StatelessWidget {
   };
 
   static PlaybackAddressKind classify(String value) {
-    final uri = Uri.tryParse(value.trim());
-    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+    final normalized = value.trim();
+    final uri = Uri.tryParse(normalized);
+    if (uri == null || !uri.hasScheme) {
       return PlaybackAddressKind.invalid;
     }
 
     final scheme = uri.scheme.toLowerCase();
+    if (scheme == 'file') {
+      return PlaybackAddressKind.progressive;
+    }
+    if (uri.host.isEmpty) return PlaybackAddressKind.invalid;
     if (_nativeProtocols.contains(scheme)) {
       return PlaybackAddressKind.nativeStream;
     }
@@ -106,6 +112,7 @@ class WebEmbed extends StatelessWidget {
         if (!kIsWeb) {
           return TelaVivaPlayer(
             url: url,
+            headers: headers,
             onPlaybackError: onPlaybackError,
           );
         }
