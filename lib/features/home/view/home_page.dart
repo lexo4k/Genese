@@ -41,7 +41,7 @@ class HomeView extends StatelessWidget {
       builder: (context, state) {
         if (state.status == HomeStatus.failure) {
           return ErrorView(
-            message: state.error ?? 'TelaViva could not reach TMDB.',
+            message: state.error ?? 'O TelaViva não conseguiu acessar o catálogo.',
             onRetry: () => context.read<HomeBloc>().add(const HomeRequested()),
           );
         }
@@ -100,7 +100,7 @@ class HomeView extends StatelessWidget {
                   final rail = isLoading ? null : state.rails[index];
                   return PagePadding(
                     child: MediaRow(
-                      title: rail?.title ?? 'Loading',
+                      title: rail?.title ?? 'Carregando',
                       items: rail?.items ?? const [],
                       isLoading: isLoading,
                       onSeeAll: rail?.seeAll == null
