@@ -707,6 +707,7 @@ class _Providers extends HookWidget {
   final MediaType type;
 
   static const _regions = [
+    ('BR', 'Brasil'),
     ('US', 'Estados Unidos'),
     ('IN', 'Índia'),
     ('GB', 'Reino Unido'),
