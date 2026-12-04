@@ -104,7 +104,7 @@ class AppShell extends HookWidget {
               onPressed: () => openSearchOverlay(context),
               backgroundColor: AppColors.lamp,
               foregroundColor: AppColors.ink,
-              tooltip: 'Search',
+              tooltip: 'Pesquisar',
               child: const Icon(Icons.search_rounded),
             )
           : null,
@@ -221,7 +221,7 @@ class _AvatarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Profile & settings',
+      message: 'Perfil e configurações',
       child: Semantics(
         button: true,
         label: 'Perfil e configurações',
@@ -261,7 +261,7 @@ class _SurpriseButton extends HookWidget {
         } else {
           messenger.showSnackBar(
             const SnackBar(
-              content: Text('Nothing to surprise you with right now.'),
+              content: Text('Não há sugestões disponíveis neste momento.'),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -363,7 +363,7 @@ class _SearchAffordance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Search TelaViva',
+      message: 'Pesquisar no TelaViva',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
@@ -390,7 +390,7 @@ class _SearchAffordance extends StatelessWidget {
                 ),
                 const SizedBox(width: Insets.xs),
                 Text(
-                  'Search titles',
+                  'Pesquisar títulos',
                   style: AppTypography.bodyStyle(
                     size: 13.5,
                     color: AppColors.screenDim,
