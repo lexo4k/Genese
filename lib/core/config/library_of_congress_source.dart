@@ -37,10 +37,13 @@ class LibraryOfCongressSource {
 
       final wanted = _normalize(title);
       for (final raw in rawResults.whereType<Map<String, dynamic>>()) {
-        final itemUrl = raw['id']?.toString() ?? raw['url']?.toString();
-        if (itemUrl == null || !itemUrl.startsWith('https://www.loc.gov/')) {
+        final rawItemUrl = raw['id']?.toString() ?? raw['url']?.toString();
+        if (rawItemUrl == null) continue;
+        final parsedItemUrl = Uri.tryParse(rawItemUrl);
+        if (parsedItemUrl == null || parsedItemUrl.host != 'www.loc.gov') {
           continue;
         }
+        final itemUrl = Uri.https('www.loc.gov', parsedItemUrl.path).toString();
 
         final itemResponse = await _dio.get<Map<String, dynamic>>(
           itemUrl,
