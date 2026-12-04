@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:collection/collection.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:telaviva/core/widgets/embed/player_platform_controls_stub.dart'
+    if (dart.library.io) 'package:telaviva/core/widgets/embed/player_platform_controls_native.dart'
+    as platformControls;
 
 /// TelaViva's advanced playback engine.
 ///
@@ -183,17 +186,14 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   Widget _qualityControls() {
     final isHls = Uri.tryParse(widget.url)?.path.toLowerCase().endsWith('.m3u8') ?? false;
-    if (kIsWeb || !isHls || _player.platform is! NativePlayer) {
+    if (kIsWeb || !isHls) {
       return const SizedBox.shrink();
     }
     return PopupMenuButton<String>(
       tooltip: 'Qualidade da transmissão HLS',
       color: const Color(0xFF202020),
       onSelected: (value) async {
-        final native = _player.platform;
-        if (native is NativePlayer) {
-          await native.setProperty('hls-bitrate', value);
-        }
+        await platformControls.setHlsBitrate(_player, value);
       },
       itemBuilder: (context) => const [
         PopupMenuItem<String>(
