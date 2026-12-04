@@ -65,7 +65,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       });
     }
     try {
-      await _player.open(Media(widget.url, httpHeaders: widget.headers));
+      await _player
+          .open(Media(widget.url, httpHeaders: widget.headers))
+          .timeout(const Duration(seconds: 35));
       if (!mounted) return;
       setState(() => _opening = false);
     } on Object catch (error) {
@@ -318,7 +320,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    if (_openError != null) return _PlaybackError(message: _openError!);
+    if (_openError != null) {
+      return _PlaybackError(message: _openError!, onRetry: _openSource);
+    }
 
     return ColoredBox(
       color: Colors.black,
@@ -345,7 +349,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
               if (snapshot.data == null || snapshot.data!.isEmpty) {
                 return const SizedBox.shrink();
               }
-              return _PlaybackError(message: snapshot.data!);
+              return _PlaybackError(message: snapshot.data!, onRetry: _openSource);
             },
           ),
           StreamBuilder<bool>(
@@ -480,9 +484,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 }
 
 class _PlaybackError extends StatelessWidget {
-  const _PlaybackError({required this.message});
+  const _PlaybackError({required this.message, this.onRetry});
 
   final String message;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -509,6 +514,14 @@ class _PlaybackError extends StatelessWidget {
                     style: TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 ),
+                if (onRetry != null) ...[
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Tentar novamente'),
+                  ),
+                ],
               ],
             ),
           ),
