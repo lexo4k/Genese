@@ -531,7 +531,7 @@ class _PlaybackChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: isDefault ? '$label, your default source' : label,
+      label: isDefault ? '$label, fonte padrão' : label,
       child: Tooltip(
         message: isDefault ? 'Sua fonte padrão' : label,
         child: MouseRegion(
