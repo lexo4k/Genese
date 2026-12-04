@@ -48,12 +48,22 @@ void main() {
         'id': 'invalid',
         'name': 'Invalid',
         'movie': 'javascript:alert(1)',
-        'tv': 'file:///private/video.mp4',
+        'tv': 'magnet://cdn.example/video',
       });
       expect(parsed.movieTemplate, isEmpty);
       expect(parsed.tvTemplate, isEmpty);
     });
 
+    test('accepts configured native streaming protocols', () {
+      final parsed = StreamSource.fromJson(const {
+        'id': 'native',
+        'name': 'Native stream',
+        'movie': 'rtsp://media.example/live/{tmdbId}',
+        'tv': 'srt://media.example:9000/{tmdbId}/{season}/{episode}',
+      });
+      expect(parsed.movieUrl(42), 'rtsp://media.example/live/42');
+      expect(parsed.episodeUrl(42, 2, 7), 'srt://media.example:9000/42/2/7');
+    });
     test('malformed identifiers do not throw', () {
       final parsed = StreamSource.fromJson(const {
         'id': 123,
