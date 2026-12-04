@@ -5,23 +5,7 @@ import 'package:telaviva/core/config/app_config.dart';
 
 /// A playback source TelaViva can hand a title off to.
 ///
-/// Configure only licensed or self-hosted endpoints via TELAVIVA_SOURCES:
-///
-/// ```json
-/// [
-///   {
-///     "id": "my-library",
-///     "name": "My Library",
-///     "movie": "https://example.com/movie/{tmdbId}/master.m3u8",
-///     "tv": "https://example.com/tv/{tmdbId}/{season}/{episode}/master.m3u8",
-///     "headers": {
-///       "Authorization": "Bearer YOUR_SHORT_LIVED_TOKEN",
-///       "Referer": "https://example.com/"
-///     }
-///   }
-/// ]
-/// ```
-///
+/// Configure only licensed or self-hosted endpoints via TELAVIVA_SOURCES.
 /// Headers are sent to the media server by the native playback engine. Avoid
 /// embedding permanent secrets in a distributed client application.
 class StreamSource extends Equatable {
@@ -35,17 +19,25 @@ class StreamSource extends Equatable {
 
   factory StreamSource.fromJson(Map<String, dynamic> json) {
     final rawHeaders = json['headers'];
-    final headers = rawHeaders is Map
-        ? rawHeaders.map(
-            (key, value) => MapEntry(key.toString(), value.toString()),
-          )
-        : const <String, String>{};
+    final headers = <String, String>{};
+    if (rawHeaders is Map) {
+      for (final entry in rawHeaders.entries) {
+        final key = entry.key.toString().trim();
+        final value = entry.value;
+        if (key.isNotEmpty &&
+            value is String &&
+            !value.contains('\r') &&
+            !value.contains('\n')) {
+          headers[key] = value;
+        }
+      }
+    }
     return StreamSource(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      movieTemplate: json['movie'] as String? ?? '',
-      tvTemplate: json['tv'] as String? ?? '',
-      headers: headers,
+      id: (json['id'] as String? ?? '').trim(),
+      name: (json['name'] as String? ?? '').trim(),
+      movieTemplate: _validTemplate(json['movie']),
+      tvTemplate: _validTemplate(json['tv']),
+      headers: Map.unmodifiable(headers),
     );
   }
 
@@ -69,11 +61,12 @@ class StreamSource extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [id, name, movieTemplate, tvTemplate, headers];
+  List<Object?> get props => [id, name, movieTemplate, tvTemplate, headers];
 }
 
-/// Parses the TELAVIVA_SOURCES define once, at first use.
+/// Parses the TELAVIVA_SOURCES define once, at first use. Invalid entries are
+/// skipped individually so one malformed source cannot prevent the app from
+/// starting or hide other valid sources.
 abstract final class StreamSources {
   static List<StreamSource>? _cache;
 
@@ -87,12 +80,44 @@ abstract final class StreamSources {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      return decoded
-          .whereType<Map<String, dynamic>>()
-          .map(StreamSource.fromJson)
-          .toList();
-    } on FormatException {
+      final sources = <StreamSource>[];
+      final ids = <String>{};
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final json = <String, dynamic>{
+          for (final entry in item.entries) entry.key.toString(): entry.value,
+        };
+        final id = json['id'];
+        final name = json['name'];
+        if (id is! String ||
+            name is! String ||
+            id.trim().isEmpty ||
+            name.trim().isEmpty) {
+          continue;
+        }
+        final source = StreamSource.fromJson(json);
+        if (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty) {
+          continue;
+        }
+        if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
+        sources.add(source);
+      }
+      return List.unmodifiable(sources);
+    } on Object {
+      // A bad build-time define must not crash the application.
       return const [];
     }
+  }
+
+  static bool _isSafeHeaders(Map<String, String> headers) =>
+      headers.keys.every((key) =>
+          key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
+
+  static String _validTemplate(Object? value) {
+    if (value is! String) return '';
+    final template = value.trim();
+    return RegExp(r'^https?://\S+$', caseSensitive: false).hasMatch(template)
+        ? template
+        : '';
   }
 }
