@@ -24,7 +24,7 @@ Future<void> openSearchOverlay(BuildContext context) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close search',
+    barrierLabel: 'Fechar pesquisa',
     barrierColor: Colors.black.withValues(alpha: 0.62),
     transitionDuration: Motion.base,
     pageBuilder: (dialogContext, _, _) {
@@ -133,7 +133,7 @@ class _SearchField extends StatelessWidget {
       onChanged: onChanged,
       decoration: InputDecoration(
         filled: false,
-        hintText: 'Search titles, franchises, or characters',
+        hintText: 'Pesquisar títulos, franquias ou personagens',
         hintStyle: AppTypography.bodyStyle(
           size: 18,
           color: AppColors.screenDim,
@@ -144,7 +144,7 @@ class _SearchField extends StatelessWidget {
           color: AppColors.screenDim,
         ),
         suffixIcon: IconButton(
-          tooltip: 'Close',
+          tooltip: 'Fechar',
           onPressed: onClose,
           icon: const Icon(Icons.close_rounded, size: 20),
           color: AppColors.screen,
@@ -179,8 +179,8 @@ class _OverlayResults extends StatelessWidget {
                 child: EmptyView(
                   compact: true,
                   icon: Icons.search_rounded,
-                  eyebrow: 'Nothing searched yet',
-                  message: 'Start typing and results appear as you go.',
+                  eyebrow: 'Você ainda não pesquisou',
+                  message: 'Digite para ver os resultados.',
                 ),
               ),
               SearchStatus.typing ||
@@ -191,7 +191,7 @@ class _OverlayResults extends StatelessWidget {
               SearchStatus.failure => SliverToBoxAdapter(
                 child: ErrorView(
                   compact: true,
-                  message: state.error ?? 'Search failed.',
+                  message: state.error ?? 'A pesquisa falhou.',
                   onRetry: context.read<SearchCubit>().retry,
                 ),
               ),
@@ -199,10 +199,10 @@ class _OverlayResults extends StatelessWidget {
                 SliverToBoxAdapter(
                   child: EmptyView(
                     compact: true,
-                    eyebrow: 'No matches',
+                    eyebrow: 'Nenhum resultado',
                     message:
                         'Nothing in TMDB matches "${state.query}". '
-                        'Check the spelling, or try fewer words.',
+                        'Confira a escrita ou tente menos palavras.',
                   ),
                 ),
               SearchStatus.ready => SliverPadding(
