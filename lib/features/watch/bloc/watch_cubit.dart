@@ -126,6 +126,7 @@ class WatchCubit extends Cubit<WatchState> {
     emit(state.copyWith(status: WatchStatus.loading));
     try {
       final detail = await _repository.detail(type, id);
+      if (isClosed) return;
       final selectedSeason = state.season ??
           detail.seasons.where((s) => s.seasonNumber > 0).firstOrNull?.seasonNumber ??
           1;
@@ -143,6 +144,7 @@ class WatchCubit extends Cubit<WatchState> {
         sources = _mergeSources(sources, discovered);
       } else if (type == MediaType.tv) {
         final episodes = await _safeEpisodes(selectedSeason);
+        if (isClosed) return;
         final selected = episodes
             .where((e) => e.episodeNumber == selectedEpisode)
             .firstOrNull;
@@ -170,6 +172,7 @@ class WatchCubit extends Cubit<WatchState> {
         );
       }
 
+      if (isClosed) return;
       emit(state.copyWith(
         status: WatchStatus.ready,
         detail: detail,
@@ -179,6 +182,7 @@ class WatchCubit extends Cubit<WatchState> {
         episode: type == MediaType.tv ? selectedEpisode : null,
       ));
     } on Object catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(status: WatchStatus.failure, error: ApiException.from(error).message));
     }
   }
