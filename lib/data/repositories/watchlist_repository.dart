@@ -28,7 +28,7 @@ class WatchlistRepository {
               voteAverage: (json['vote'] as num?)?.toDouble() ?? 0,
               releaseDate: DateTime.tryParse(json['date'] as String? ?? ''),
             );
-          } on FormatException {
+          } on Object {
             return null;
           }
         })
