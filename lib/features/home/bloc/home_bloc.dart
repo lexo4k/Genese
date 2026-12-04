@@ -23,11 +23,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   ) async {
     emit(state.copyWith(status: HomeStatus.loading));
 
-    // Everything made in India this year, every language — Bollywood plus
-    // Tamil, Telugu, Malayalam and the rest. "Ver tudo" opens this filter.
+    // Recent Brazilian films and series, in every language. The remaining
+    // discovery rails keep the global catalogue available.
     final now = DateTime.now();
-    final latestIndian = MediaFilter(
-      country: 'IN',
+    final latestBrazilian = MediaFilter(
+      country: 'BR',
       // Early in the year the current year alone is too thin to fill a row.
       yearFrom: now.month <= 3 ? now.year - 1 : now.year,
       yearTo: now.year,
@@ -42,8 +42,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         _repository.movies(MovieFeed.topRated),
         _repository.series(SeriesFeed.onTheAir),
         _repository.movies(MovieFeed.upcoming),
-        _repository.discover(MediaType.movie, filter: latestIndian),
-        _repository.discover(MediaType.tv, filter: latestIndian),
+        _repository.discover(MediaType.movie, filter: latestBrazilian),
+        _repository.discover(MediaType.tv, filter: latestBrazilian),
       ]);
 
       final trending = results[0].items;
@@ -58,14 +58,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           rails: [
             HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
-              'Lançamentos de Bollywood e do cinema indiano',
+              'Cinema brasileiro recente',
               results[6].items,
-              seeAll: latestIndian.browseLocation(MediaType.movie),
+              seeAll: latestBrazilian.browseLocation(MediaType.movie),
             ),
             ..._railIfAny(
-              'Séries indianas recentes',
+              'Séries brasileiras recentes',
               results[7].items,
-              seeAll: latestIndian.browseLocation(MediaType.tv),
+              seeAll: latestBrazilian.browseLocation(MediaType.tv),
             ),
             HomeRail(
               title: 'Em cartaz nos cinemas',
