@@ -82,9 +82,9 @@ class DetailsCubit extends Cubit<DetailsState> {
           seasons.where((s) => s.seasonNumber == initialSeason).firstOrNull ??
           seasons.firstOrNull;
       if (opening != null) await selectSeason(opening.seasonNumber);
-    } on ApiException catch (error) {
+    } on Object catch (error) {
       emit(
-        state.copyWith(status: DetailsStatus.failure, error: error.message),
+        state.copyWith(status: DetailsStatus.failure, error: ApiException.from(error).message),
       );
     }
   }
@@ -102,7 +102,7 @@ class DetailsCubit extends Cubit<DetailsState> {
       final episodes = await _repository.episodes(id, seasonNumber);
       if (isClosed || state.selectedSeason != seasonNumber) return;
       emit(state.copyWith(episodes: episodes, isLoadingEpisodes: false));
-    } on ApiException {
+    } on Object {
       if (isClosed) return;
       // A missing season listing is not worth losing the page over.
       emit(state.copyWith(isLoadingEpisodes: false));
