@@ -14,24 +14,24 @@ import 'package:telaviva/core/widgets/embed/player_platform_controls_stub.dart'
 ///
 /// Native platforms use libmpv/FFmpeg through MediaKit. Browser playback uses
 /// the browser media stack and remains subject to browser codec/protocol limits.
-class TelaVivaPlayer extends StatefulWidget {
-  const TelaVivaPlayer({
+class TelaVivaReproduzirer extends StatefulWidget {
+  const TelaVivaReproduzirer({
     required this.url,
     this.headers = const {},
-    this.onPlaybackError,
+    this.onReproduzirbackError,
     super.key,
   });
 
   final String url;
   final Map<String, String> headers;
-  final ValueChanged<String>? onPlaybackError;
+  final ValueChanged<String>? onReproduzirbackError;
 
   @override
-  State<TelaVivaPlayer> createState() => _TelaVivaPlayerState();
+  State<TelaVivaReproduzirer> createState() => _TelaVivaReproduzirerState();
 }
 
-class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
-  late final Player _player;
+class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
+  late final Reproduzirer _player;
   late final VideoController _videoController;
   bool _opening = true;
   String? _openError;
@@ -41,8 +41,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   @override
   void initState() {
     super.initState();
-    _player = Player(
-      configuration: const PlayerConfiguration(
+    _player = Reproduzirer(
+      configuration: const ReproduzirerConfiguration(
         title: 'TelaViva',
         libass: true,
         pitch: true,
@@ -79,11 +79,11 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       _opening = false;
       _openError = error;
     });
-    widget.onPlaybackError?.call(error);
+    widget.onReproduzirbackError?.call(error);
   }
 
   @override
-  void didUpdateWidget(covariant TelaVivaPlayer oldWidget) {
+  void didUpdateWidget(covariant TelaVivaReproduzirer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url || !mapEquals(oldWidget.headers, widget.headers)) {
       _rate = 1;
@@ -141,7 +141,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: const Text('Cancelarar'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, field.text.trim()),
@@ -173,10 +173,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     }
   }
 
-  Future<void> _openFullscreen() async {
+  Future<void> _openTela cheia() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => _TelaVivaFullscreen(
+        builder: (_) => _TelaVivaTela cheia(
           controller: _videoController,
           player: _player,
         ),
@@ -198,7 +198,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       itemBuilder: (context) => const [
         PopupMenuItem<String>(
           value: 'max',
-          child: Text('Automática / melhor disponível', style: TextStyle(color: Colors.white)),
+          child: Text('Automáticasmática / melhor disponível', style: TextStyle(color: Colors.white)),
         ),
         PopupMenuItem<String>(
           value: 'min',
@@ -260,7 +260,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           itemBuilder: (context) => [
             const PopupMenuItem<String>(
               value: '__auto__',
-              child: Text('Automático', style: TextStyle(color: Colors.white)),
+              child: Text('Automáticasmático', style: TextStyle(color: Colors.white)),
             ),
             ...audios.map((track) => PopupMenuItem<String>(
                   value: track.id,
@@ -295,7 +295,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           itemBuilder: (context) => [
             const PopupMenuItem<String>(
               value: '__auto__',
-              child: Text('Automáticas', style: TextStyle(color: Colors.white)),
+              child: Text('Automáticasmáticas', style: TextStyle(color: Colors.white)),
             ),
             const PopupMenuItem<String>(
               value: '__off__',
@@ -318,7 +318,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    if (_openError != null) return _PlaybackError(message: _openError!);
+    if (_openError != null) return _ReproduzirbackError(message: _openError!);
 
     return ColoredBox(
       color: Colors.black,
@@ -345,7 +345,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
               if (snapshot.data == null || snapshot.data!.isEmpty) {
                 return const SizedBox.shrink();
               }
-              return _PlaybackError(message: snapshot.data!);
+              return _ReproduzirbackError(message: snapshot.data!);
             },
           ),
           StreamBuilder<bool>(
@@ -369,7 +369,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                 alignment: Alignment.topRight,
                 child: IconButton(
                   tooltip: 'Tela cheia',
-                  onPressed: _openFullscreen,
+                  onPressed: _openTela cheia,
                   icon: const Icon(Icons.fullscreen_rounded, color: Colors.white),
                 ),
               ),
@@ -463,7 +463,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                         builder: (context, snapshot) => IconButton(
                           iconSize: 42,
                           color: Colors.white,
-                          onPressed: _player.playOrPause,
+                          onPressed: _player.playOrPausar,
                           icon: Icon((snapshot.data ?? false) ? Icons.pause_circle_filled : Icons.play_circle_fill),
                         ),
                       ),
@@ -479,8 +479,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   }
 }
 
-class _PlaybackError extends StatelessWidget {
-  const _PlaybackError({required this.message});
+class _ReproduzirbackError extends StatelessWidget {
+  const _ReproduzirbackError({required this.message});
 
   final String message;
 
@@ -513,17 +513,17 @@ class _PlaybackError extends StatelessWidget {
       );
 }
 
-class _TelaVivaFullscreen extends StatefulWidget {
-  const _TelaVivaFullscreen({required this.controller, required this.player});
+class _TelaVivaTela cheia extends StatefulWidget {
+  const _TelaVivaTela cheia({required this.controller, required this.player});
 
   final VideoController controller;
-  final Player player;
+  final Reproduzirer player;
 
   @override
-  State<_TelaVivaFullscreen> createState() => _TelaVivaFullscreenState();
+  State<_TelaVivaTela cheia> createState() => _TelaVivaTela cheiaState();
 }
 
-class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
+class _TelaVivaTela cheiaState extends State<_TelaVivaTela cheia> {
   @override
   void initState() {
     super.initState();
