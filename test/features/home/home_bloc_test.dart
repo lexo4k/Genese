@@ -84,7 +84,7 @@ void main() {
         expect(bloc.state.rails, hasLength(8));
         // "See all" opens the very filter the Indian rail was loaded with.
         final indian = bloc.state.rails.firstWhere(
-          (r) => r.title.startsWith('Latest Bollywood'),
+          (r) => r.title.startsWith('Lançamentos de Bollywood'),
         );
         expect(indian.seeAll, startsWith('/movies?country=IN'));
         expect(bloc.state.spotlight, hasLength(2));
