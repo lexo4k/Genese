@@ -128,12 +128,15 @@ class WatchCubit extends Cubit<WatchState> {
           1;
       final selectedEpisode = state.episode ?? 1;
       var sources = state.sources;
+      var sourceIndex = state.sourceIndex;
+      final discoveredForTitle = <StreamSource>[];
 
       if (type == MediaType.movie) {
         final discovered = await _discoverSources(
           title: detail.title,
           type: type,
         );
+        discoveredForTitle.addAll(discovered);
         sources = _mergeSources(sources, discovered);
       } else if (type == MediaType.tv) {
         final episodes = await _safeEpisodes(selectedSeason);
@@ -146,14 +149,29 @@ class WatchCubit extends Cubit<WatchState> {
             type: type,
             seriesTitle: detail.title,
           );
+          discoveredForTitle.addAll(discovered);
           sources = _mergeSources(sources, discovered);
         }
+      }
+
+      final configuredSourceCanPlay = type == MediaType.movie
+          ? state.sources.any((source) => source.movieUrl(detail.id) != null)
+          : state.sources.any((source) => source.episodeUrl(
+                detail.id,
+                selectedSeason,
+                selectedEpisode,
+              ) != null);
+      if (!configuredSourceCanPlay && discoveredForTitle.isNotEmpty) {
+        sourceIndex = sources.indexWhere(
+          (source) => source.id == discoveredForTitle.first.id,
+        );
       }
 
       emit(state.copyWith(
         status: WatchStatus.ready,
         detail: detail,
         sources: sources,
+        sourceIndex: sourceIndex < 0 ? 0 : sourceIndex,
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
       ));
@@ -167,20 +185,15 @@ class WatchCubit extends Cubit<WatchState> {
     required MediaType type,
     String? seriesTitle,
   }) async {
-    final results = <StreamSource>[];
-    final commons = await WikimediaCommonsSource.find(
-      title: title,
-      type: type,
-    );
-    if (commons != null) results.add(commons);
-
-    final archive = await InternetArchiveSource.find(
-      title: title,
-      type: type,
-      seriesTitle: seriesTitle,
-    );
-    if (archive != null) results.add(archive);
-    return results;
+    final discovered = await Future.wait<StreamSource?>([
+      WikimediaCommonsSource.find(title: title, type: type),
+      InternetArchiveSource.find(
+        title: title,
+        type: type,
+        seriesTitle: seriesTitle,
+      ),
+    ]);
+    return discovered.whereType<StreamSource>().toList();
   }
 
   List<StreamSource> _mergeSources(
