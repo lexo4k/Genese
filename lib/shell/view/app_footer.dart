@@ -89,8 +89,8 @@ class _Identity extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 420),
           child: SelectableCopy(
             child: Text(
-              'An open source catalogue for films and series, built for '
-              'purely educational & learning purposes. MIT licensed, with no accounts and no tracking.',
+              'Um catálogo de código aberto de filmes e séries, desenvolvido para '
+              'fins educacionais e de aprendizado. Licença MIT, sem contas e sem rastreamento.',
               style: AppTypography.bodyStyle(size: 13.5),
             ),
           ),
@@ -101,12 +101,12 @@ class _Identity extends StatelessWidget {
           runSpacing: Insets.xs,
           children: [
             _Credit(
-              label: 'Built by',
+              label: 'Desenvolvido por',
               name: AppConfig.authorName,
               url: AppConfig.authorUrl,
             ),
             _Credit(
-              label: 'Inspired by',
+              label: 'Inspirado por',
               name: AppConfig.inspiredByName,
               url: AppConfig.inspiredByUrl,
             ),
@@ -117,7 +117,7 @@ class _Identity extends StatelessWidget {
   }
 }
 
-/// An eyebrow label followed by a linked name, e.g. "Built by · Nabraj Khadka".
+/// An eyebrow label followed by a linked name, e.g. "Desenvolvido por · Nabraj Khadka".
 class _Credit extends StatelessWidget {
   const _Credit({required this.label, required this.name, required this.url});
 
@@ -148,7 +148,7 @@ class _Links extends StatelessWidget {
       runSpacing: Insets.sm,
       children: [
         _ActionLink(
-          label: 'Star on GitHub',
+          label: 'Favoritar no GitHub',
           icon: Icons.star_rounded,
           url: AppConfig.repositoryUrl,
           emphasis: true,
@@ -202,7 +202,7 @@ class _Attribution extends StatelessWidget {
           ),
         ),
         const _TextLink(
-          label: 'MIT licence',
+          label: 'Licença MIT',
           url: '${AppConfig.repositoryUrl}/blob/main/LICENSE',
           small: true,
         ),
