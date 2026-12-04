@@ -68,12 +68,17 @@ class InternetArchiveSource {
           continue;
         }
 
-        final embedUrl = 'https://archive.org/embed/$identifier';
+        // Prefer a directly playable MP4 so the TelaViva player controls the
+        // video instead of nesting the Archive website's entire player UI.
+        // Fall back to the official Archive embed when no compatible file is
+        // available for this item.
+        final playableUrl = await _directVideoUrl(identifier) ??
+            'https://archive.org/embed/$identifier';
         return StreamSource(
           id: 'internet-archive-$identifier',
           name: 'Internet Archive · domínio público',
-          movieTemplate: type == MediaType.movie ? embedUrl : '',
-          tvTemplate: type == MediaType.tv ? embedUrl : '',
+          movieTemplate: type == MediaType.movie ? playableUrl : '',
+          tvTemplate: type == MediaType.tv ? playableUrl : '',
         );
       }
     } on DioException {
@@ -82,6 +87,52 @@ class InternetArchiveSource {
       // Ignore malformed responses and retain the normal player state.
     }
     return null;
+  }
+
+  /// Resolves a browser-playable MP4 from the item's public metadata.
+  /// The Archive embed remains the fallback for other supported formats.
+  static Future<String?> _directVideoUrl(String identifier) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/metadata/$identifier',
+      );
+      final files = response.data?['files'];
+      if (files is! List) return null;
+
+      final candidates = files
+          .whereType<Map<String, dynamic>>()
+          .where((file) {
+            final name = file['name']?.toString().toLowerCase() ?? '';
+            final format = file['format']?.toString().toLowerCase() ?? '';
+            return name.endsWith('.mp4') &&
+                !name.contains('sample') &&
+                !name.contains('preview') &&
+                !name.contains('thumb') &&
+                (format.contains('mpeg4') ||
+                    format.contains('mpeg-4') ||
+                    format.contains('h.264') ||
+                    format.contains('h264') ||
+                    format.contains('mp4'));
+          })
+          .toList();
+      if (candidates.isEmpty) return null;
+
+      // Prefer the largest non-preview MP4; this usually represents the
+      // complete feature rather than a low-resolution sample rendition.
+      candidates.sort((a, b) {
+        final aSize = int.tryParse(a['size']?.toString() ?? '') ?? 0;
+        final bSize = int.tryParse(b['size']?.toString() ?? '') ?? 0;
+        return bSize.compareTo(aSize);
+      });
+      final filename = candidates.first['name']?.toString();
+      if (filename == null || filename.isEmpty) return null;
+      return Uri.https('archive.org', '/download/$identifier/$filename')
+          .toString();
+    } on DioException {
+      return null;
+    } on FormatException {
+      return null;
+    }
   }
 
   static String _escape(String value) =>
