@@ -4,7 +4,6 @@ import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/core/widgets/embed/web_embed.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class LivePage extends StatefulWidget {
   const LivePage({super.key});
@@ -140,11 +139,6 @@ class _LivePageState extends State<LivePage> {
                         ),
                       ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () => launchUrl(
-                        Uri.parse(channel.youtubeUrl),
-                        mode: LaunchMode.externalApplication,
-                      ),
                       icon: const Icon(Icons.open_in_new_rounded, size: 16),
                       label: const Text('Abrir canal'),
                     ),
@@ -161,8 +155,7 @@ class _LivePageState extends State<LivePage> {
                 const SizedBox(height: Insets.md),
                 Text(
                   'O player mostra a transmissão quando o canal está ao vivo. '
-                  'Se não houver evento ativo ou o canal limitar a incorporação, '
-                  'use “Abrir canal” para assistir na página oficial.',
+                  'Se não houver evento ativo ou o canal bloquear a incorporação, o player permanecerá indisponível dentro do app.',
                   style: AppTypography.bodyStyle(
                     size: 12,
                     color: AppColors.screenDim,
