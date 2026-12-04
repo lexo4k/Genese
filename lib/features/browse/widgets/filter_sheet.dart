@@ -139,7 +139,7 @@ class FilterSheet extends HookWidget {
                     ),
                   if (type == MediaType.movie)
                     _AsyncPicker<PersonRef>(
-                      title: 'Cast',
+                      title: 'Elenco',
                       hint:
                           'Filmes com determinado artista. Selecione mais de um '
                           'para encontrar filmes em comum.',
