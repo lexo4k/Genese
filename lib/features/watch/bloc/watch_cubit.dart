@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:telaviva/core/config/internet_archive_source.dart';
 import 'package:telaviva/core/config/stream_source.dart';
+import 'package:telaviva/core/config/wikimedia_commons_source.dart';
 import 'package:telaviva/core/network/api_exception.dart';
 import 'package:telaviva/data/models/media_detail.dart';
 import 'package:telaviva/data/models/media_type.dart';
@@ -129,25 +130,23 @@ class WatchCubit extends Cubit<WatchState> {
       var sources = state.sources;
 
       if (type == MediaType.movie) {
-        final source = await InternetArchiveSource.find(
+        final discovered = await _discoverSources(
           title: detail.title,
           type: type,
         );
-        if (source != null && !sources.any((s) => s.id == source.id)) {
-          sources = [...sources, source];
-        }
+        sources = _mergeSources(sources, discovered);
       } else if (type == MediaType.tv) {
         final episodes = await _safeEpisodes(selectedSeason);
-        final selected = episodes.where((e) => e.episodeNumber == selectedEpisode).firstOrNull;
+        final selected = episodes
+            .where((e) => e.episodeNumber == selectedEpisode)
+            .firstOrNull;
         if (selected != null) {
-          final source = await InternetArchiveSource.find(
+          final discovered = await _discoverSources(
             title: selected.name,
             type: type,
             seriesTitle: detail.title,
           );
-          if (source != null && !sources.any((s) => s.id == source.id)) {
-            sources = [...sources, source];
-          }
+          sources = _mergeSources(sources, discovered);
         }
       }
 
@@ -161,6 +160,35 @@ class WatchCubit extends Cubit<WatchState> {
     } on ApiException catch (error) {
       emit(state.copyWith(status: WatchStatus.failure, error: error.message));
     }
+  }
+
+  Future<List<StreamSource>> _discoverSources({
+    required String title,
+    required MediaType type,
+    String? seriesTitle,
+  }) async {
+    final results = <StreamSource>[];
+    final commons = await WikimediaCommonsSource.find(
+      title: title,
+      type: type,
+    );
+    if (commons != null) results.add(commons);
+
+    final archive = await InternetArchiveSource.find(
+      title: title,
+      type: type,
+      seriesTitle: seriesTitle,
+    );
+    if (archive != null) results.add(archive);
+    return results;
+  }
+
+  List<StreamSource> _mergeSources(
+    List<StreamSource> current,
+    List<StreamSource> discovered,
+  ) {
+    final ids = current.map((source) => source.id).toSet();
+    return [...current, ...discovered.where((source) => ids.add(source.id))];
   }
 
   Future<List<Episode>> _safeEpisodes(int season) async {
@@ -183,7 +211,8 @@ class WatchCubit extends Cubit<WatchState> {
     final detail = state.detail;
     final previousSourceId = state.activeSource?.id;
     final retainedSources = state.sources
-        .where((source) => !source.id.startsWith('internet-archive-'))
+        .where((source) => !source.id.startsWith('internet-archive-') &&
+            !source.id.startsWith('wikimedia-commons-'))
         .toList();
     final retainedIndex = retainedSources.indexWhere(
       (source) => source.id == previousSourceId,
@@ -195,13 +224,16 @@ class WatchCubit extends Cubit<WatchState> {
       sourceIndex: retainedIndex < 0 ? 0 : retainedIndex,
     ));
     if (detail == null || type != MediaType.tv) return;
-    final source = await InternetArchiveSource.find(
+    final discovered = await _discoverSources(
       title: episode.name,
       type: MediaType.tv,
       seriesTitle: detail.title,
     );
-    if (source == null || isClosed) return;
-    emit(state.copyWith(sources: [...state.sources, source]));
-    selectSource(state.sources.length - 1);
+    if (discovered.isEmpty || isClosed) return;
+    final merged = _mergeSources(state.sources, discovered);
+    final nextSource = discovered.first;
+    emit(state.copyWith(sources: merged));
+    final index = merged.indexWhere((source) => source.id == nextSource.id);
+    if (index >= 0) selectSource(index);
   }
 }
