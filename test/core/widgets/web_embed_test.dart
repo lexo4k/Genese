@@ -17,7 +17,7 @@ void main() {
         PlaybackAddressKind.progressive,
       );
       expect(
-        WebEmbed.classify('https://cdn.example/movie.mov'),
+        WebEmbed.classify('https://cdn.example/movie.mkv'),
         PlaybackAddressKind.progressive,
       );
       expect(
@@ -45,18 +45,29 @@ void main() {
       );
     });
 
-    test('identifies unsupported transport schemes explicitly', () {
-      expect(
-        WebEmbed.classify('rtsp://stream.example/live'),
-        PlaybackAddressKind.unsupportedProtocol,
-      );
-      expect(
-        WebEmbed.classify('rtmp://stream.example/live'),
-        PlaybackAddressKind.unsupportedProtocol,
-      );
+    test('routes native streaming protocols to the advanced engine', () {
+      for (final url in [
+        'rtsp://stream.example/live',
+        'rtmp://stream.example/live',
+        'rtmps://stream.example/live',
+        'udp://stream.example:1234',
+        'tcp://stream.example:1234',
+        'srt://stream.example:1234',
+        'rist://stream.example:1234',
+      ]) {
+        expect(
+          WebEmbed.classify(url),
+          PlaybackAddressKind.nativeStream,
+          reason: url,
+        );
+      }
     });
 
-    test('rejects malformed or scheme-less addresses', () {
+    test('rejects unsupported schemes and malformed addresses', () {
+      expect(
+        WebEmbed.classify('ftp://cdn.example/video'),
+        PlaybackAddressKind.unsupportedProtocol,
+      );
       expect(
         WebEmbed.classify('not-a-url'),
         PlaybackAddressKind.invalid,
