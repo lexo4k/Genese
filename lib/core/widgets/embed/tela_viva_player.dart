@@ -37,6 +37,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   String? _openError;
   double _rate = 1;
   StreamSubscription<String>? _errorSubscription;
+  int _openGeneration = 0;
+  String? _pendingPlayerError;
 
   @override
   void initState() {
@@ -53,24 +55,44 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       ),
     );
     _videoController = VideoController(_player);
-    _errorSubscription = _player.stream.error.listen(_reportError);
+    _errorSubscription = _player.stream.error.listen((error) {
+      if (error.isEmpty || !mounted) return;
+      if (_opening) {
+        _pendingPlayerError = error;
+      } else {
+        _reportError(error);
+      }
+    });
     _openSource();
   }
 
   Future<void> _openSource() async {
+    final generation = ++_openGeneration;
     if (mounted) {
       setState(() {
         _opening = true;
         _openError = null;
       });
     }
+    _pendingPlayerError = null;
     try {
+      // Stop a timed-out or previous open before retrying. Without this,
+      // overlapping open requests can race and leave the old source active.
+      await _player.stop();
+      if (!mounted || generation != _openGeneration) return;
+      _pendingPlayerError = null;
       await _player
           .open(Media(widget.url, httpHeaders: widget.headers))
           .timeout(const Duration(seconds: 35));
-      if (!mounted) return;
-      setState(() => _opening = false);
+      if (!mounted || generation != _openGeneration) return;
+      final pendingError = _pendingPlayerError;
+      if (pendingError != null && pendingError.isNotEmpty) {
+        _reportError(pendingError);
+      } else {
+        setState(() => _opening = false);
+      }
     } on Object catch (error) {
+      if (!mounted || generation != _openGeneration) return;
       _reportError(error.toString());
     }
   }
@@ -95,6 +117,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   @override
   void dispose() {
+    _openGeneration++;
     unawaited(_errorSubscription?.cancel());
     unawaited(_player.dispose());
     super.dispose();
