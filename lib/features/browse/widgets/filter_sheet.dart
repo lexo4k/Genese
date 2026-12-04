@@ -97,7 +97,7 @@ class FilterSheet extends HookWidget {
                 children: [
                   _Industries(draft: draft),
                   _Section(
-                    title: 'Sort by',
+                    title: 'Ordenar por',
                     child: Wrap(
                       spacing: Insets.xs,
                       runSpacing: Insets.xs,
@@ -116,8 +116,8 @@ class FilterSheet extends HookWidget {
                   ),
                   if (genres.isNotEmpty)
                     _Section(
-                      title: 'Genre',
-                      hint: 'Pick more than one to narrow further',
+                      title: 'Gênero',
+                      hint: 'Selecione mais de um para refinar a busca',
                       child: Wrap(
                         spacing: Insets.xs,
                         runSpacing: Insets.xs,
@@ -141,9 +141,9 @@ class FilterSheet extends HookWidget {
                     _AsyncPicker<PersonRef>(
                       title: 'Cast',
                       hint:
-                          'Films featuring a performer. Pick more than one '
-                          'for films they share.',
-                      placeholder: 'Search for an actor',
+                          'Filmes com determinado artista. Selecione mais de um '
+                          'para encontrar filmes em comum.',
+                      placeholder: 'Pesquisar ator ou atriz',
                       icon: Icons.person_search_rounded,
                       search: repository.searchPeople,
                       labelOf: (p) => p.name,
@@ -153,11 +153,11 @@ class FilterSheet extends HookWidget {
                           draft.value = draft.value.copyWith(cast: next),
                     ),
                   _AsyncPicker<KeywordRef>(
-                    title: 'Keyword',
+                    title: 'Palavra-chave',
                     hint:
-                        'What a title is about, rather than its genre — '
-                        'try "heist" or "time travel".',
-                    placeholder: 'Search keywords',
+                        'O tema do título, em vez do gênero — '
+                        'tente "assalto" ou "viagem no tempo".',
+                    placeholder: 'Pesquisar palavras-chave',
                     icon: Icons.local_offer_outlined,
                     search: repository.searchKeywords,
                     labelOf: (k) => k.name,
@@ -166,9 +166,9 @@ class FilterSheet extends HookWidget {
                         draft.value = draft.value.copyWith(keywords: next),
                   ),
                   _AsyncPicker<CompanyRef>(
-                    title: 'Studio',
-                    hint: 'Everything from one production company',
-                    placeholder: 'Search studios',
+                    title: 'Estúdio',
+                    hint: 'Conteúdos de uma mesma produtora',
+                    placeholder: 'Pesquisar estúdios',
                     icon: Icons.apartment_rounded,
                     search: repository.searchCompanies,
                     labelOf: (c) => c.name,
@@ -183,13 +183,13 @@ class FilterSheet extends HookWidget {
                   ),
                   if (type == MediaType.movie)
                     _Section(
-                      title: 'Runtime',
+                      title: 'Duração',
                       child: Wrap(
                         spacing: Insets.xs,
                         runSpacing: Insets.xs,
                         children: [
                           FilterChipTile(
-                            label: 'Any',
+                            label: 'Qualquer',
                             selected: draft.value.runtimeMax == null,
                             onTap: () => draft.value = draft.value.copyWith(
                               runtimeMax: () => null,
@@ -210,8 +210,8 @@ class FilterSheet extends HookWidget {
                       ),
                     ),
                   _Section(
-                    title: 'Original language',
-                    hint: 'The language a title was made in',
+                    title: 'Idioma original',
+                    hint: 'O idioma original da produção',
                     child: _SingleChoice(
                       options: [
                         for (final l in FilterOptions.languages)
@@ -224,7 +224,7 @@ class FilterSheet extends HookWidget {
                     ),
                   ),
                   _Section(
-                    title: 'Country of origin',
+                    title: 'País de origem',
                     child: _SingleChoice(
                       options: [
                         for (final c in FilterOptions.countries)
@@ -237,13 +237,13 @@ class FilterSheet extends HookWidget {
                     ),
                   ),
                   _Section(
-                    title: 'Minimum rating',
+                    title: 'Nota mínima',
                     child: Wrap(
                       spacing: Insets.xs,
                       runSpacing: Insets.xs,
                       children: [
                         FilterChipTile(
-                          label: 'Any',
+                          label: 'Qualquer',
                           selected: draft.value.minRating == null,
                           onTap: () => draft.value = draft.value.copyWith(
                             minRating: () => null,
@@ -310,7 +310,7 @@ class _Header extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text('Filters', style: Theme.of(context).textTheme.headlineSmall),
+          Text('Filtros', style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(width: Insets.xs),
           if (count > 0)
             Text(
@@ -322,9 +322,9 @@ class _Header extends StatelessWidget {
             ),
           const Spacer(),
           if (count > 0)
-            TextButton(onPressed: onClear, child: const Text('Clear all')),
+            TextButton(onPressed: onClear, child: const Text('Limpar tudo')),
           IconButton(
-            tooltip: 'Close',
+            tooltip: 'Fechar',
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.close_rounded, size: 20),
             color: AppColors.screen,
@@ -381,7 +381,7 @@ class _SingleChoice extends StatelessWidget {
       runSpacing: Insets.xs,
       children: [
         FilterChipTile(
-          label: 'Any',
+          label: 'Qualquer',
           selected: selected == null,
           onTap: () => onSelect(null),
         ),
@@ -408,8 +408,8 @@ class _Industries extends StatelessWidget {
     final active = draft.value.matchingIndustry;
 
     return _Section(
-      title: 'Industry',
-      hint: 'Shorthand for a language and country pair',
+      title: 'Região',
+      hint: 'Código de idioma e país',
       child: Wrap(
         spacing: Insets.xs,
         runSpacing: Insets.xs,
@@ -445,13 +445,13 @@ class _Decades extends StatelessWidget {
     ];
 
     return _Section(
-      title: 'Released',
+      title: 'Lançamento',
       child: Wrap(
         spacing: Insets.xs,
         runSpacing: Insets.xs,
         children: [
           FilterChipTile(
-            label: 'Any',
+            label: 'Qualquer',
             selected: draft.value.yearFrom == null,
             onTap: () => draft.value = draft.value.copyWith(
               yearFrom: () => null,
@@ -497,7 +497,7 @@ class _Footer extends StatelessWidget {
             width: double.infinity,
             child: FilledButton(
               onPressed: onApply,
-              child: Text(changed ? 'Show results' : 'Done'),
+              child: Text(changed ? 'Mostrar resultados' : 'Concluído'),
             ),
           ),
         ),
@@ -707,14 +707,14 @@ class _Providers extends HookWidget {
   final MediaType type;
 
   static const _regions = [
-    ('US', 'United States'),
-    ('IN', 'India'),
-    ('GB', 'United Kingdom'),
+    ('US', 'Estados Unidos'),
+    ('IN', 'Índia'),
+    ('GB', 'Reino Unido'),
     ('NP', 'Nepal'),
-    ('AU', 'Australia'),
-    ('CA', 'Canada'),
-    ('DE', 'Germany'),
-    ('JP', 'Japan'),
+    ('AU', 'Austrália'),
+    ('CA', 'Canadá'),
+    ('DE', 'Alemanha'),
+    ('JP', 'Japão'),
   ];
 
   @override
@@ -736,8 +736,8 @@ class _Providers extends HookWidget {
     }, [region, type]);
 
     return _Section(
-      title: 'Streaming on',
-      hint: 'Availability differs by country, so pick a region first',
+      title: 'Disponível em',
+      hint: 'A disponibilidade varia por país. Escolha uma região primeiro',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -759,7 +759,7 @@ class _Providers extends HookWidget {
           const SizedBox(height: Insets.sm),
           if (providers.value.isEmpty)
             Text(
-              'Loading services…',
+              'Carregando serviços…',
               style: AppTypography.bodyStyle(size: 12.5),
             )
           else
@@ -768,7 +768,7 @@ class _Providers extends HookWidget {
               runSpacing: Insets.xs,
               children: [
                 FilterChipTile(
-                  label: 'Any',
+                  label: 'Qualquer',
                   selected: draft.value.provider == null,
                   onTap: () =>
                       draft.value = draft.value.copyWith(provider: () => null),
