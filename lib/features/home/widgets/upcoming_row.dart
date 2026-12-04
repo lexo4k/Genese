@@ -25,7 +25,7 @@ class _Upcoming {
   final DateTime date;
 }
 
-/// "Coming up" — the next episode of each series in the viewer's list that has
+/// "Em breve" — the next episode of each series in the viewer's list that has
 /// one scheduled, soonest first. Quiet until there is something to show.
 class UpcomingRow extends HookWidget {
   const UpcomingRow({super.key});
