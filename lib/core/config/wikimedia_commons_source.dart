@@ -35,19 +35,20 @@ class WikimediaCommonsSource {
           'generator': 'search',
           'gsrnamespace': 6,
           'gsrlimit': 20,
-          'gsrsearch': '"' + title.trim() + '"',
+          'gsrsearch': '"${title.trim()}"',
           'prop': 'imageinfo',
           'iiprop': 'url|mime|extmetadata',
         },
       );
 
       final query = response.data?['query'];
-      final rawPages = query is Map ? query['pages'] : null;
-      if (rawPages is! Map) return null;
+      if (query is! Map<String, dynamic>) return null;
+      final rawPages = query['pages'];
+      if (rawPages is! Map<String, dynamic>) return null;
 
       final wanted = _normalize(title);
       for (final raw in rawPages.values) {
-        if (raw is! Map) continue;
+        if (raw is! Map<String, dynamic>) continue;
         final filename = raw['title']?.toString() ?? '';
         final normalizedFilename = _normalize(
           filename
@@ -57,15 +58,17 @@ class WikimediaCommonsSource {
         if (!_matchesTitle(normalizedFilename, wanted)) continue;
 
         final imageInfo = raw['imageinfo'];
-        if (imageInfo is! List || imageInfo.isEmpty || imageInfo.first is! Map) {
+        if (imageInfo is! List ||
+            imageInfo.isEmpty ||
+            imageInfo.first is! Map<String, dynamic>) {
           continue;
         }
-        final info = imageInfo.first as Map;
+        final info = imageInfo.first as Map<String, dynamic>;
         final mime = info['mime']?.toString().toLowerCase() ?? '';
         if (mime != 'video/mp4' && mime != 'video/webm') continue;
 
         final metadata = info['extmetadata'];
-        if (metadata is! Map) continue;
+        if (metadata is! Map<String, dynamic>) continue;
         final license = _metadataValue(metadata['LicenseShortName']).toLowerCase();
         final licenseUrl = _metadataValue(metadata['LicenseUrl']).toLowerCase();
         final isOpenLicense = license.contains('public domain') ||
@@ -98,7 +101,9 @@ class WikimediaCommonsSource {
   }
 
   static String _metadataValue(Object? value) {
-    if (value is Map) return value['value']?.toString() ?? '';
+    if (value is Map<String, dynamic>) {
+      return value['value']?.toString() ?? '';
+    }
     return value?.toString() ?? '';
   }
 
