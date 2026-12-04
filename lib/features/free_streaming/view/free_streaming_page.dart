@@ -4,7 +4,6 @@ import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/core/widgets/embed/web_embed.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class FreeStreamingPage extends StatefulWidget {
   const FreeStreamingPage({super.key});
@@ -165,11 +164,6 @@ class _FreeStreamingPageState extends State<FreeStreamingPage> {
                         ],
                       ),
                     ),
-                    FilledButton.icon(
-                      onPressed: () => launchUrl(
-                        Uri.parse(service.url),
-                        mode: LaunchMode.externalApplication,
-                      ),
                       icon: const Icon(Icons.open_in_new_rounded, size: 17),
                       label: const Text('Abrir serviço'),
                     ),
@@ -185,9 +179,7 @@ class _FreeStreamingPageState extends State<FreeStreamingPage> {
                 ),
                 const SizedBox(height: Insets.md),
                 Text(
-                  'A reprodução depende do serviço, da região e do login exigido. '
-                  'Se o site bloquear a janela incorporada, toque em “Abrir serviço”. '
-                  'A TelaViva não hospeda nem redistribui esses vídeos.',
+                  'O catálogo é exibido dentro da TelaViva. A reprodução depende do suporte do serviço a players incorporados e das permissões da sua região.',
                   style: AppTypography.bodyStyle(
                     size: 12,
                     color: AppColors.screenDim,
