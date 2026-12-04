@@ -85,7 +85,7 @@ class InternetArchiveSource {
 
         sources.add(StreamSource(
           id: 'internet-archive-$identifier',
-          name: 'Internet Archive · \${candidateTitle.isEmpty ? identifier : candidateTitle}',
+          name: 'Internet Archive · ' + (candidateTitle.isEmpty ? identifier : candidateTitle),
           movieTemplate: type == MediaType.movie ? playableUrl : '',
           tvTemplate: type == MediaType.tv ? playableUrl : '',
         ));
