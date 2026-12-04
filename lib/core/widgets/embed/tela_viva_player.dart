@@ -14,8 +14,8 @@ import 'package:telaviva/core/widgets/embed/player_platform_controls_stub.dart'
 ///
 /// Native platforms use libmpv/FFmpeg through MediaKit. Browser playback uses
 /// the browser media stack and remains subject to browser codec/protocol limits.
-class TelaVivaReproduzirer extends StatefulWidget {
-  const TelaVivaReproduzirer({
+class TelaVivaPlayer extends StatefulWidget {
+  const TelaVivaPlayer({
     required this.url,
     this.headers = const {},
     this.onReproduzirbackError,
@@ -27,11 +27,11 @@ class TelaVivaReproduzirer extends StatefulWidget {
   final ValueChanged<String>? onReproduzirbackError;
 
   @override
-  State<TelaVivaReproduzirer> createState() => _TelaVivaReproduzirerState();
+  State<TelaVivaPlayer> createState() => _TelaVivaPlayerState();
 }
 
-class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
-  late final Reproduzirer _player;
+class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
+  late final Player _player;
   late final VideoController _videoController;
   bool _opening = true;
   String? _openError;
@@ -41,8 +41,8 @@ class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
   @override
   void initState() {
     super.initState();
-    _player = Reproduzirer(
-      configuration: const ReproduzirerConfiguration(
+    _player = Player(
+      configuration: const PlayerConfiguration(
         title: 'TelaViva',
         libass: true,
         pitch: true,
@@ -83,7 +83,7 @@ class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
   }
 
   @override
-  void didUpdateWidget(covariant TelaVivaReproduzirer oldWidget) {
+  void didUpdateWidget(covariant TelaVivaPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url || !mapEquals(oldWidget.headers, widget.headers)) {
       _rate = 1;
@@ -176,7 +176,7 @@ class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
   Future<void> _openTela cheia() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => _TelaVivaTela cheia(
+        builder: (_) => _TelaVivaFullscreen(
           controller: _videoController,
           player: _player,
         ),
@@ -318,7 +318,7 @@ class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
 
   @override
   Widget build(BuildContext context) {
-    if (_openError != null) return _ReproduzirbackError(message: _openError!);
+    if (_openError != null) return _PlaybackError(message: _openError!);
 
     return ColoredBox(
       color: Colors.black,
@@ -345,7 +345,7 @@ class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
               if (snapshot.data == null || snapshot.data!.isEmpty) {
                 return const SizedBox.shrink();
               }
-              return _ReproduzirbackError(message: snapshot.data!);
+              return _PlaybackError(message: snapshot.data!);
             },
           ),
           StreamBuilder<bool>(
@@ -463,7 +463,7 @@ class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
                         builder: (context, snapshot) => IconButton(
                           iconSize: 42,
                           color: Colors.white,
-                          onPressed: _player.playOrPausar,
+                          onPressed: _player.playOrPause,
                           icon: Icon((snapshot.data ?? false) ? Icons.pause_circle_filled : Icons.play_circle_fill),
                         ),
                       ),
@@ -479,8 +479,8 @@ class _TelaVivaReproduzirerState extends State<TelaVivaReproduzirer> {
   }
 }
 
-class _ReproduzirbackError extends StatelessWidget {
-  const _ReproduzirbackError({required this.message});
+class _PlaybackError extends StatelessWidget {
+  const _PlaybackError({required this.message});
 
   final String message;
 
@@ -513,17 +513,17 @@ class _ReproduzirbackError extends StatelessWidget {
       );
 }
 
-class _TelaVivaTela cheia extends StatefulWidget {
-  const _TelaVivaTela cheia({required this.controller, required this.player});
+class _TelaVivaFullscreen extends StatefulWidget {
+  const _TelaVivaFullscreen({required this.controller, required this.player});
 
   final VideoController controller;
-  final Reproduzirer player;
+  final Player player;
 
   @override
-  State<_TelaVivaTela cheia> createState() => _TelaVivaTela cheiaState();
+  State<_TelaVivaFullscreen> createState() => _TelaVivaFullscreenState();
 }
 
-class _TelaVivaTela cheiaState extends State<_TelaVivaTela cheia> {
+class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
   @override
   void initState() {
     super.initState();
