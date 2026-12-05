@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/stream_source.dart';
+import 'package:telaviva/core/config/open_rights_license_policy.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
 /// Discovers exact-title Internet Archive video items whose published
@@ -76,11 +77,8 @@ class InternetArchiveSource {
           final identifier = raw['identifier'] as String? ?? '';
           final candidateTitle = raw['title'] as String? ?? '';
           final license = raw['licenseurl'];
-          final licenses = license is List
-              ? license.join(' ').toLowerCase()
-              : (license?.toString().toLowerCase() ?? '');
-          final permitted = licenses.contains('publicdomain') ||
-              licenses.contains('/zero/');
+          final permitted =
+              OpenRightsLicensePolicy.isPublicDomainOrCc0(license);
           if (identifier.isEmpty ||
               !_matchesTitle(candidateTitle, wanted) ||
               !permitted ||
