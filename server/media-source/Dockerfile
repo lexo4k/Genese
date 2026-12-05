@@ -9,6 +9,6 @@ RUN ffmpeg -hide_banner -loglevel error -y \
   -shortest -c:v libx264 -preset ultrafast -crf 28 -pix_fmt yuv420p \
   -c:a aac -b:a 96k -f hls -hls_time 4 -hls_playlist_type vod \
   -hls_segment_filename /app/demo/segment_%03d.ts /app/demo/master.m3u8
-ENV NODE_ENV=production DATA_DIR=/data PORT=8080
+ENV NODE_ENV=production DATA_DIR=/data DEMO_DIR=/app/demo PORT=8080
 EXPOSE 8080
 CMD ["npm", "start"]
