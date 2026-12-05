@@ -3,10 +3,10 @@ import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/open_rights_license_policy.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
-/// Discovers National Screening Room media only when the item record exposes
-/// an explicit canonical CC0 1.0 license URL. "No known restrictions" and
-/// Public Domain Mark notices are not treated as commercial streaming licenses.
-/// Item-level chain of title and Brazilian territorial rights still require review.
+/// Discovers National Screening Room media only when its item record exposes
+/// an explicit CC0 or Public Domain Mark declaration. The marker is a candidate
+/// rights signal, not proof of worldwide commercial clearance. Item-level chain
+/// of title and Brazilian territorial rights still require review.
 class LibraryOfCongressSource {
   LibraryOfCongressSource._();
 
