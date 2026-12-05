@@ -186,14 +186,7 @@ class InternetArchiveSource {
 
   static bool _matchesAnyTitle(String candidate, Set<String> wantedTitles) {
     final normalized = _normalize(candidate);
-    final withoutYear = normalized.replaceFirst(RegExp(r'\s+\d{4}
-
-  static String _normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-      .trim();
-}
-), '');
+    final withoutYear = normalized.replaceFirst(RegExp(r'\s+\d{4}$'), '');
     return wantedTitles.any((wanted) =>
         normalized == wanted || withoutYear == wanted);
   }
