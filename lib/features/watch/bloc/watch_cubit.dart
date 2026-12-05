@@ -2,6 +2,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:telaviva/core/config/internet_archive_source.dart';
 import 'package:telaviva/core/config/library_of_congress_source.dart';
+import 'package:telaviva/core/config/nasa_video_source.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/wikimedia_commons_source.dart';
 import 'package:telaviva/core/network/api_exception.dart';
@@ -247,6 +248,10 @@ class WatchCubit extends Cubit<WatchState> {
           () => LibraryOfCongressSource.find(title: title, type: type),
           null,
         ),
+        _ignoreSourceFailure<StreamSource?>(
+          () => NasaVideoSource.find(title: title, type: type),
+          null,
+        ),
       ],
       _ignoreSourceFailure<List<StreamSource>>(
         () => InternetArchiveSource.findAll(
@@ -257,12 +262,14 @@ class WatchCubit extends Cubit<WatchState> {
         const [],
       ),
     ]);
-    final offset = type == MediaType.movie ? 2 : 0;
+    final offset = type == MediaType.movie ? 3 : 0;
     return [
       if (type == MediaType.movie && results[0] is StreamSource)
         results[0]! as StreamSource,
       if (type == MediaType.movie && results[1] is StreamSource)
         results[1]! as StreamSource,
+      if (type == MediaType.movie && results[2] is StreamSource)
+        results[2]! as StreamSource,
       if (results[offset] is List<StreamSource>)
         ...results[offset]! as List<StreamSource>,
     ];
