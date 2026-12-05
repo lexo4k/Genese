@@ -85,6 +85,21 @@ async function handle(req, res) {
     return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
   }
 
+  const partnerConfigMatch = url.pathname.match(/^\\/v1\\/admin\\/partners\\/(sofast|o2play)\\/config$/);
+  if (partnerConfigMatch) {
+    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
+    if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
+    const chunks = []; let size = 0;
+    for await (const chunk of req) { size += chunk.length; if (size > 64 * 1024) return json(res, 413, { error: 'config_too_large' }); chunks.push(chunk); }
+    let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'invalid_json' }); }
+    try { return json(res, 200, await partnerCatalog.configure(partnerConfigMatch[1], body)); }
+    catch (error) { return json(res, 400, { error: String(error.message || error) }); }
+  }
+  if (req.method === 'GET' && url.pathname === '/v1/admin/partners/titles') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
+    return json(res, 200, { items: await partnerCatalog.adminItems() });
+  }
+
   const partnerAdminMatch = url.pathname.match(/^\/v1\/admin\/partners\/(sofast|o2play)\/(catalog|sync)$/);
   if (partnerAdminMatch) {
     if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
