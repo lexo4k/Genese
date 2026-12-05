@@ -3,8 +3,8 @@ import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/open_rights_license_policy.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
-/// Discovers exact-title Internet Archive video items whose published
-/// metadata declares the canonical CC0 1.0 license URL. This includes individual TV
+/// Discovers exact-title Internet Archive video items whose published metadata
+/// declares CC0 1.0 or a Public Domain Mark. This includes individual TV
 /// episodes; an episode is never reused as an entire series. Rights metadata
 /// is uploader supplied and remains subject to item-level review.
 class InternetArchiveSource {
