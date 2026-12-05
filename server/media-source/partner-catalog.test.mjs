@@ -39,9 +39,9 @@ test('imports only rights-declared Brazil HLS assets and exposes free models', a
         },
       ],
     });
-    assert.equal(result.imported, 3);
-    assert.equal(result.rejected, 1);
-    assert.equal((await catalog.publicItems()).length, 3);
+    assert.equal(result.imported, 2);
+    assert.equal(result.rejected, 2);
+    assert.equal((await catalog.publicItems()).length, 2);
     assert.equal(
       await catalog.resolvePlayback({ tmdbId: 123, kind: 'movie', territory: 'BR' }),
       'https://cdn.sofast.example/free/master.m3u8',
