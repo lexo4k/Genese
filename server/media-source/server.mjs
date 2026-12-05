@@ -259,9 +259,35 @@ async function handle(req, res) {
   return json(res, 404, { error: 'not_found' });
 }
 
+let partnerSyncRunning = false;
+const syncPartnerFeeds = async () => {
+  if (partnerSyncRunning) return;
+  partnerSyncRunning = true;
+  try {
+    for (const provider of ['sofast', 'o2play']) {
+      const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
+      if (!process.env[prefix + '_CATALOG_FEED_URL']) continue;
+      try {
+        const result = await partnerCatalog.sync(provider);
+        process.stdout.write(provider + ' catalog sync: ' + result.imported + ' imported, ' + result.rejected + ' rejected\\n');
+      } catch (error) {
+        process.stderr.write(provider + ' catalog sync failed: ' + String(error.message || error) + '\\n');
+      }
+    }
+  } finally {
+    partnerSyncRunning = false;
+  }
+};
+
+const syncIntervalMs = Math.max(15 * 60 * 1000, Number(process.env.PARTNER_SYNC_INTERVAL_MS || 6 * 60 * 60 * 1000));
 createServer((req, res) => {
   handle(req, res).catch(error => {
     if (!res.headersSent) json(res, 500, { error: 'internal_error', detail: String(error.message || error).slice(0, 500) });
     else res.destroy(error);
   });
-}).listen(PORT, '0.0.0.0', () => process.stdout.write('TelaViva media source listening on ' + PORT + '\n'));
+}).listen(PORT, '0.0.0.0', () => {
+  process.stdout.write('TelaViva media source listening on ' + PORT + '\\n');
+  void syncPartnerFeeds();
+  const timer = setInterval(() => void syncPartnerFeeds(), syncIntervalMs);
+  timer.unref();
+});
