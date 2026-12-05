@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/app_config.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/data/repositories/tmdb_repository.dart';
+import 'package:go_router/go_router.dart';
 
 /// Public VOD market directory transcribed from ANCINE's 2025 Panorama.
 /// Presence in this directory means the service was observed in Brazil; it
@@ -144,6 +145,7 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
   bool _availabilityLoaded = false;
   Set<String> _listedByAvailabilityApi = {};
   List<Map<String, dynamic>> _partnerStatus = const [];
+  List<({int id, String name})> _liveProviders = const [];
 
   @override
   void initState() {
@@ -189,6 +191,14 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
             .toSet();
         _availabilityLoaded = true;
         _partnerStatus = partnerStatus;
+        final byId = <int, String>{};
+        for (final provider in results.expand((items) => items)) {
+          byId[provider.id] = provider.name;
+        }
+        _liveProviders = byId.entries
+            .map((entry) => (id: entry.key, name: entry.value))
+            .toList(growable: false)
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       });
     } on Object {
       if (mounted) setState(() => _availabilityLoaded = true);
@@ -279,6 +289,55 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
                           ),
                     ),
                     const SizedBox(height: 8),
+                    Text(
+                      'SERVIÇOS COM CATÁLOGO NO AGREGADOR',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: Colors.white70,
+                            letterSpacing: 1.1,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Toque em um serviço para abrir os filmes e séries identificados nele no Brasil. A disponibilidade vem do TMDB/JustWatch; a reprodução continua no aplicativo ou site oficial do serviço.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.white54,
+                            height: 1.4,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (!_availabilityLoaded)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_liveProviders.isEmpty)
+                      const Text(
+                        'Nenhum serviço retornado pelo agregador neste momento.',
+                        style: TextStyle(color: Colors.white54),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _liveProviders.map((provider) {
+                          return ActionChip(
+                            avatar: const Icon(Icons.play_circle_outline, size: 17),
+                            label: Text(provider.name),
+                            onPressed: () => context.go(
+                              Uri(
+                                path: '/movies',
+                                queryParameters: {
+                                  'provider': provider.id.toString(),
+                                  'providerName': provider.name,
+                                  'region': 'BR',
+                                },
+                              ).toString(),
+                            ),
+                          );
+                        }).toList(growable: false),
+                      ),
+                    const SizedBox(height: 16),
                     ...['sofast', 'o2play'].map((id) {
                       final matches = _partnerStatus.where((item) => item['provider'] == id).toList(growable: false);
                       final status = matches.isEmpty ? null : matches.first;
