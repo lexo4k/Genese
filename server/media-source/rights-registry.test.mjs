@@ -9,7 +9,7 @@ const valid = {
   title: 'Curta independente', kind: 'movie', creatorName: 'Produtora Exemplo',
   contactEmail: 'contato@example.com', rightsHolder: 'Produtora Exemplo',
   rightsBasis: 'owner', evidenceUrl: 'https://example.com/rights/film',
-  territories: ['BR'], businessModels: ['AVOD'], declarationAccepted: true,
+  territories: ['BR'], businessModels: ['AVOD', 'FVOD'], declarationAccepted: true,
 };
 
 test('submissions stay pending until an admin review and only approved rights can be used', async () => {
@@ -23,6 +23,8 @@ test('submissions stay pending until an admin review and only approved rights ca
     assert.equal(approved.status, 'approved');
     assert.equal((await registry.assertApproved(submission.id)).id, submission.id);
     assert.equal(await registry.isPublishable(submission.id, 'AVOD'), true);
+    assert.equal(await registry.isPublishable(submission.id, 'FVOD'), true);
+    assert.equal(await registry.isPublishable(submission.id, 'PUBLIC_FREE'), true);
     assert.equal(await registry.isPublishable(submission.id, 'SVOD'), false);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
