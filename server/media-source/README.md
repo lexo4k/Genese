@@ -113,6 +113,17 @@ Use `/v1/admin/partners/o2play/catalog` for O2 Play deliveries with the same nor
 
 Imported metadata appears in `GET /v1/catalog`. The existing TelaViva playback route resolves matching Brazilian AVOD/FVOD HLS assets and redirects the built-in player to the provider stream. SVOD and TVOD entries remain catalogued but are not exposed through the public playback route until account entitlements and purchase/subscription checks are implemented. The SoFast and O2 Play feeds are not public APIs: their actual schema, credentials, permitted CDN hosts and title rights must be supplied through the commercial onboarding/delivery process. This adapter is ready for that provider handoff; it does not claim a live provider connection before credentials and a real feed have been configured.
 
+## Generic partner adapter
+
+In addition to the legacy SoFast and O2 Play names, the same server-side adapter now accepts any partner slug matching `[a-z0-9][a-z0-9_-]{1,39}`. This lets TelaViva onboard additional providers without another app release:
+
+- `POST /v1/admin/partners/{provider}/config` — save the partner's HTTPS feed URL, bearer token, feed-host allowlist and stream/CDN allowlist.
+- `POST /v1/admin/partners/{provider}/sync` — securely pull and validate that provider's feed.
+- `POST /v1/admin/partners/{provider}/catalog` — push a normalized catalog using the same rights and territory validation.
+- `GET /v1/partners/status` — see configured providers and imported playable-title counts.
+
+The normalized feed schema is the same as the SoFast/O2 Play example above. Each provider must supply its own real feed credentials, permitted CDN hostnames, title-level Brazil rights, and playback URLs. The adapter deliberately does not guess endpoints or fabricate credentials. AVOD/FVOD titles can be resolved by the public player; SVOD/TVOD require account authentication and entitlement/billing integration before playback is enabled. No DRM is bypassed.
+
 ## Production hardening before public launch
 
 - Replace operator-supplied rights confirmation with a verified rights-management workflow and audit trail.
