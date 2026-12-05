@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const SAFE_ID = /^[a-zA-Z0-9_-]{3,100}$/;
 const MODELS = new Set(['AVOD', 'SVOD', 'TVOD', 'FVOD']);
+const isValidProvider = value => /^[a-z0-9][a-z0-9_-]{1,39}$/.test(String(value || ''));
 
 const parseHosts = value => (value || '')
   .split(',')
@@ -26,7 +27,8 @@ export async function createPartnerCatalog(dataDir) {
   const configFile = path.join(dataDir, 'partner-feed-config.json');
   const savedConfig = async () => { try { return JSON.parse(await readFile(configFile, 'utf8')); } catch { return {}; } };
   const providerConfig = async provider => {
-    const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
+    if (!isValidProvider(provider)) throw new Error('invalid_partner_id');
+    const prefix = provider.toUpperCase().replace(/[^A-Z0-9]/g, '_');
     const saved = (await savedConfig())[provider] || {};
     return {
       feedUrl: process.env[prefix + '_CATALOG_FEED_URL'] || saved.feedUrl || '',
@@ -49,7 +51,9 @@ export async function createPartnerCatalog(dataDir) {
 
   async function status() {
     const entries = await all();
-    return Promise.all(['sofast', 'o2play'].map(async provider => {
+    const configured = Object.keys(await savedConfig()).filter(isValidProvider);
+    const providers = [...new Set(['sofast', 'o2play', ...configured])].sort();
+    return Promise.all(providers.map(async provider => {
       const config = await providerConfig(provider);
       const providerItems = entries.filter(item => item.provider === provider);
       const feedConfigured = Boolean(config.feedUrl && config.apiToken && config.feedHosts.length);
@@ -68,7 +72,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function configure(provider, input) {
-    if (!['sofast', 'o2play'].includes(provider)) throw new Error('unsupported_partner');
+    if (!isValidProvider(provider)) throw new Error('invalid_partner_id');
     const feedUrl = String(input.feedUrl || '').trim();
     const apiToken = String(input.apiToken || '').trim();
     const feedHosts = parseHosts(Array.isArray(input.feedHosts) ? input.feedHosts.join(',') : String(input.feedHosts || ''));
@@ -96,9 +100,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function ingest(provider, body) {
-    if (!['sofast', 'o2play'].includes(provider)) {
-      throw new Error('unsupported_partner');
-    }
+    if (!isValidProvider(provider)) throw new Error('invalid_partner_id');
     if (!Array.isArray(body?.items) || body.items.length === 0 || body.items.length > 5000) {
       throw new Error('items_array_required_max_5000');
     }
@@ -179,9 +181,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function sync(provider) {
-    if (!['sofast', 'o2play'].includes(provider)) {
-      throw new Error('unsupported_partner');
-    }
+    if (!isValidProvider(provider)) throw new Error('invalid_partner_id');
     const config = await providerConfig(provider);
     const feedUrl = config.feedUrl;
     const token = config.apiToken;
@@ -227,7 +227,7 @@ export async function createPartnerCatalog(dataDir) {
       ['AVOD', 'FVOD'].includes(item.businessModel) &&
       isWithinRightsWindow(item)
     );
-    candidates.sort((a, b) => (a.provider === 'sofast' ? -1 : 1) - (b.provider === 'sofast' ? -1 : 1));
+    candidates.sort((a, b) => Date.parse(b.importedAt || 0) - Date.parse(a.importedAt || 0));
     return candidates[0]?.playbackUrl || null;
   }
 
