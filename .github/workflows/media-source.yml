@@ -18,6 +18,6 @@ jobs:
           node-version: 22
       - name: Check server syntax
         working-directory: server/media-source
-        run: npm run check
+        run: npm run check && npm test
       - name: Build container
         run: docker build -t telaviva-media-source server/media-source
