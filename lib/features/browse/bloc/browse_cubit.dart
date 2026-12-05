@@ -91,6 +91,7 @@ class BrowseCubit extends Cubit<BrowseState> {
   /// The tapped person's name, when the link carried it — used to label the
   /// filter chip immediately, without waiting on a lookup.
   final String? initialCastName;
+  int _requestGeneration = 0;
 
   Future<void> start() async {
     emit(state.copyWith(status: BrowseStatus.loading));
@@ -152,6 +153,8 @@ class BrowseCubit extends Cubit<BrowseState> {
   }
 
   Future<void> _fetch({required bool reset}) async {
+    final generation = ++_requestGeneration;
+    final requestedFilter = state.filter;
     try {
       final page = reset ? 1 : state.page + 1;
       final result = await _repository.discover(
@@ -160,7 +163,7 @@ class BrowseCubit extends Cubit<BrowseState> {
         filter: state.filter,
       );
 
-      if (isClosed) return;
+      if (isClosed || generation != _requestGeneration || requestedFilter != state.filter) return;
       emit(
         state.copyWith(
           status: BrowseStatus.ready,
@@ -171,7 +174,7 @@ class BrowseCubit extends Cubit<BrowseState> {
         ),
       );
     } on Object catch (error) {
-      if (isClosed) return;
+      if (isClosed || generation != _requestGeneration || requestedFilter != state.filter) return;
       emit(state.copyWith(status: BrowseStatus.failure, error: ApiException.from(error).message));
     }
   }
