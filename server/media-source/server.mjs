@@ -302,22 +302,27 @@ const syncPartnerFeeds = async () => {
   if (partnerSyncRunning) return;
   partnerSyncRunning = true;
   try {
-    for (const provider of ['sofast', 'o2play']) {
-      const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
-      if (!process.env[prefix + '_CATALOG_FEED_URL']) continue;
+    // Use the same resolved configuration as the admin panel. This includes
+    // encrypted-at-rest-by-filesystem settings saved through /admin as well
+    // as environment variables supplied by the hosting platform.
+    const providers = await partnerCatalog.status();
+    for (const provider of providers) {
+      if (!provider.feedConfigured) continue;
       try {
-        const result = await partnerCatalog.sync(provider);
-        process.stdout.write(provider + ' catalog sync: ' + result.imported + ' imported, ' + result.rejected + ' rejected\n');
+        const result = await partnerCatalog.sync(provider.provider);
+        process.stdout.write(provider.provider + ' catalog sync: ' + result.imported + ' imported, ' + result.rejected + ' rejected\\n');
       } catch (error) {
-        process.stderr.write(provider + ' catalog sync failed: ' + String(error.message || error) + '\n');
+        process.stderr.write(provider.provider + ' catalog sync failed: ' + String(error.message || error) + '\\n');
       }
     }
+  } catch (error) {
+    process.stderr.write('partner catalog status failed: ' + String(error.message || error) + '\\n');
   } finally {
     partnerSyncRunning = false;
   }
 };
 setTimeout(syncPartnerFeeds, 5000);
-setInterval(syncPartnerFeeds, Math.max(15, Number(process.env.PARTNER_SYNC_INTERVAL_MINUTES || 360)) * 60 * 1000).unref();
+setInterval(syncPartnerFeeds, Math.max(15, Number(process.env.PARTNER_SYNC_INTERVAL_MINUTES || 60)) * 60 * 1000).unref();
 
 const server = createServer((req, res) => {
   handle(req, res).catch(error => {
