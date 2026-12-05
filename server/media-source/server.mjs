@@ -175,10 +175,10 @@ async function handle(req, res) {
   const publicMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/(.+)$/);
   if (req.method === 'GET' && publicMatch) {
     const isMovie = publicMatch[2] !== undefined;
-    const tmdbId = Number(isMovie ? publicMatch[3] : publicMatch[4]);
-    const seasonNumber = isMovie ? null : Number(publicMatch[5]);
-    const episodeNumber = isMovie ? null : Number(publicMatch[6]);
-    const relative = publicMatch[7];
+    const tmdbId = Number(isMovie ? publicMatch[2] : publicMatch[3]);
+    const seasonNumber = isMovie ? null : Number(publicMatch[4]);
+    const episodeNumber = isMovie ? null : Number(publicMatch[5]);
+    const relative = publicMatch[6];
     if (relative.includes('..') || relative.includes('\\') || relative.startsWith('/')) return json(res, 400, { error: 'invalid_media_path' });
     if (relative === 'master.m3u8') {
       const partnerUrl = await partnerCatalog.resolvePlayback({
