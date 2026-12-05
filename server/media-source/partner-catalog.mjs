@@ -23,6 +23,18 @@ const isWithinRightsWindow = item => {
 export async function createPartnerCatalog(dataDir) {
   const directory = path.join(dataDir, 'partner-catalog');
   await mkdir(directory, { recursive: true });
+  const configFile = path.join(dataDir, 'partner-feed-config.json');
+  const savedConfig = async () => { try { return JSON.parse(await readFile(configFile, 'utf8')); } catch { return {}; } };
+  const providerConfig = async provider => {
+    const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
+    const saved = (await savedConfig())[provider] || {};
+    return {
+      feedUrl: process.env[prefix + '_CATALOG_FEED_URL'] || saved.feedUrl || '',
+      apiToken: process.env[prefix + '_API_TOKEN'] || saved.apiToken || '',
+      feedHosts: parseHosts(process.env[prefix + '_FEED_HOSTS'] || (saved.feedHosts || []).join(',')),
+      streamHosts: parseHosts(process.env[prefix + '_STREAM_HOSTS'] || (saved.streamHosts || []).join(',')),
+    };
+  };
 
   async function all() {
     const entries = [];
@@ -37,15 +49,11 @@ export async function createPartnerCatalog(dataDir) {
 
   async function status() {
     const entries = await all();
-    return ['sofast', 'o2play'].map(provider => {
-      const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
+    return Promise.all(['sofast', 'o2play'].map(async provider => {
+      const config = await providerConfig(provider);
       const providerItems = entries.filter(item => item.provider === provider);
-      const feedConfigured = Boolean(
-        process.env[prefix + '_CATALOG_FEED_URL'] &&
-        process.env[prefix + '_API_TOKEN'] &&
-        parseHosts(process.env[prefix + '_FEED_HOSTS']).length
-      );
-      const playbackConfigured = parseHosts(process.env[prefix + '_STREAM_HOSTS']).length > 0;
+      const feedConfigured = Boolean(config.feedUrl && config.apiToken && config.feedHosts.length);
+      const playbackConfigured = config.streamHosts.length > 0;
       return {
         provider,
         feedConfigured,
@@ -56,7 +64,35 @@ export async function createPartnerCatalog(dataDir) {
           item.territories?.includes('BR') && isWithinRightsWindow(item)
         ).length,
       };
-    });
+    }));
+  }
+
+  async function configure(provider, input) {
+    if (!['sofast', 'o2play'].includes(provider)) throw new Error('unsupported_partner');
+    const feedUrl = String(input.feedUrl || '').trim();
+    const apiToken = String(input.apiToken || '').trim();
+    const feedHosts = parseHosts(Array.isArray(input.feedHosts) ? input.feedHosts.join(',') : String(input.feedHosts || ''));
+    const streamHosts = parseHosts(Array.isArray(input.streamHosts) ? input.streamHosts.join(',') : String(input.streamHosts || ''));
+    if (!feedUrl || !apiToken || !feedHosts.length || !streamHosts.length) throw new Error('feed_url_token_feed_hosts_and_stream_hosts_required');
+    let parsed;
+    try { parsed = new URL(feedUrl); } catch { throw new Error('valid_feed_url_required'); }
+    if (parsed.protocol !== 'https:' || !hostAllowed(parsed.hostname.toLowerCase(), feedHosts)) throw new Error('feed_host_not_in_feed_allowlist');
+    const current = await savedConfig();
+    current[provider] = { feedUrl, apiToken, feedHosts, streamHosts, updatedAt: new Date().toISOString() };
+    const temp = configFile + '.tmp';
+    await writeFile(temp, JSON.stringify(current, null, 2), { mode: 0o600 });
+    await rename(temp, configFile);
+    return { provider, configured: true, feedHost: parsed.hostname, feedHosts, streamHosts };
+  }
+
+  async function adminItems() {
+    return (await all()).map(item => ({
+      id: item.id, provider: item.provider, providerAssetId: item.providerAssetId,
+      tmdbId: item.tmdbId, kind: item.kind, seasonNumber: item.seasonNumber,
+      episodeNumber: item.episodeNumber, title: item.title, businessModel: item.businessModel,
+      territories: item.territories, format: item.format, importedAt: item.importedAt,
+      validFrom: item.validFrom, validUntil: item.validUntil,
+    }));
   }
 
   async function ingest(provider, body) {
@@ -67,7 +103,7 @@ export async function createPartnerCatalog(dataDir) {
       throw new Error('items_array_required_max_5000');
     }
 
-    const allowedHosts = parseHosts(process.env[provider === 'sofast' ? 'SOFAST_STREAM_HOSTS' : 'O2PLAY_STREAM_HOSTS']);
+    const allowedHosts = (await providerConfig(provider)).streamHosts;
     if (allowedHosts.length === 0) throw new Error(provider + '_stream_hosts_not_configured');
 
     let imported = 0;
@@ -146,10 +182,10 @@ export async function createPartnerCatalog(dataDir) {
     if (!['sofast', 'o2play'].includes(provider)) {
       throw new Error('unsupported_partner');
     }
-    const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
-    const feedUrl = process.env[prefix + '_CATALOG_FEED_URL'] || '';
-    const token = process.env[prefix + '_API_TOKEN'] || '';
-    const allowedFeedHosts = parseHosts(process.env[prefix + '_FEED_HOSTS']);
+    const config = await providerConfig(provider);
+    const feedUrl = config.feedUrl;
+    const token = config.apiToken;
+    const allowedFeedHosts = config.feedHosts;
     if (!feedUrl || !token || allowedFeedHosts.length === 0) {
       throw new Error(provider + '_feed_url_token_and_feed_hosts_required');
     }
@@ -195,5 +231,5 @@ export async function createPartnerCatalog(dataDir) {
     return candidates[0]?.playbackUrl || null;
   }
 
-  return { ingest, sync, status, publicItems, resolvePlayback };
+  return { configure, adminItems, ingest, sync, status, publicItems, resolvePlayback };
 }
