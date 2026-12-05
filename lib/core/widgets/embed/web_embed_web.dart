@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/foundation.dart';
@@ -34,7 +35,7 @@ Widget buildMediaPlayer(
 void _registerMediaMessageListener() {
   if (_messageListenerRegistered) return;
   _messageListenerRegistered = true;
-  web.window.addEventListener('message', (web.Event event) {
+  web.window.addEventListener('message', ((web.Event event) {
     final message = event as web.MessageEvent;
     final data = message.data.toString();
     const prefix = 'TELAVIVA_PLAYBACK_ERROR:';
@@ -49,7 +50,7 @@ void _registerMediaMessageListener() {
         return;
       }
     }
-  });
+  }).toJS);
 }
 
 Widget _buildFrame(String url, {required bool media}) {
