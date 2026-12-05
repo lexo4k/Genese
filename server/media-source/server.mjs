@@ -106,7 +106,7 @@ async function handle(req, res) {
     return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
   }
 
-  const partnerConfigMatch = url.pathname.match(/^\/v1\/admin\/partners\/(sofast|o2play)\/config$/);
+  const partnerConfigMatch = url.pathname.match(/^\/v1\/admin\/partners\/([a-z0-9][a-z0-9_-]{1,39})\/config$/);
   if (partnerConfigMatch) {
     if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
     if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
@@ -121,7 +121,7 @@ async function handle(req, res) {
     return json(res, 200, { items: await partnerCatalog.adminItems() });
   }
 
-  const partnerAdminMatch = url.pathname.match(/^\/v1\/admin\/partners\/(sofast|o2play)\/(catalog|sync)$/);
+  const partnerAdminMatch = url.pathname.match(/^\/v1\/admin\/partners\/([a-z0-9][a-z0-9_-]{1,39})\/(catalog|sync)$/);
   if (partnerAdminMatch) {
     if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
     if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
