@@ -41,7 +41,6 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   StreamSubscription<bool>? _playingSubscription;
   bool _hasStartedPlayback = false;
   int _openGeneration = 0;
-  String? _pendingPlayerError;
 
   @override
   void initState() {
@@ -65,10 +64,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     });
     _errorSubscription = _player.stream.error.listen((error) {
       if (error.isEmpty || !mounted) return;
-      if (_opening) {
-        _pendingPlayerError = error;
-        return;
-      }
+      if (_opening) return;
 
       // MediaKit can emit non-fatal errors while a stream is paused (for
       // example, a seek/reconnect warning). A paused player is not evidence
@@ -89,23 +85,20 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         _openError = null;
       });
     }
-    _pendingPlayerError = null;
     try {
       // Stop a timed-out or previous open before retrying. Without this,
       // overlapping open requests can race and leave the old source active.
       await _player.stop();
       if (!mounted || generation != _openGeneration) return;
-      _pendingPlayerError = null;
       await _player
           .open(Media(widget.url, httpHeaders: widget.headers))
           .timeout(const Duration(seconds: 35));
       if (!mounted || generation != _openGeneration) return;
       await _preferPortugueseAudio();
       if (!mounted || generation != _openGeneration) return;
-      // Ignore stream.error events raised during initialization unless
-      // playback has actually begun. A successful open() is the authoritative
-      // signal that the media URL was accepted by the player.
-      _pendingPlayerError = null;
+      // A successful open() is the authoritative signal that the media URL
+      // was accepted by the player. Runtime errors are handled only after
+      // playback has started and while the engine is actually playing.
       setState(() => _opening = false);
     } on Object catch (error) {
       if (!mounted || generation != _openGeneration) return;
