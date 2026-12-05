@@ -112,6 +112,32 @@ export async function createPartnerCatalog(dataDir) {
     return { provider, received: body.items.length, imported, rejected, errors };
   }
 
+  async function sync(provider) {
+    if (!['sofast', 'o2play'].includes(provider)) {
+      throw new Error('unsupported_partner');
+    }
+    const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
+    const feedUrl = process.env[prefix + '_CATALOG_FEED_URL'] || '';
+    const token = process.env[prefix + '_API_TOKEN'] || '';
+    const allowedFeedHosts = parseHosts(process.env[prefix + '_FEED_HOSTS']);
+    if (!feedUrl || !token || allowedFeedHosts.length === 0) {
+      throw new Error(provider + '_feed_url_token_and_feed_hosts_required');
+    }
+    const url = new URL(feedUrl);
+    if (url.protocol !== 'https:' || !hostAllowed(url.hostname.toLowerCase(), allowedFeedHosts)) {
+      throw new Error(provider + '_feed_host_not_allowlisted');
+    }
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { accept: 'application/json', authorization: 'Bearer ' + token },
+      redirect: 'error',
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error(provider + '_feed_http_' + response.status);
+    const body = await response.json();
+    return ingest(provider, body);
+  }
+
   async function publicItems() {
     return (await all()).filter(item =>
       item.territories?.includes('BR') && isWithinRightsWindow(item)
@@ -139,5 +165,5 @@ export async function createPartnerCatalog(dataDir) {
     return candidates[0]?.playbackUrl || null;
   }
 
-  return { ingest, publicItems, resolvePlayback };
+  return { ingest, sync, publicItems, resolvePlayback };
 }
