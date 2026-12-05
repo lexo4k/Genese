@@ -71,7 +71,7 @@ class LibraryOfCongressSource {
         final stableId = Uri.encodeComponent(id.split('/').where((s) => s.isNotEmpty).last);
         return StreamSource(
           id: 'loc-national-screening-room-$stableId',
-          name: 'Biblioteca do Congresso · Divisão de Cinema e Som · sem restrições conhecidas',
+          name: 'Biblioteca do Congresso · CC0 1.0 declarado',
           movieTemplate: mediaUrl,
           tvTemplate: '',
         );
