@@ -22,6 +22,10 @@ abstract final class AppConfig {
   static String get effectiveTmdbReadToken =>
       hasV4ReadToken ? tmdbReadToken : '';
 
+  /// Optional metadata provider credentials. TVmaze is public and needs no key.
+  static const omdbApiKey = String.fromEnvironment('OMDB_API_KEY');
+  static const theTvDbApiKey = String.fromEnvironment('THETVDB_API_KEY');
+
   /// JSON array describing licensed playback sources supplied at build time.
   static const streamSourcesJson = String.fromEnvironment('TELAVIVA_SOURCES');
 
