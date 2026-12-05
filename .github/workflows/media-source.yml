@@ -21,3 +21,23 @@ jobs:
         run: npm run check && npm test
       - name: Build container
         run: docker build -t telaviva-media-source server/media-source
+      - name: Smoke-test the self-hosted HLS demo
+        shell: bash
+        run: |
+          docker run -d --name telaviva-media-source-test -p 127.0.0.1:8080:8080 \
+            -e ADMIN_TOKEN="$(openssl rand -hex 32)" \
+            -e SIGNING_SECRET="$(openssl rand -hex 32)" \
+            -e PUBLIC_BASE_URL="http://127.0.0.1:8080" \
+            telaviva-media-source
+          trap 'docker rm -f telaviva-media-source-test >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/v1/demo/master.m3u8 -o /tmp/telaviva-demo.m3u8
+          segment="$(grep -v '^#' /tmp/telaviva-demo.m3u8 | head -n 1)"
+          test -n "$segment"
+          curl -fsS "http://127.0.0.1:8080/v1/demo/$segment" -o /tmp/telaviva-demo.ts
+          test -s /tmp/telaviva-demo.ts
+          echo "HLS manifest and first video segment are served successfully."
