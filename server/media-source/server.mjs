@@ -26,6 +26,27 @@ if (!PUBLIC_BASE_URL) throw new Error('PUBLIC_BASE_URL is required (for example 
 await Promise.all([mkdir(MEDIA_DIR, { recursive: true }), mkdir(TMP_DIR, { recursive: true })]);
 const partnerCatalog = await createPartnerCatalog(DATA_DIR);
 
+// Generate an original synthetic playback sample on each instance start.
+// It contains no third-party film footage and is isolated from the title catalogue.
+const DEMO_DIR = path.join(DATA_DIR, 'demo');
+const DEMO_PLAYLIST = path.join(DEMO_DIR, 'master.m3u8');
+await mkdir(DEMO_DIR, { recursive: true });
+try {
+  await run(FFMPEG, [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'lavfi', '-i', 'testsrc2=size=854x480:rate=24:duration=12',
+    '-f', 'lavfi', '-i', 'sine=frequency=880:sample_rate=48000:duration=12',
+    '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28',
+    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k',
+    '-f', 'hls', '-hls_time', '4', '-hls_playlist_type', 'vod',
+    '-hls_segment_filename', path.join(DEMO_DIR, 'segment_%03d.ts'),
+    DEMO_PLAYLIST,
+  ]);
+  process.stdout.write('TelaViva synthetic playback demo is ready\\n');
+} catch (error) {
+  process.stderr.write('TelaViva demo generation failed: ' + String(error.message || error) + '\\n');
+}
+
 const json = (res, status, value) => {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(value));
@@ -212,6 +233,36 @@ async function handle(req, res) {
       }
     }
     return json(res, 405, { error: 'method_not_allowed' });
+  }
+
+  if (req.method === 'GET' && url.pathname.startsWith('/v1/demo/')) {
+    const relative = url.pathname.slice('/v1/demo/'.length);
+    if (!relative || relative.includes('..') || relative.includes('\\\\') || relative.startsWith('/')) {
+      return json(res, 400, { error: 'invalid_demo_path' });
+    }
+    const root = path.resolve(DEMO_DIR);
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep)) return json(res, 400, { error: 'invalid_demo_path' });
+    if (relative === 'master.m3u8') {
+      let manifest;
+      try { manifest = await readFile(file, 'utf8'); }
+      catch { return json(res, 503, { error: 'demo_not_ready' }); }
+      const rewritten = manifest.split('\\n').map(line => {
+        const trimmed = line.trim();
+        return trimmed && !trimmed.startsWith('#')
+          ? PUBLIC_BASE_URL + '/v1/demo/' + trimmed
+          : line;
+      }).join('\\n');
+      res.writeHead(200, {
+        'content-type': 'application/vnd.apple.mpegurl',
+        'cache-control': 'no-store',
+        'access-control-allow-origin': '*',
+      });
+      return res.end(rewritten);
+    }
+    if (!/^segment_\\d+\\.ts$/.test(relative)) return json(res, 404, { error: 'demo_file_not_found' });
+    try { return await sendFile(res, file, 'video/mp2t'); }
+    catch { return json(res, 404, { error: 'demo_file_not_found' }); }
   }
 
   const publicMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/(.+)$/);
