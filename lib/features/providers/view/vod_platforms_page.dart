@@ -288,7 +288,81 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
                             fontWeight: FontWeight.w700,
                           ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF15171A),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF343840)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.hub_rounded, color: Color(0xFF55C58A), size: 19),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'FONTES DE BUSCA INTEGRADAS',
+                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: .7, fontSize: 12),
+                                ),
+                              ),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF193629),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                  child: Text('6 ADAPTADORES', style: TextStyle(color: Color(0xFF72D6A2), fontSize: 9, fontWeight: FontWeight.w800)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Ao abrir um filme ou episódio, o TelaViva consulta estas fontes públicas em paralelo e tenta priorizar resultados com mídia direta.',
+                            style: TextStyle(color: Colors.white70, height: 1.4, fontSize: 12),
+                          ),
+                          const SizedBox(height: 12),
+                          for (final adapter in const [
+                            ('Internet Archive', 'Filmes e episódios com arquivos públicos'),
+                            ('Openverse', 'Vídeos com licenças abertas compatíveis'),
+                            ('PeerTube', 'Instâncias públicas e vídeos licenciados'),
+                            ('Wikimedia Commons', 'Vídeos hospedados no acervo Wikimedia'),
+                            ('Library of Congress', 'Acervo audiovisual da Biblioteca do Congresso'),
+                            ('NASA Image and Video Library', 'Vídeos e materiais audiovisuais da NASA'),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 9),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.check_circle, color: Color(0xFF55C58A), size: 16),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(adapter.$1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12)),
+                                        Text(adapter.$2, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                      ],
+                                    ),
+                                  ),
+                                  const Text('ATIVA', style: TextStyle(color: Color(0xFF72D6A2), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: .5)),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'A busca está integrada; um resultado só pode tocar quando a fonte disponibiliza um arquivo acessível e autorizado. Isso não conecta automaticamente catálogos pagos como Netflix ou Disney+.',
+                            style: TextStyle(color: Colors.white54, fontSize: 10, height: 1.4),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     Text(
                       'SERVIÇOS COM CATÁLOGO NO AGREGADOR',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
