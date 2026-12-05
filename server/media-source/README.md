@@ -39,6 +39,7 @@ Content-Type: application/json
 {
   "title": "Example licensed film",
   "kind": "movie",
+  "tmdbId": 12345,
   "synopsis": "",
   "posterUrl": "",
   "audioLanguages": ["pt-BR"],
@@ -59,7 +60,7 @@ Content-Type: application/octet-stream
 
 3. Browse ready items: `GET /v1/catalog`.
 
-4. A ready asset returns a relative playback route. The player backend should request a short-lived playback URL from an authenticated session endpoint before exposing it to a user. This initial service returns a relative route in the admin response; do not expose the admin endpoint to end users.
+4. Publicly cleared assets are served through stable catalogue routes: movie `/v1/public/movie/{tmdbId}/master.m3u8`; episode `/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8`. Only processed assets with a registered rights reference are exposed. These URLs are public: upload only content whose license permits public streaming.
 
 ## Production hardening before public launch
 
@@ -72,3 +73,7 @@ Content-Type: application/octet-stream
 - Add automated tests and real Android/web playback tests.
 
 This service transcodes to H.264/AAC and therefore does not preserve every source audio track or subtitle track yet. It does not implement DRM. The rights reference is an audit field, not legal verification.
+
+## Connect the Flutter app
+
+Build the app with `--dart-define=TELAVIVA_MEDIA_SOURCE_URL=https://media.example.com`. TelaViva then adds its own origin as a playback source for movies and episodes. The source returns 404 until the corresponding authorized asset has been ingested and processed. Keep the media origin URL public, but never put the admin token or signing secret in the Flutter build.
