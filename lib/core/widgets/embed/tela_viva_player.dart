@@ -116,14 +116,18 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         .trim();
     final title = (track.title ?? '').toLowerCase();
     final metadata = '$language $title';
-    final isPortuguese = language == 'pt' ||
-        language == 'por' ||
-        language.startsWith('pt-') ||
-        title.contains('português') ||
-        title.contains('portugues') ||
-        title.contains('portuguese') ||
-        title.contains('brasil') ||
-        title.contains('brazil');
+    final isPortugal = language == 'pt-pt' ||
+        title.contains('portugal') ||
+        title.contains('european portuguese');
+    final isPortuguese = !isPortugal &&
+        (language == 'pt' ||
+            language == 'por' ||
+            language == 'pt-br' ||
+            title.contains('português') ||
+            title.contains('portugues') ||
+            title.contains('portuguese') ||
+            title.contains('brasil') ||
+            title.contains('brazil'));
     if (!isPortuguese) return 0;
 
     final isBrazilian = language == 'pt-br' ||
