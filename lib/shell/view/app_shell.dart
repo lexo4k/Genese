@@ -46,7 +46,7 @@ const navDestinations = [
   NavDestination('Início', '/', Icons.home_rounded),
   NavDestination('Filmes', '/movies', Icons.movie_rounded),
   NavDestination('Séries', '/series', Icons.live_tv_rounded),
-  NavDestination('TV e esportes', '/live', Icons.sports_soccer_rounded),
+  NavDestination('Ao vivo', '/live', Icons.live_tv_rounded),
   NavDestination('Minha lista', '/list', Icons.bookmark_rounded),
 ];
 
@@ -99,15 +99,6 @@ class AppShell extends HookWidget {
         ),
       ),
       bottomNavigationBar: isCompact ? _BottomBar(location: location) : null,
-      floatingActionButton: isCompact
-          ? FloatingActionButton.small(
-              onPressed: () => openSearchOverlay(context),
-              backgroundColor: AppColors.lamp,
-              foregroundColor: AppColors.ink,
-              tooltip: 'Pesquisar',
-              child: const Icon(Icons.search_rounded),
-            )
-          : null,
     );
   }
 }
@@ -147,7 +138,6 @@ class _CompactBar extends StatelessWidget {
                 child: const Wordmark(size: 19),
               ),
               const Spacer(),
-              const _SurpriseButton(compact: true),
               IconButton(
                 tooltip: 'Buscar no TelaViva',
                 onPressed: () => openSearchOverlay(context),
@@ -198,8 +188,6 @@ class _TopRail extends StatelessWidget {
                   active: _isActive(destination.path, location),
                 ),
               const Spacer(),
-              const _SurpriseButton(),
-              const SizedBox(width: Insets.xs),
               _SearchAffordance(active: location.startsWith('/search')),
               const SizedBox(width: Insets.md),
               const _AvatarButton(size: 34),
@@ -232,58 +220,6 @@ class _AvatarButton extends StatelessWidget {
             child: UserAvatar(size: size),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Opens a random title — a "Surprise me" pick from what's trending.
-class _SurpriseButton extends HookWidget {
-  const _SurpriseButton({this.compact = false});
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final loading = useState(false);
-
-    Future<void> surprise() async {
-      if (loading.value) return;
-      final router = GoRouter.of(context);
-      final messenger = ScaffoldMessenger.of(context);
-      final repository = context.read<TmdbRepository>();
-      final genreIds = context.read<SettingsCubit>().state.genreIds;
-      loading.value = true;
-      try {
-        final pick = await repository.surprise(genreIds: genreIds);
-        if (pick != null) {
-          unawaited(router.push('/title/${pick.type.wire}/${pick.id}'));
-        } else {
-          messenger.showSnackBar(
-            const SnackBar(
-              content: Text('Não há sugestões disponíveis neste momento.'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      } finally {
-        loading.value = false;
-      }
-    }
-
-    return Tooltip(
-      message: 'Surpreenda-me',
-      child: IconButton(
-        onPressed: loading.value ? null : surprise,
-        color: AppColors.screen,
-        iconSize: compact ? 22 : 20,
-        icon: loading.value
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.shuffle_rounded),
       ),
     );
   }
