@@ -109,7 +109,7 @@ Content-Type: application/json
 }
 ```
 
-Use `/v1/admin/partners/o2play/catalog` for O2 Play deliveries with the same normalized schema. Series episodes use `kind: "episode"`, plus `seasonNumber` and `episodeNumber`. Each record must include Brazil territory, a valid rights window, an internal rights reference and an HTTPS HLS URL hosted on the provider's configured allowlist. The importer returns per-record errors instead of silently accepting malformed entries.
+Use `/v1/admin/partners/o2play/catalog` for O2 Play deliveries with the same normalized schema. Series episodes use `kind: "episode"`, plus `seasonNumber` and `episodeNumber`. Each record must include Brazil territory, a valid rights window, an internal rights reference and an HTTPS HLS, MP4, DASH or WebM URL hosted on the provider's configured allowlist. The feed may use `playbackUrl`, `fileUrl` or `downloadUrl`; signed URLs are preserved for the player redirect. The importer returns per-record errors instead of silently accepting malformed entries.
 
 Imported metadata appears in `GET /v1/catalog`. The existing TelaViva playback route resolves matching Brazilian AVOD/FVOD HLS assets and redirects the built-in player to the provider stream. SVOD and TVOD entries remain catalogued but are not exposed through the public playback route until account entitlements and purchase/subscription checks are implemented. The SoFast and O2 Play feeds are not public APIs: their actual schema, credentials, permitted CDN hosts and title rights must be supplied through the commercial onboarding/delivery process. This adapter is ready for that provider handoff; it does not claim a live provider connection before credentials and a real feed have been configured.
 
