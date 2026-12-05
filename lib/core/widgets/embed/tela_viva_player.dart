@@ -526,15 +526,48 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                           );
                         },
                       ),
-                      StreamBuilder<bool>(
-                        stream: _player.stream.playing,
-                        initialData: _player.state.playing,
-                        builder: (context, snapshot) => IconButton(
-                          iconSize: 42,
-                          color: Colors.white,
-                          onPressed: _player.playOrPause,
-                          icon: Icon((snapshot.data ?? false) ? Icons.pause_circle_filled : Icons.play_circle_fill),
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IconButton(
+                            tooltip: 'Voltar 10 segundos',
+                            color: Colors.white,
+                            onPressed: () {
+                              final target = math.max(
+                                0,
+                                _player.state.position.inMilliseconds - 10000,
+                              );
+                              _player.seek(Duration(milliseconds: target));
+                            },
+                            icon: const Icon(Icons.replay_10_rounded),
+                          ),
+                          StreamBuilder<bool>(
+                            stream: _player.stream.playing,
+                            initialData: _player.state.playing,
+                            builder: (context, snapshot) => IconButton(
+                              tooltip: (snapshot.data ?? false) ? 'Pausar' : 'Reproduzir',
+                              iconSize: 42,
+                              color: Colors.white,
+                              onPressed: _player.playOrPause,
+                              icon: Icon((snapshot.data ?? false)
+                                  ? Icons.pause_circle_filled
+                                  : Icons.play_circle_fill),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Avançar 10 segundos',
+                            color: Colors.white,
+                            onPressed: () {
+                              final duration = _player.state.duration.inMilliseconds;
+                              final target = math.min(
+                                duration > 0 ? duration : 0x7fffffff,
+                                _player.state.position.inMilliseconds + 10000,
+                              );
+                              _player.seek(Duration(milliseconds: target));
+                            },
+                            icon: const Icon(Icons.forward_10_rounded),
+                          ),
+                        ],
                       ),
                     ],
                   ),
