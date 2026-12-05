@@ -69,6 +69,25 @@ void main() {
       expect(detail.directors, ['Lana Wachowski']);
     });
 
+    test('parses localized alternative titles for archive discovery', () {
+      final detail = MediaDetail.fromJson(
+        payload(
+          extra: {
+            'alternative_titles': {
+              'titles': [
+                {'iso_3166_1': 'BR', 'title': 'Matrix'},
+                {'iso_3166_1': 'ES', 'title': 'The Matrix'},
+                {'iso_3166_1': 'FR', 'title': 'La Matrice'},
+              ],
+            },
+          },
+        ),
+        type: MediaType.movie,
+      );
+
+      expect(detail.alternateTitles, ['Matrix', 'The Matrix', 'La Matrice']);
+    });
+
     test('keeps only YouTube videos and prefers the official trailer', () {
       final detail = MediaDetail.fromJson(
         payload(),
