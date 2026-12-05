@@ -11,6 +11,30 @@ void main() {
     expect(sources, isEmpty);
   });
 
+  test('rejects trailers and promotional clips as feature sources', () {
+    for (final label in [
+      'The Film Trailer.mp4',
+      'teaser_1080p.mp4',
+      'official-promo.webm',
+      'behind-the-scenes.mov',
+      'featurette.mkv',
+      'preview.mp4',
+      'sample.mp4',
+      'interview.mp4',
+      'clip.mp4',
+    ]) {
+      expect(
+        InternetArchiveSource.isPromotionalAsset(label),
+        isTrue,
+        reason: label,
+      );
+    }
+    expect(
+      InternetArchiveSource.isPromotionalAsset('the-full-feature-film.mp4'),
+      isFalse,
+    );
+  });
+
   test('does not expose episode sources for a movie request mismatch', () async {
     final sources = await InternetArchiveSource.findAll(
       title: '',
