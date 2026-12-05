@@ -424,11 +424,20 @@ class _NoPlayback extends StatelessWidget {
       );
     }
 
-    return const EmptyView(
+    return EmptyView(
       compact: true,
       icon: Icons.videocam_off_outlined,
-      eyebrow: 'Vídeo indisponível',
-      message: 'Não há vídeo autorizado disponível para reprodução interna.',
+      eyebrow: state.sourcesExhausted ? 'Todas as fontes falharam' : 'Vídeo indisponível',
+      message: state.sourcesExhausted
+          ? 'O TelaViva testou todas as fontes encontradas para este título e nenhuma iniciou a reprodução.'
+          : 'Não há vídeo autorizado disponível para reprodução interna.',
+      action: state.hasTrailer
+          ? OutlinedButton.icon(
+              onPressed: context.read<WatchCubit>().selectTrailer,
+              icon: const Icon(Icons.movie_creation_outlined, size: 18),
+              label: const Text('Assistir ao trailer'),
+            )
+          : null,
     );
   }
 }
