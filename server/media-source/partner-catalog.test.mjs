@@ -96,3 +96,39 @@ test('requires partner CDN allowlist before accepting feed items', async () => {
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
+test('stores partner feed configuration privately and uses it for status and sync readiness', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-feed-config-'));
+  const keys = ['SOFAST_CATALOG_FEED_URL','SOFAST_API_TOKEN','SOFAST_FEED_HOSTS','SOFAST_STREAM_HOSTS'];
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
+  try {
+    const catalog = await createPartnerCatalog(dataDir);
+    const saved = await catalog.configure('sofast', {
+      feedUrl: 'https://feeds.sofast.example/catalog.json',
+      apiToken: 'secret-feed-token',
+      feedHosts: ['feeds.sofast.example'],
+      streamHosts: ['cdn.sofast.example'],
+    });
+    assert.equal(saved.configured, true);
+    const status = await catalog.status();
+    assert.equal(status.find(item => item.provider === 'sofast').feedConfigured, true);
+    assert.equal(status.find(item => item.provider === 'sofast').playbackConfigured, true);
+    assert.equal(JSON.stringify(status).includes('secret-feed-token'), false);
+    await assert.rejects(
+      catalog.configure('o2play', {
+        feedUrl: 'http://feeds.o2play.example/catalog.json',
+        apiToken: 'secret',
+        feedHosts: ['feeds.o2play.example'],
+        streamHosts: ['cdn.o2play.example'],
+      }),
+      /feed_host_not_in_feed_allowlist|valid_feed_url_required/,
+    );
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
