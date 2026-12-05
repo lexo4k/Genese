@@ -346,6 +346,19 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Keep the five most-used destinations visible and move secondary
+    // destinations into a proper menu instead of squeezing seven labels
+    // into a phone-sized navigation bar.
+    const primaryDestinations = [
+      navDestinations[0], // Início
+      navDestinations[3], // Filmes
+      navDestinations[4], // Séries
+      navDestinations[1], // Grátis
+      navDestinations[6], // Minha lista
+    ];
+    final moreActive =
+        _isActive('/live', location) || _isActive('/platforms', location);
+
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.soot,
@@ -357,15 +370,92 @@ class _BottomBar extends StatelessWidget {
           height: 66,
           child: Row(
             children: [
-              for (final destination in navDestinations)
+              for (final destination in primaryDestinations)
                 Expanded(
                   child: _BottomItem(
                     destination: destination,
                     active: _isActive(destination.path, location),
                   ),
                 ),
+              Expanded(child: _MoreBottomItem(active: moreActive)),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreBottomItem extends StatelessWidget {
+  const _MoreBottomItem({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? AppColors.lamp : AppColors.screenDim;
+
+    return Semantics(
+      button: true,
+      selected: active,
+      label: 'Mais opções',
+      child: InkWell(
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: AppColors.soot,
+          showDragHandle: true,
+          builder: (sheetContext) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Insets.md,
+                Insets.xs,
+                Insets.md,
+                Insets.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.live_tv_rounded,
+                      color: AppColors.screen,
+                    ),
+                    title: const Text('Ao vivo'),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      context.go('/live');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.travel_explore_rounded,
+                      color: AppColors.screen,
+                    ),
+                    title: const Text('Plataformas e fontes'),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      context.go('/platforms');
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.more_horiz_rounded, size: 23, color: color),
+            const SizedBox(height: 3),
+            Text(
+              'Mais',
+              style: AppTypography.monoStyle(
+                size: 9.5,
+                letterSpacing: 0.45,
+                color: color,
+              ),
+            ),
+          ],
         ),
       ),
     );
