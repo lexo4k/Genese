@@ -1,63 +1,40 @@
 import 'package:flutter/material.dart';
 
-/// TelaViva's visual system: midnight-blue surfaces, turquoise actions, and
-/// restrained violet highlights.
+/// TelaViva cinematic palette: near-black cinema canvas, vivid premiere red,
+/// and restrained champagne highlights.
 abstract final class AppColors {
-  /// TelaViva's midnight-blue canvas.
-  static const ink = Color(0xFF080D18);
-
-  /// Raised surfaces — cards, sheets, and navigation.
-  static const soot = Color(0xFF111B2B);
-
-  /// Lifted surface for hover and active states.
-  static const soot2 = Color(0xFF19263A);
-
-  /// Hairlines and borders.
-  static const ash = Color(0xFF26364D);
-
-  /// Primary text with a cool, high-contrast white.
-  static const emulsion = Color(0xFFF2F7FF);
-
-  /// Secondary text for supporting information.
-  static const screen = Color(0xFFA7B8CE);
-
-  /// Tertiary text and disabled states.
-  static const screenDim = Color(0xFF657991);
-
-  /// TelaViva's signature turquoise accent.
-  static const lamp = Color(0xFF39D6C5);
-
-  /// Secondary violet accent for secondary actions and highlights.
-  static const filament = Color(0xFF9B8CFF);
-
-  /// Success / "in your list".
+  static const ink = Color(0xFF080809);
+  static const soot = Color(0xFF141416);
+  static const soot2 = Color(0xFF202024);
+  static const ash = Color(0xFF34343A);
+  static const emulsion = Color(0xFFF8F7F5);
+  static const screen = Color(0xFFB9B7B5);
+  static const screenDim = Color(0xFF77747A);
+  static const lamp = Color(0xFFE50920);
+  static const filament = Color(0xFFF2B95F);
   static const verdant = Color(0xFF62D995);
 
-  /// Warm glow cast by the lamp, for rim lights and focus rings.
   static Color lampGlow(double opacity) => lamp.withValues(alpha: opacity);
 
-  /// Dark overlay used to preserve contrast over backdrop artwork.
   static const backdropScrim = LinearGradient(
     colors: [
-      Color(0xF0080D18),
-      Color(0xA6080D18),
-      Color(0x0D080D18),
+      Color(0xF5080809),
+      Color(0xB5080809),
+      Color(0x1A080809),
     ],
-    stops: [0, 0.52, 1],
+    stops: [0, 0.55, 1],
   );
 
-  /// Bottom fade so a backdrop dissolves into the page instead of stopping.
   static const backdropFade = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0x00080D18),
-      Color(0x80080D18),
-      Color(0xFF080D18),
+      Color(0x00080809),
+      Color(0x99080809),
+      Color(0xFF080809),
     ],
-    stops: [0.5, 0.84, 1],
+    stops: [0.42, 0.78, 1],
   );
 
-  /// Poster placeholder while artwork loads.
-  static const posterPlaceholder = Color(0xFF142238);
+  static const posterPlaceholder = Color(0xFF1B1B20);
 }
