@@ -78,10 +78,10 @@ export async function createPartnerCatalog(dataDir) {
         if (source.protocol !== 'https:' || !hostAllowed(source.hostname.toLowerCase(), allowedHosts)) {
           throw new Error('playback_host_not_allowlisted');
         }
-        const path = source.pathname.toLowerCase();
-        const inferredFormat = path.endsWith('.mp4') || path.endsWith('.m4v') ? 'mp4'
-          : path.endsWith('.mpd') ? 'dash'
-          : path.endsWith('.webm') ? 'webm'
+        const sourcePath = source.pathname.toLowerCase();
+        const inferredFormat = sourcePath.endsWith('.mp4') || sourcePath.endsWith('.m4v') ? 'mp4'
+          : sourcePath.endsWith('.mpd') ? 'dash'
+          : sourcePath.endsWith('.webm') ? 'webm'
           : 'hls';
         const format = String(raw.format || inferredFormat).toLowerCase();
         if (!['hls', 'mp4', 'dash', 'webm'].includes(format)) {
