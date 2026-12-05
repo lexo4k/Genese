@@ -13,6 +13,7 @@ import 'package:telaviva/shell/view/app_shell.dart';
 class HeroBillboard extends HookWidget {
   const HeroBillboard({
     required this.item,
+    required this.spotlightCount,
     required this.onWatch,
     required this.onTrailer,
     required this.onDetails,
@@ -23,6 +24,7 @@ class HeroBillboard extends HookWidget {
   });
 
   final MediaItem item;
+  final int spotlightCount;
   final VoidCallback onWatch;
   final VoidCallback onTrailer;
   final VoidCallback onDetails;
@@ -44,7 +46,7 @@ class HeroBillboard extends HookWidget {
         const Duration(seconds: 9),
       ).listen((_) => onAdvance());
       return timer.cancel;
-    }, [reduced, reelCount, onAdvance]);
+    }, [reduced, spotlightCount, onAdvance]);
 
     // On a phone the copy runs to a three-line title, a synopsis and four
     // buttons that wrap to two rows. Pinning that inside a fixed height
@@ -168,7 +170,6 @@ class _Copy extends StatelessWidget {
   const _Copy({
     required this.item,
     required this.isCompact,
-    required this.reelCount,
     required this.onWatch,
     required this.onTrailer,
     required this.onDetails,
@@ -178,7 +179,6 @@ class _Copy extends StatelessWidget {
 
   final MediaItem item;
   final bool isCompact;
-  final int reelCount;
   final VoidCallback onWatch;
   final VoidCallback onTrailer;
   final VoidCallback onDetails;
