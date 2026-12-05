@@ -174,11 +174,22 @@ class WatchCubit extends Cubit<WatchState> {
         }
       }
 
-      final configuredSourceCanPlay = sources.isNotEmpty;
-      if (!configuredSourceCanPlay && discoveredForTitle.isNotEmpty) {
-        sourceIndex = sources.indexWhere(
-          (source) => source.id == discoveredForTitle.first.id,
+      // Public-archive matches must be tried before the default TelaViva
+      // origin. The origin is configured as a fallback even when it has no
+      // media for this title; counting it as an available source previously
+      // left every discovered playable archive item behind an empty origin.
+      if (discoveredForTitle.isNotEmpty) {
+        sources = _mergeSources(discoveredForTitle, sources);
+        final preferredIndex = sources.indexWhere(
+          (source) => source.id == preferredSourceId,
         );
+        // Keep an explicitly selected partner source, but do not let the
+        // default origin outrank a verified direct archive media URL.
+        sourceIndex = preferredSourceId != null &&
+                preferredSourceId != 'telaviva-origin' &&
+                preferredIndex >= 0
+            ? preferredIndex
+            : 0;
       }
 
       if (isClosed) return;
