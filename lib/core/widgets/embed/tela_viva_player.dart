@@ -297,7 +297,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     final cleanTitle = title?.trim() ?? '';
     final languageName = _friendlyLanguage(language);
     final genericTitle = RegExp(
-      r'^(track|audio|subtitle|stream)\s*\d*$',
+      r'^(track|audio|subtitle|stream)[\s_-]*\d*$',
       caseSensitive: false,
     ).hasMatch(cleanTitle);
     if (cleanTitle.isEmpty || genericTitle) {
