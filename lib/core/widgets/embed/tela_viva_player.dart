@@ -39,7 +39,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   double _rate = 1;
   StreamSubscription<String>? _errorSubscription;
   StreamSubscription<bool>? _playingSubscription;
-  Timer? _startupTimer;
+  bool _hasRequestedSource = false;
   bool _hasStartedPlayback = false;
   int _openGeneration = 0;
 
@@ -63,12 +63,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     _playingSubscription = _player.stream.playing.listen((playing) {
       if (playing) {
         _hasStartedPlayback = true;
-        _startupTimer?.cancel();
-        _startupTimer = null;
       }
     });
     _errorSubscription = _player.stream.error.listen((error) {
-      if (error.isEmpty || !mounted || _opening) return;
+      if (error.isEmpty || !mounted) return;
 
       // An error before the first frame means this source never started.
       // After playback begins, only fail over for errors while actually
@@ -89,32 +87,22 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       });
     }
     try {
-      // Stop a timed-out or previous open before retrying. Without this,
-      // overlapping open requests can race and leave the old source active.
-      await _player.stop();
-      if (!mounted || generation != _openGeneration) return;
+      // Open the first source immediately. Stop only when replacing a source;
+      // an unconditional stop on first tap adds avoidable startup latency.
+      if (_hasRequestedSource) {
+        await _player.stop();
+        if (!mounted || generation != _openGeneration) return;
+      }
+      _hasRequestedSource = true;
       await _player
           .open(Media(widget.url, httpHeaders: widget.headers))
-          .timeout(const Duration(seconds: 35));
+          .timeout(const Duration(seconds: 12));
       if (!mounted || generation != _openGeneration) return;
-      await _preferPortugueseAudio();
+      // Audio-track discovery must never hold up video startup. Apply the
+      // preferred Brazilian Portuguese track in the background if available.
+      unawaited(_preferPortugueseAudio());
       if (!mounted || generation != _openGeneration) return;
-      // open() only means the URL was accepted; it does not prove that
-      // audio/video actually started. Give the decoder time to produce the
-      // first playing event, then fail over instead of leaving a black player.
       setState(() => _opening = false);
-      _startupTimer?.cancel();
-      _startupTimer = Timer(const Duration(seconds: 20), () {
-        if (!mounted ||
-            generation != _openGeneration ||
-            _hasStartedPlayback ||
-            _openError != null) {
-          return;
-        }
-        _reportError(
-          'A fonte foi aberta, mas não iniciou áudio ou vídeo em 20 segundos.',
-        );
-      });
     } on Object catch (error) {
       if (!mounted || generation != _openGeneration) return;
       _reportError(error.toString());
@@ -218,7 +206,6 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   @override
   void dispose() {
     _openGeneration++;
-    _startupTimer?.cancel();
     unawaited(_errorSubscription?.cancel());
     unawaited(_playingSubscription?.cancel());
     unawaited(_player.dispose());
