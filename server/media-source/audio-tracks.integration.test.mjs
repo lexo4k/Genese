@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildHlsPackaging, inspectAudioTracks } from './audio-tracks.mjs';
@@ -41,7 +41,6 @@ test('FFmpeg creates a selectable HLS master and defaults to the Brazilian Portu
     assert.equal(tracks[0].language, 'pt-BR');
     assert.equal(tracks[0].preferred, true);
 
-    const { mkdirSync } = await import('node:fs');
     mkdirSync(output, { recursive: true });
     run('ffmpeg', buildHlsPackaging(source, output, probe.streams));
     const master = readFileSync(path.join(output, 'master.m3u8'), 'utf8');
