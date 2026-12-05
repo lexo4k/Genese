@@ -452,9 +452,7 @@ class _BelowStage extends StatelessWidget {
     final detail = state.detail!;
 
     // Only worth a switcher when there is more than one thing to switch to.
-    final hasChoice =
-        state.sources.isNotEmpty && state.hasTrailer ||
-        state.sources.length > 1;
+    final hasChoice = state.sources.isNotEmpty || state.hasTrailer;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
