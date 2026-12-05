@@ -4,6 +4,7 @@ import 'package:telaviva/core/config/internet_archive_source.dart';
 import 'package:telaviva/core/config/library_of_congress_source.dart';
 import 'package:telaviva/core/config/nasa_video_source.dart';
 import 'package:telaviva/core/config/openverse_video_source.dart';
+import 'package:telaviva/core/config/peertube_video_source.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/wikimedia_commons_source.dart';
 import 'package:telaviva/core/network/api_exception.dart';
@@ -259,6 +260,10 @@ class WatchCubit extends Cubit<WatchState> {
         const [],
       ),
       _ignoreSourceFailure<List<StreamSource>>(
+        () => PeerTubeVideoSource.findAll(title: title, type: type),
+        const [],
+      ),
+      _ignoreSourceFailure<List<StreamSource>>(
         () => InternetArchiveSource.findAll(
           title: title,
           type: type,
@@ -279,6 +284,8 @@ class WatchCubit extends Cubit<WatchState> {
         ...results[offset]! as List<StreamSource>,
       if (results[offset + 1] is List<StreamSource>)
         ...results[offset + 1]! as List<StreamSource>,
+      if (results[offset + 2] is List<StreamSource>)
+        ...results[offset + 2]! as List<StreamSource>,
     ];
   }
 
