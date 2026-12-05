@@ -7,9 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:collection/collection.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:telaviva/core/widgets/embed/player_platform_controls_stub.dart'
-    if (dart.library.io) 'package:telaviva/core/widgets/embed/player_platform_controls_native.dart'
-    as platformControls;
 
 /// TelaViva's advanced playback engine.
 ///
