@@ -71,9 +71,15 @@ Configure the exact HTTPS CDN hostnames authorized by each provider:
 ```sh
 SOFAST_STREAM_HOSTS=cdn.provider.example,video.provider.example
 O2PLAY_STREAM_HOSTS=delivery.partner.example
+SOFAST_CATALOG_FEED_URL=https://feed.provider.example/catalog.json
+SOFAST_API_TOKEN=server-side-secret
+SOFAST_FEED_HOSTS=feed.provider.example
+O2PLAY_CATALOG_FEED_URL=https://feed.partner.example/catalog.json
+O2PLAY_API_TOKEN=server-side-secret
+O2PLAY_FEED_HOSTS=feed.partner.example
 ```
 
-Push a provider-delivered JSON feed to the matching authenticated endpoint:
+When the provider supplies a normalized JSON feed endpoint, trigger a server-side pull with `POST /v1/admin/partners/sofast/sync` or `POST /v1/admin/partners/o2play/sync`. The service reads the feed URL, bearer token and feed-host allowlist from server environment variables. Alternatively, push a normalized provider delivery to the catalog endpoint:
 
 ```http
 POST /v1/admin/partners/sofast/catalog
