@@ -349,7 +349,7 @@ class _BottomBar extends StatelessWidget {
     // Keep the five most-used destinations visible and move secondary
     // destinations into a proper menu instead of squeezing seven labels
     // into a phone-sized navigation bar.
-    const primaryDestinations = [
+    final primaryDestinations = [
       navDestinations[0], // Início
       navDestinations[3], // Filmes
       navDestinations[4], // Séries
