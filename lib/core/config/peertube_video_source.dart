@@ -83,7 +83,7 @@ class PeerTubeVideoSource {
           final videos = response.data?['data'];
           if (videos is! List) continue;
           for (final raw in videos.whereType<Map<String, dynamic>>()) {
-            if (!wanted.contains(_normalize(raw['name']?.toString() ?? ''))) continue;
+            if (!_matchesTitle(raw['name']?.toString() ?? '', wanted)) continue;
           final license = raw['licence'] is Map
               ? (raw['licence'] as Map)['id']
               : raw['licence'];
