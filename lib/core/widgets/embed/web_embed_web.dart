@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
@@ -8,12 +9,48 @@ const isEmbedSupported = true;
 
 final _registered = <String>{};
 final _mediaRegistered = <String>{};
+final _mediaFrames = <String, web.HTMLIFrameElement>{};
+final _mediaErrorCallbacks = <String, ValueChanged<String>>{};
+bool _messageListenerRegistered = false;
 
 Widget buildEmbed(String url) => _buildFrame(url, media: false);
 
 /// Browser-native video surface with HLS.js track and quality selection.
-/// The URL is passed as data, never interpolated into executable JavaScript.
-Widget buildMediaPlayer(String url) => _buildFrame(url, media: true);
+/// Playback errors are sent back to Flutter so the next source can be tried.
+Widget buildMediaPlayer(
+  String url, {
+  ValueChanged<String>? onPlaybackError,
+}) {
+  final viewType = 'telaviva-media-${url.hashCode}';
+  if (onPlaybackError == null) {
+    _mediaErrorCallbacks.remove(viewType);
+  } else {
+    _mediaErrorCallbacks[viewType] = onPlaybackError;
+  }
+  _registerMediaMessageListener();
+  return _buildFrame(url, media: true);
+}
+
+void _registerMediaMessageListener() {
+  if (_messageListenerRegistered) return;
+  _messageListenerRegistered = true;
+  web.window.addEventListener('message', (web.Event event) {
+    final message = event as web.MessageEvent;
+    final data = message.data.toString();
+    const prefix = 'TELAVIVA_PLAYBACK_ERROR:';
+    if (!data.startsWith(prefix)) return;
+
+    for (final entry in _mediaFrames.entries) {
+      if (message.source == entry.value.contentWindow) {
+        final detail = data.substring(prefix.length);
+        _mediaErrorCallbacks[entry.key]?.call(
+          detail.isEmpty ? 'Falha ao reproduzir esta fonte no navegador.' : detail,
+        );
+        return;
+      }
+    }
+  });
+}
 
 Widget _buildFrame(String url, {required bool media}) {
   final viewType = 'telaviva-${media ? 'media' : 'embed'}-${url.hashCode}';
@@ -33,6 +70,7 @@ Widget _buildFrame(String url, {required bool media}) {
         frame.setAttribute('sandbox',
             'allow-scripts allow-same-origin allow-presentation');
         frame.setAttribute('srcdoc', _playerDocument(url));
+        _mediaFrames[viewType] = frame;
       } else {
         frame
           ..src = url
@@ -93,9 +131,9 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  const subs=document.getElementById('subs');
  const status=document.getElementById('status');
  const error=document.getElementById('error');
- let hls=null,dash=null;
+ let hls=null,dash=null,networkFailures=0,mediaRecoveries=0;
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
- function showError(message){error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';}
+ function showError(message){error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';try{parent.postMessage('TELAVIVA_PLAYBACK_ERROR:'+message,'*');}catch(_){}}
  function addOption(select,value,text){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.appendChild(o);}
  function setupTracks(){
    if(!hls)return;
@@ -116,7 +154,7 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  });
  video.addEventListener('playing',()=>{status.textContent='Reproduzindo';error.style.display='none';});
  video.addEventListener('waiting',()=>{status.textContent='Carregando…';});
- video.addEventListener('error',()=>{if(!hls&&!dash)showError('Este navegador não conseguiu abrir o arquivo de vídeo.');});
+ video.addEventListener('error',()=>{const code=video.error?.code;showError(code===4?'O navegador não suporta o formato ou o endereço do vídeo.':'O navegador não conseguiu carregar o vídeo.');});
  const isHls=/\.m3u8(\$|\?)/i.test(source);
  const isDash=/\.mpd(\$|\?)/i.test(source);
  if(isHls && window.Hls && Hls.isSupported()){
@@ -128,9 +166,9 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setupTracks();status.textContent='Transmissão pronta';video.play().catch(()=>{});});
    hls.on(Hls.Events.ERROR,(_,data)=>{
      if(!data.fatal)return;
-     if(data.type===Hls.ErrorTypes.NETWORK_ERROR)hls.startLoad();
-     else if(data.type===Hls.ErrorTypes.MEDIA_ERROR)hls.recoverMediaError();
-     else showError('A fonte HLS encerrou a transmissão ou recusou a reprodução.');
+     if(data.type===Hls.ErrorTypes.NETWORK_ERROR && networkFailures++<2)hls.startLoad();
+     else if(data.type===Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries++<1)hls.recoverMediaError();
+     else showError('A fonte HLS falhou ao carregar ou decodificar a transmissão.');
    });
  }else if(isDash && window.dashjs){
    dash=dashjs.MediaPlayer().create();
