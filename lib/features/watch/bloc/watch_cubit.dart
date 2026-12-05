@@ -153,70 +153,92 @@ class WatchCubit extends Cubit<WatchState> {
         (source) => source.id == preferredSourceId,
       );
       if (sourceIndex < 0) sourceIndex = 0;
-      final discoveredForTitle = <StreamSource>[];
 
-      if (type == MediaType.movie) {
-        final discovered = await _discoverSources(
-          title: detail.title,
-          type: type,
-          alternateTitles: [detail.originalTitle, ...detail.alternateTitles],
-        );
-        discoveredForTitle.addAll(discovered);
-        sources = _mergeSources(sources, discovered);
-      } else if (type == MediaType.tv) {
-        final episodes = await _safeEpisodes(selectedSeason);
-        if (isClosed) return;
-        final selected = episodes
-            .where((e) => e.episodeNumber == selectedEpisode)
-            .firstOrNull;
-        final episodeCode =
-            'S${selectedSeason.toString().padLeft(2, '0')}'
-            'E${selectedEpisode.toString().padLeft(2, '0')}';
-        final discovered = await _discoverSources(
-          title: selected?.name ?? '${detail.title} $episodeCode',
-          type: type,
-          alternateTitles: [
-            '${detail.title} $episodeCode',
-            if (detail.originalTitle != detail.title)
-              '${detail.originalTitle} $episodeCode',
-            ...detail.alternateTitles.map((title) => '$title $episodeCode'),
-          ],
-        );
-        discoveredForTitle.addAll(discovered);
-        sources = _mergeSources(sources, discovered);
-      }
-
-      // Public-archive matches must be tried before the default TelaViva
-      // origin. The origin is configured as a fallback even when it has no
-      // media for this title; counting it as an available source previously
-      // left every discovered playable archive item behind an empty origin.
-      if (discoveredForTitle.isNotEmpty) {
-        sources = _mergeSources(discoveredForTitle, sources);
-        final preferredIndex = sources.indexWhere(
-          (source) => source.id == preferredSourceId,
-        );
-        // Keep an explicitly selected partner source, but do not let the
-        // default origin outrank a verified direct archive media URL.
-        sourceIndex = preferredSourceId != null &&
-                preferredSourceId != 'telaviva-origin' &&
-                preferredIndex >= 0
-            ? preferredIndex
-            : 0;
-      }
-
-      if (isClosed) return;
+      // Show the title and mount the player immediately. Source discovery is
+      // independent network work and must not hold the watch screen hostage.
       emit(state.copyWith(
         status: WatchStatus.ready,
         detail: detail,
         sources: sources,
-        sourceIndex: sourceIndex < 0 ? 0 : sourceIndex,
+        sourceIndex: sourceIndex,
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
+        sourcesExhausted: false,
       ));
+
+      // Discovery results are merged into the active watch state as soon as
+      // each provider group finishes. A late result can recover from an
+      // initial empty-origin 404 without requiring the viewer to reopen the
+      // title.
+      _discoverForCurrentTitle(
+        detail: detail,
+        season: type == MediaType.tv ? selectedSeason : null,
+        episode: type == MediaType.tv ? selectedEpisode : null,
+      );
     } on Object catch (error) {
       if (isClosed) return;
       emit(state.copyWith(status: WatchStatus.failure, error: ApiException.from(error).message));
     }
+  }
+
+  Future<void> _discoverForCurrentTitle({
+    required MediaDetail detail,
+    int? season,
+    int? episode,
+  }) async {
+    final aliases = <String>[detail.originalTitle, ...detail.alternateTitles];
+    var searchTitle = detail.title;
+    if (type == MediaType.tv && season != null && episode != null) {
+      final episodes = await _safeEpisodes(season);
+      if (isClosed ||
+          state.detail?.id != detail.id ||
+          state.season != season ||
+          state.episode != episode) {
+        return;
+      }
+      final selected = episodes
+          .where((item) => item.episodeNumber == episode)
+          .firstOrNull;
+      final episodeCode =
+          'S${season.toString().padLeft(2, '0')}'
+          'E${episode.toString().padLeft(2, '0')}';
+      searchTitle = selected?.name ?? '${detail.title} $episodeCode';
+      aliases
+        ..add('${detail.title} $episodeCode')
+        ..add if (detail.originalTitle != detail.title)
+          '${detail.originalTitle} $episodeCode'
+        ..addAll(detail.alternateTitles.map((title) => '$title $episodeCode'));
+    }
+
+    final discovered = await _discoverSources(
+      title: searchTitle,
+      type: type,
+      alternateTitles: aliases,
+    );
+    if (discovered.isEmpty ||
+        isClosed ||
+        state.detail?.id != detail.id ||
+        state.detail?.type != type ||
+        state.season != season ||
+        state.episode != episode) {
+      return;
+    }
+
+    final merged = _mergeSources(discovered, state.sources);
+    final current = state.activeSource;
+    final shouldPreferDiscovered = current == null ||
+        current.id == 'telaviva-origin' ||
+        _failedSourceIds.contains(current.id);
+    final discoveredIndex = merged.indexWhere(
+      (source) => source.id == discovered.first.id,
+    );
+    emit(state.copyWith(
+      sources: merged,
+      sourceIndex: shouldPreferDiscovered && discoveredIndex >= 0
+          ? discoveredIndex
+          : state.sourceIndex,
+      sourcesExhausted: false,
+    ));
   }
 
   Future<T> _ignoreSourceFailure<T>(
