@@ -130,6 +130,7 @@ class WatchCubit extends Cubit<WatchState> {
   final int id;
 
   Future<void> load() async {
+    _failedSourceIds.clear();
     emit(state.copyWith(status: WatchStatus.loading, sourcesExhausted: false));
     try {
       final detail = await _repository.detail(type, id);
