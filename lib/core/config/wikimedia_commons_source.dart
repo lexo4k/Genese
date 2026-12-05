@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/stream_source.dart';
+import 'package:telaviva/core/config/open_rights_license_policy.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
 /// Finds video files hosted by Wikimedia Commons and only accepts files whose
@@ -71,11 +72,8 @@ class WikimediaCommonsSource {
         if (metadata is! Map<String, dynamic>) continue;
         final license = _metadataValue(metadata['LicenseShortName']).toLowerCase();
         final licenseUrl = _metadataValue(metadata['LicenseUrl']).toLowerCase();
-        final isOpenLicense = license.contains('public domain') ||
-            license.contains('cc0') ||
-            license.contains('cc zero') ||
-            licenseUrl.contains('/publicdomain/') ||
-            licenseUrl.contains('/zero/');
+        final isOpenLicense =
+            OpenRightsLicensePolicy.isPublicDomainOrCc0(licenseUrl);
         if (!isOpenLicense) continue;
 
         final url = info['url']?.toString();
