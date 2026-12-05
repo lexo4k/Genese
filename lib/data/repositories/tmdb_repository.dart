@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:dio/dio.dart';
+import 'package:telaviva/core/config/app_config.dart';
+
 import 'package:telaviva/core/network/tmdb_client.dart';
 import 'package:telaviva/data/models/discovery_refs.dart';
 import 'package:telaviva/data/models/genre.dart';
@@ -128,6 +131,289 @@ class TmdbRepository {
         .where((e) => e.posterPath != null)
         .take(10)
         .toList();
+  }
+
+  /// Partner-delivered titles (SoFast/O2 Play) exposed by the private media
+  /// origin. The origin returns only metadata; playback is resolved separately.
+  Future<List<MediaItem>> partnerCatalog({int limit = 60}) async {
+    final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
+      RegExp(r'/+
+    if (query.trim().isEmpty) return const MediaPage.empty();
+    final result = await _page(
+      '/search/multi',
+      page: page,
+      query: {'query': query.trim(), 'include_adult': false},
+    );
+    return MediaPage(
+      items: result.items.where((e) => e.type != MediaType.person).toList(),
+      page: result.page,
+      totalPages: result.totalPages,
+    );
+  }
+
+  Future<MediaPage> discover(
+    MediaType type, {
+    int page = 1,
+    MediaFilter filter = const MediaFilter(),
+  }) => _page(
+    '/discover/${type.wire}',
+    page: page,
+    fallbackType: type,
+    query: filter.toQuery(type),
+  );
+
+  /// People, for the cast filter. Ordered by how well known they are, since
+  /// a name like "Chris" otherwise returns dozens of unfamiliar matches.
+  Future<List<PersonRef>> searchPeople(String query) async {
+    if (query.trim().isEmpty) return const [];
+    final json = await _client.get(
+      '/search/person',
+      query: {'query': query.trim(), 'include_adult': false},
+    );
+    final people =
+        (json['results'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(PersonRef.fromJson)
+            .toList() ??
+        const <PersonRef>[];
+    return people..sort((a, b) => b.popularity.compareTo(a.popularity));
+  }
+
+  Future<PersonRef> person(int id) async {
+    final cached = _personCache[id];
+    if (cached != null) return cached;
+    final json = await _client.get('/person/$id');
+    return _personCache[id] = PersonRef.fromJson(json);
+  }
+
+  Future<List<KeywordRef>> searchKeywords(String query) async {
+    if (query.trim().isEmpty) return const [];
+    final json = await _client.get(
+      '/search/keyword',
+      query: {'query': query.trim()},
+    );
+    return (json['results'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(KeywordRef.fromJson)
+            .toList() ??
+        const [];
+  }
+
+  Future<List<CompanyRef>> searchCompanies(String query) async {
+    if (query.trim().isEmpty) return const [];
+    final json = await _client.get(
+      '/search/company',
+      query: {'query': query.trim()},
+    );
+    return (json['results'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(CompanyRef.fromJson)
+            .toList() ??
+        const [];
+  }
+
+  /// Services carrying titles in [region], most prominent first.
+  /// Per-title streaming, rental and purchase availability for Brazil.
+  /// TMDB's provider data is supplied by JustWatch; it returns discovery
+  /// links, not playable video streams.
+  Future<Map<String, dynamic>?> titleWatchAvailability(
+    MediaType type,
+    int id, {
+    String region = 'BR',
+  }) async {
+    final json = await _client.get('/${type.wire}/$id/watch/providers');
+    final results = json['results'];
+    if (results is! Map) return null;
+    final country = results[region];
+    return country is Map<String, dynamic> ? country : null;
+  }
+
+  Future<List<WatchProviderRef>> watchProviders(
+    MediaType type,
+    String region,
+  ) async {
+    final key = '${type.wire}/$region';
+    final cached = _providerCache[key];
+    if (cached != null) return cached;
+
+    final json = await _client.get(
+      '/watch/providers/${type.wire}',
+      query: {'watch_region': region},
+    );
+    final providers =
+        (json['results'] as List<dynamic>?)
+                  ?.whereType<Map<String, dynamic>>()
+                  .map(WatchProviderRef.fromJson)
+                  .toList() ??
+              <WatchProviderRef>[]
+          ..sort((a, b) => a.priority.compareTo(b.priority));
+    return _providerCache[key] = providers.take(24).toList();
+  }
+
+  Future<List<Genre>> genres(MediaType type) async {
+    final cached = _genreCache[type];
+    if (cached != null) return cached;
+    final json = await _client.get('/genre/${type.wire}/list');
+    final parsed =
+        (json['genres'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(Genre.fromJson)
+            .toList() ??
+        const <Genre>[];
+    return _genreCache[type] = parsed;
+  }
+
+  Future<MediaDetail> detail(MediaType type, int id) async {
+    final key = '${type.wire}/$id';
+    final cached = _detailCache[key];
+    if (cached != null) return cached;
+
+    final append = type == MediaType.movie
+        ? 'credits,videos,recommendations,release_dates'
+        : 'credits,videos,recommendations,content_ratings';
+
+    final json = await _client.get(
+      '/${type.wire}/$id',
+      query: {'append_to_response': append},
+    );
+    return _detailCache[key] = MediaDetail.fromJson(json, type: type);
+  }
+
+  /// Titles TMDB recommends for a given title — used for "Because you added…".
+  Future<MediaPage> recommendations(MediaType type, int id, {int page = 1}) =>
+      _page(
+        '/${type.wire}/$id/recommendations',
+        page: page,
+        fallbackType: type,
+      );
+
+  /// The films in a franchise (TMDB `belongs_to_collection`), oldest first.
+  Future<List<MediaItem>> collectionParts(int collectionId) async {
+    final cached = _collectionCache[collectionId];
+    if (cached != null) return cached;
+
+    final json = await _client.get('/collection/$collectionId');
+    final parts =
+        (json['parts'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map((e) => MediaItem.fromJson(e, fallbackType: MediaType.movie))
+            .where((e) => e.posterPath != null)
+            .toList() ??
+        <MediaItem>[];
+
+    return _collectionCache[collectionId] = parts
+      ..sort((a, b) {
+        final ad = a.releaseDate;
+        final bd = b.releaseDate;
+        if (ad == null && bd == null) return 0;
+        if (ad == null) return 1;
+        if (bd == null) return -1;
+        return ad.compareTo(bd);
+      });
+  }
+
+  Future<List<Episode>> episodes(int tvId, int seasonNumber) async {
+    final json = await _client.get('/tv/$tvId/season/$seasonNumber');
+    return (json['episodes'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(Episode.fromJson)
+            .toList() ??
+        const [];
+  }
+
+  Future<MediaPage> _page(
+    String path, {
+    required int page,
+    MediaType? fallbackType,
+    Map<String, dynamic>? query,
+  }) async {
+    final json = await _client.get(
+      path,
+      query: {'page': page, ...?query},
+    );
+    final items =
+        (json['results'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map((e) => MediaItem.fromJson(e, fallbackType: fallbackType))
+            .toList() ??
+        const <MediaItem>[];
+
+    return MediaPage(
+      items: items,
+      page: json['page'] as int? ?? page,
+      totalPages: json['total_pages'] as int? ?? 1,
+      totalResults: json['total_results'] as int? ?? items.length,
+    );
+  }
+}
+
+enum MovieFeed {
+  popular('popular', 'Filmes populares'),
+  topRated('top_rated', 'Mais bem avaliados'),
+  nowPlaying('now_playing', 'Em cartaz nos cinemas'),
+  upcoming('upcoming', 'Em breve');
+
+  const MovieFeed(this.path, this.label);
+
+  final String path;
+  final String label;
+}
+
+enum SeriesFeed {
+  popular('popular', 'Séries populares'),
+  topRated('top_rated', 'Séries mais bem avaliadas'),
+  airingToday('airing_today', 'No ar hoje'),
+  onTheAir('on_the_air', 'Em exibição');
+
+  const SeriesFeed(this.path, this.label);
+
+  final String path;
+  final String label;
+}
+),
+      '',
+    );
+    if (origin.isEmpty) return const [];
+    try {
+      final response = await Dio(
+        BaseOptions(
+          baseUrl: origin,
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 12),
+          headers: const {'accept': 'application/json'},
+        ),
+      ).get<Map<String, dynamic>>('/v1/catalog');
+      final entries = response.data?['items'];
+      if (entries is! List) return const [];
+      final seen = <String>{};
+      final items = <MediaItem>[];
+      for (final raw in entries.whereType<Map<String, dynamic>>()) {
+        final tmdbId = raw['tmdbId'];
+        final kind = raw['kind'];
+        if (tmdbId is! int || tmdbId <= 0 ||
+            (kind != 'movie' && kind != 'episode')) {
+          continue;
+        }
+        final type = kind == 'episode' ? MediaType.tv : MediaType.movie;
+        final key = '${type.wire}/$tmdbId';
+        if (!seen.add(key)) continue;
+        final title = raw['title'];
+        if (title is! String || title.trim().isEmpty) continue;
+        items.add(MediaItem(
+          id: tmdbId,
+          type: type,
+          title: title.trim(),
+          overview: raw['synopsis'] as String? ?? '',
+          externalPosterUrl: raw['posterUrl'] as String?,
+        ));
+        if (items.length >= limit) break;
+      }
+      return items;
+    } on Object {
+      // Partner delivery is optional during rollout; it must not take down
+      // the public metadata catalogue when a provider feed is unavailable.
+      return const [];
+    }
   }
 
   Future<MediaPage> search(String query, {int page = 1}) async {
