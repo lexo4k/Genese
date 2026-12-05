@@ -128,3 +128,17 @@ This service transcodes to H.264/AAC and therefore does not preserve every sourc
 ## Connect the Flutter app
 
 Build the app with `--dart-define=TELAVIVA_MEDIA_SOURCE_URL=https://media.example.com`. TelaViva then adds its own origin as a playback source for movies and episodes. The source returns 404 until the corresponding authorized asset has been ingested and processed. Keep the media origin URL public, but never put the admin token or signing secret in the Flutter build.
+
+
+## Administraçao de feeds e títulos importados
+
+Com o token administrativo no cabeçalho `Authorization: Bearer ADMIN_TOKEN`:
+
+- Configure ou atualize um feed: `POST /v1/admin/partners/sofast/config` ou `POST /v1/admin/partners/o2play/config`.
+- Corpo: `{"feedUrl":"https://feed.example/catalog.json","apiToken":"...","feedHosts":["feed.example"],"streamHosts":["cdn.example"]}`.
+- A configuração é gravada em `/data/partner-feed-config.json` com permissões restritas. Variáveis de ambiente existentes têm precedência.
+- Execute a sincronização: `POST /v1/admin/partners/sofast/sync` ou `POST /v1/admin/partners/o2play/sync`.
+- Consulte o inventário administrativo importado: `GET /v1/admin/partners/titles`.
+- O painel público continua em `GET /v1/catalog`; credenciais, URLs privadas e referências contratuais não são retornadas.
+
+A configuração exige os dados reais fornecidos pelo parceiro. O formulário/API não cria credenciais nem inventa feeds. Monte o armazenamento persistente do serviço em `/data` para preservar configurações e títulos após reinicializações.
