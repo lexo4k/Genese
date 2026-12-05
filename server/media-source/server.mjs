@@ -104,7 +104,7 @@ async function handle(req, res) {
     return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
   }
 
-  const partnerConfigMatch = url.pathname.match(/^\\/v1\\/admin\\/partners\\/(sofast|o2play)\\/config$/);
+  const partnerConfigMatch = url.pathname.match(/^\/v1\/admin\/partners\/(sofast|o2play)\/config$/);
   if (partnerConfigMatch) {
     if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
     if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
