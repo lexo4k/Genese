@@ -26,8 +26,7 @@ if (!PUBLIC_BASE_URL) throw new Error('PUBLIC_BASE_URL is required (for example 
 await Promise.all([mkdir(MEDIA_DIR, { recursive: true }), mkdir(TMP_DIR, { recursive: true })]);
 const partnerCatalog = await createPartnerCatalog(DATA_DIR);
 
-const DEMO_DIR = path.join(DATA_DIR, 'demo');
-const DEMO_PLAYLIST = path.join(DEMO_DIR, 'master.m3u8');
+const DEMO_DIR = path.resolve(process.env.DEMO_DIR || './demo');
 
 const json = (res, status, value) => {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -69,26 +68,6 @@ const sendFile = async (res, file, contentType) => {
   res.writeHead(200, { 'content-type': contentType, 'content-length': info.size, 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' });
   createReadStream(file).pipe(res);
 };
-
-// Generate an original synthetic playback sample on each instance start.
-// It contains no third-party film footage and is isolated from the title catalogue.
-await mkdir(DEMO_DIR, { recursive: true });
-try {
-  await run(FFMPEG, [
-    '-hide_banner', '-loglevel', 'error', '-y',
-    '-f', 'lavfi', '-i', 'testsrc2=size=854x480:rate=24:duration=12',
-    '-f', 'lavfi', '-i', 'sine=frequency=880:sample_rate=48000:duration=12',
-    '-shortest', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28',
-    '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k',
-    '-f', 'hls', '-hls_time', '4', '-hls_playlist_type', 'vod',
-    '-hls_segment_filename', path.join(DEMO_DIR, 'segment_%03d.ts'),
-    DEMO_PLAYLIST,
-  ]);
-  process.stdout.write('TelaViva synthetic playback demo is ready\n');
-} catch (error) {
-  process.stderr.write('TelaViva demo generation failed: ' + String(error.message || error) + '\n');
-}
-
 
 async function handle(req, res) {
   const url = new URL(req.url, PUBLIC_BASE_URL);
