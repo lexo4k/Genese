@@ -1,0 +1,143 @@
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const SAFE_ID = /^[a-zA-Z0-9_-]{3,100}$/;
+const MODELS = new Set(['AVOD', 'SVOD', 'TVOD', 'FVOD']);
+
+const parseHosts = value => (value || '')
+  .split(',')
+  .map(host => host.trim().toLowerCase())
+  .filter(Boolean);
+
+const hostAllowed = (hostname, allowed) => allowed.some(host =>
+  hostname === host || hostname.endsWith('.' + host)
+);
+
+const isWithinRightsWindow = item => {
+  const now = Date.now();
+  if (item.validFrom && Date.parse(item.validFrom) > now) return false;
+  if (item.validUntil && Date.parse(item.validUntil) <= now) return false;
+  return true;
+};
+
+export async function createPartnerCatalog(dataDir) {
+  const directory = path.join(dataDir, 'partner-catalog');
+  await mkdir(directory, { recursive: true });
+
+  async function all() {
+    const entries = [];
+    for (const filename of await readdir(directory)) {
+      if (!filename.endsWith('.json')) continue;
+      try {
+        entries.push(JSON.parse(await readFile(path.join(directory, filename), 'utf8')));
+      } catch {}
+    }
+    return entries;
+  }
+
+  async function ingest(provider, body) {
+    if (!['sofast', 'o2play'].includes(provider)) {
+      throw new Error('unsupported_partner');
+    }
+    if (!Array.isArray(body?.items) || body.items.length === 0 || body.items.length > 5000) {
+      throw new Error('items_array_required_max_5000');
+    }
+
+    const allowedHosts = parseHosts(process.env[provider === 'sofast' ? 'SOFAST_STREAM_HOSTS' : 'O2PLAY_STREAM_HOSTS']);
+    if (allowedHosts.length === 0) throw new Error(provider + '_stream_hosts_not_configured');
+
+    let imported = 0;
+    let rejected = 0;
+    const errors = [];
+    for (let index = 0; index < body.items.length; index++) {
+      const raw = body.items[index] || {};
+      try {
+        if (raw.rightsConfirmed !== true || typeof raw.rightsReference !== 'string' || !raw.rightsReference.trim()) {
+          throw new Error('rights_confirmation_required');
+        }
+        const tmdbId = Number(raw.tmdbId);
+        if (!Number.isSafeInteger(tmdbId) || tmdbId <= 0) throw new Error('valid_tmdb_id_required');
+        if (!['movie', 'episode'].includes(raw.kind)) throw new Error('kind_must_be_movie_or_episode');
+        const seasonNumber = raw.kind === 'episode' ? Number(raw.seasonNumber) : null;
+        const episodeNumber = raw.kind === 'episode' ? Number(raw.episodeNumber) : null;
+        if (raw.kind === 'episode' &&
+            (!Number.isInteger(seasonNumber) || seasonNumber < 1 ||
+             !Number.isInteger(episodeNumber) || episodeNumber < 1)) {
+          throw new Error('episode_requires_season_and_episode');
+        }
+        if (typeof raw.title !== 'string' || !raw.title.trim() || raw.title.length > 300) {
+          throw new Error('valid_title_required');
+        }
+        const model = String(raw.businessModel || '').toUpperCase();
+        if (!MODELS.has(model)) throw new Error('businessModel_must_be_AVOD_SVOD_TVOD_or_FVOD');
+        const territories = Array.isArray(raw.territories)
+          ? [...new Set(raw.territories.map(value => String(value).toUpperCase()))]
+          : [];
+        if (!territories.includes('BR')) throw new Error('brazil_rights_required');
+        const source = new URL(String(raw.playbackUrl || ''));
+        if (source.protocol !== 'https:' || !hostAllowed(source.hostname.toLowerCase(), allowedHosts)) {
+          throw new Error('playback_host_not_allowlisted');
+        }
+        if (String(raw.format || 'hls').toLowerCase() !== 'hls') {
+          throw new Error('only_hls_is_enabled_for_partner_playback');
+        }
+        const id = String(raw.id || (provider + '-' + tmdbId + '-' + (seasonNumber || 0) + '-' + (episodeNumber || 0)));
+        if (!SAFE_ID.test(id)) throw new Error('invalid_asset_id');
+        const validFrom = raw.validFrom ? new Date(raw.validFrom).toISOString() : null;
+        const validUntil = raw.validUntil ? new Date(raw.validUntil).toISOString() : null;
+        if (validFrom && validUntil && Date.parse(validUntil) <= Date.parse(validFrom)) {
+          throw new Error('invalid_rights_window');
+        }
+        const item = {
+          id, provider, providerAssetId: String(raw.providerAssetId || id).slice(0, 200),
+          tmdbId, kind: raw.kind, seasonNumber, episodeNumber,
+          title: raw.title.trim(), synopsis: String(raw.synopsis || '').slice(0, 4000),
+          posterUrl: String(raw.posterUrl || '').slice(0, 2000),
+          audioLanguages: Array.isArray(raw.audioLanguages) ? raw.audioLanguages.slice(0, 20) : [],
+          subtitleLanguages: Array.isArray(raw.subtitleLanguages) ? raw.subtitleLanguages.slice(0, 20) : [],
+          businessModel: model, territories, format: 'hls', playbackUrl: source.toString(),
+          rightsReference: raw.rightsReference.trim().slice(0, 2000),
+          validFrom, validUntil, importedAt: new Date().toISOString(),
+        };
+        const temp = path.join(directory, id + '.tmp');
+        const target = path.join(directory, id + '.json');
+        await writeFile(temp, JSON.stringify(item, null, 2), { flag: 'w' });
+        await rename(temp, target);
+        imported++;
+      } catch (error) {
+        rejected++;
+        if (errors.length < 25) errors.push({ index, error: String(error.message || error) });
+      }
+    }
+    return { provider, received: body.items.length, imported, rejected, errors };
+  }
+
+  async function publicItems() {
+    return (await all()).filter(item =>
+      item.territories?.includes('BR') && isWithinRightsWindow(item)
+    ).map(item => ({
+      id: item.id, provider: item.provider, providerAssetId: item.providerAssetId,
+      tmdbId: item.tmdbId, kind: item.kind, seasonNumber: item.seasonNumber,
+      episodeNumber: item.episodeNumber, title: item.title, synopsis: item.synopsis,
+      posterUrl: item.posterUrl, audioLanguages: item.audioLanguages,
+      subtitleLanguages: item.subtitleLanguages, businessModel: item.businessModel,
+      territories: item.territories, validFrom: item.validFrom, validUntil: item.validUntil,
+      playableInPublicPlayer: ['AVOD', 'FVOD'].includes(item.businessModel),
+    }));
+  }
+
+  async function resolvePlayback({ tmdbId, kind, seasonNumber, episodeNumber, territory = 'BR' }) {
+    const candidates = (await all()).filter(item =>
+      item.tmdbId === Number(tmdbId) &&
+      item.kind === kind &&
+      (kind === 'movie' || (item.seasonNumber === Number(seasonNumber) && item.episodeNumber === Number(episodeNumber))) &&
+      item.territories?.includes(String(territory).toUpperCase()) &&
+      ['AVOD', 'FVOD'].includes(item.businessModel) &&
+      isWithinRightsWindow(item)
+    );
+    candidates.sort((a, b) => (a.provider === 'sofast' ? -1 : 1) - (b.provider === 'sofast' ? -1 : 1));
+    return candidates[0]?.playbackUrl || null;
+  }
+
+  return { ingest, publicItems, resolvePlayback };
+}
