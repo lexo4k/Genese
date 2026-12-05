@@ -136,12 +136,24 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
  function showError(message){error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';try{parent.postMessage('TELAVIVA_PLAYBACK_ERROR:'+message,'*');}catch(_){}}
  function addOption(select,value,text){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.appendChild(o);}
+ function audioPriority(track){
+   const lang=String(track.lang||'').toLowerCase().replaceAll('_','-');
+   const name=String(track.name||track.label||'').toLowerCase();
+   const meta=lang+' '+name;
+   if(/(^|[\\s_-])(pt-pt|portugal|european portuguese)([\\s_-]|$)/.test(meta))return 0;
+   if(/pt-br|por-br|brazilian|brasil|brazil/.test(meta))return 300;
+   if(/(^|[\\s_-])(pt|por|portuguese|portugues)([\\s_-]|$)/.test(meta))return 200;
+   return 0;
+ }
  function setupTracks(){
    if(!hls)return;
    quality.innerHTML='<option value="-1">Qualidade automática</option>';
    hls.levels.forEach((level,index)=>addOption(quality,index,level.height?level.height+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':''):'Nível '+(index+1)));
    audio.innerHTML='<option value="-1">Áudio padrão</option>';
    hls.audioTracks.forEach((track,index)=>addOption(audio,index,label(track,'Áudio '+(index+1))));
+   const preferred=hls.audioTracks.map((track,index)=>({index,score:audioPriority(track)}))
+     .filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
+   if(preferred){hls.audioTrack=preferred.index;audio.value=String(preferred.index);}
    subs.innerHTML='<option value="-1">Sem legenda</option>';
    hls.subtitleTracks.forEach((track,index)=>addOption(subs,index,label(track,'Legenda '+(index+1))));
  }
