@@ -61,18 +61,18 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.lamp,
-          foregroundColor: AppColors.ink,
+          foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(
             horizontal: Insets.lg,
             vertical: Insets.md,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.sm),
+            borderRadius: BorderRadius.circular(Radii.md),
           ),
           textStyle: AppTypography.bodyStyle(
             size: 15,
-            weight: 600,
-            color: AppColors.ink,
+            weight: 700,
+            color: AppColors.emulsion,
           ),
         ),
       ),
@@ -85,7 +85,7 @@ abstract final class AppTheme {
             vertical: Insets.md,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.sm),
+            borderRadius: BorderRadius.circular(Radii.md),
           ),
           textStyle: AppTypography.bodyStyle(
             size: 15,
@@ -116,7 +116,7 @@ abstract final class AppTheme {
         focusedBorder: _inputBorder(AppColors.lamp),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.soot,
+        backgroundColor: AppColors.soot2,
         side: const BorderSide(color: AppColors.ash),
         labelStyle: AppTypography.monoStyle(),
         shape: RoundedRectangleBorder(
