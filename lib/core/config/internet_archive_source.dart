@@ -196,7 +196,15 @@ class InternetArchiveSource {
       // substring matches against unrelated films.
       if (!normalized.startsWith('$wanted ')) return false;
       final suffix = normalized.substring(wanted.length + 1);
-      return RegExp(r'^\d{4}(?: |$)').hasMatch(suffix);
+      if (RegExp(r'^\\d{4}(?: |$)').hasMatch(suffix)) return true;
+
+      // TV archive items often append the episode name after a precise
+      // SxxExx identifier. Only allow this relaxed suffix for aliases that
+      // contain that full identifier; ordinary movie title matching stays
+      // strict.
+      final isEpisodeAlias =
+          RegExp(r'\\bs\\d{1,2}e\\d{1,2}\\b').hasMatch(wanted);
+      return isEpisodeAlias && suffix.isNotEmpty;
     });
   }
   static String _normalize(String value) => value
