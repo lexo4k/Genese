@@ -139,7 +139,8 @@ abstract final class StreamSources {
           continue;
         }
         final source = StreamSource.fromJson(json);
-        if (source.isPromotional ||\n            (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty)) {
+        if (source.isPromotional ||
+            (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty)) {
           continue;
         }
         if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
