@@ -155,6 +155,7 @@ class WatchCubit extends Cubit<WatchState> {
         final discovered = await _discoverSources(
           title: detail.title,
           type: type,
+          alternateTitles: [detail.originalTitle],
         );
         discoveredForTitle.addAll(discovered);
         sources = _mergeSources(sources, discovered);
@@ -221,6 +222,7 @@ class WatchCubit extends Cubit<WatchState> {
   Future<List<StreamSource>> _discoverSources({
     required String title,
     required MediaType type,
+    List<String> alternateTitles = const [],
   }) async {
     // Public archives may contain independently licensed TV episodes as
     // well as films. Wikimedia and LOC are film-only adapters; Internet
