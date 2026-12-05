@@ -48,6 +48,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       var partnerItems = <MediaItem>[];
       try {
+        // Partner entries are shown only when the backend actually returns
+        // them. A market listing or TMDB metadata is not proof of playback.
         partnerItems = await _repository.partnerCatalog();
       } on Object {
         // Missing or offline partner catalog must not break the home page.
@@ -64,7 +66,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               .toList(),
           rails: [
             if (partnerItems.isNotEmpty)
-              HomeRail(title: 'Catálogo licenciado · SoFast e O2 Play', items: partnerItems),
+              HomeRail(title: 'Catálogo de parceiros', items: partnerItems),
             HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
               'Cinema brasileiro recente',
