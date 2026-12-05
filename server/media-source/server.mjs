@@ -6,7 +6,7 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { createPartnerCatalog } from './partner-catalog.mjs';
-import { buildHlsPackaging, inspectAudioTracks } from './audio-tracks.mjs';
+import { buildHlsPackaging, inspectAudioTracks, rewriteHlsManifest } from './audio-tracks.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -245,7 +245,7 @@ async function handle(req, res) {
       if (!safeId(name)) continue;
       try {
         const item = await readJson(metadataPath(name));
-        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'PUBLIC_FREE')) entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
+        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'PUBLIC_FREE')) entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, audioTracks: item.audioTracks || [], subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
       } catch {}
     }
     return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
@@ -435,10 +435,7 @@ async function handle(req, res) {
       let manifest;
       try { manifest = await readFile(file, 'utf8'); } catch { return json(res, 404, { error: 'media_file_not_found' }); }
       const prefix = publicPrefix(matched);
-      const rewritten = manifest.split('\n').map(line => {
-        const trimmed = line.trim();
-        return trimmed && !trimmed.startsWith('#') ? PUBLIC_BASE_URL + prefix + trimmed : line;
-      }).join('\n');
+      const rewritten = rewriteHlsManifest(manifest, uri => PUBLIC_BASE_URL + prefix + uri);
       res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' });
       return res.end(rewritten);
     }
@@ -460,10 +457,7 @@ async function handle(req, res) {
     if (relative.endsWith('.m3u8')) {
       let manifest;
       try { manifest = await readFile(file, 'utf8'); } catch { return json(res, 404, { error: 'media_file_not_found' }); }
-      const rewritten = manifest.split('\n').map(line => {
-        const trimmed = line.trim();
-        return trimmed && !trimmed.startsWith('#') ? playbackUrl(id, trimmed, expires, signature) : line;
-      }).join('\n');
+      const rewritten = rewriteHlsManifest(manifest, uri => playbackUrl(id, uri, expires, signature));
       res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'private, no-store', 'access-control-allow-origin': '*' });
       return res.end(rewritten);
     }

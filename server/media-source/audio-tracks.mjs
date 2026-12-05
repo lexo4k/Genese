@@ -92,3 +92,14 @@ export function buildHlsPackaging(inputFile, outputDir, streams = []) {
     outputDir + '/stream_%v.m3u8',
   ];
 }
+
+export function rewriteHlsManifest(manifest, resolveUri) {
+  return String(manifest).split(/\\r?\\n/).map(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return line;
+    if (trimmed.startsWith('#')) {
+      return line.replace(/URI="([^"]+)"/g, (_match, uri) => 'URI="' + resolveUri(uri) + '"');
+    }
+    return line.replace(trimmed, resolveUri(trimmed));
+  }).join('\\n');
+}
