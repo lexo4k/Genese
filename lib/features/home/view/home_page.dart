@@ -106,7 +106,7 @@ class _Spotlight extends StatelessWidget {
     return BlocBuilder<WatchlistCubit, WatchlistState>(
       builder: (context, watchlist) => HeroBillboard(
         item: item,
-        reelCount: state.spotlight.length,
+        spotlightCount: state.spotlight.length,
         isSaved: watchlist.contains(item),
         onToggleSave: () => context.read<WatchlistCubit>().toggle(item),
         onAdvance: () =>
