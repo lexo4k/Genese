@@ -257,7 +257,8 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
                     ),
                     const SizedBox(height: 8),
                     ...['sofast', 'o2play'].map((id) {
-                      final status = _partnerStatus.where((item) => item['provider'] == id).firstOrNull;
+                      final matches = _partnerStatus.where((item) => item['provider'] == id).toList(growable: false);
+                      final status = matches.isEmpty ? null : matches.first;
                       final feedReady = status?['feedConfigured'] == true;
                       final playbackReady = status?['playbackConfigured'] == true;
                       final imported = status?['importedTitles'] as int? ?? 0;
