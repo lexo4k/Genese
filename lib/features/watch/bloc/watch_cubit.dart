@@ -149,8 +149,16 @@ class WatchCubit extends Cubit<WatchState> {
           1;
       final selectedEpisode = state.episode ?? 1;
       final preferredSourceId = state.activeSource?.id;
+      final ownAssetAvailable = await _repository.hasPlayableFirstPartyAsset(
+        type: type,
+        tmdbId: detail.id,
+        season: type == MediaType.tv ? selectedSeason : null,
+        episode: type == MediaType.tv ? selectedEpisode : null,
+      );
+      if (isClosed) return;
       var sources = state.sources.where((source) {
         if (source.isPromotional) return false;
+        if (source.id == 'telaviva-origin' && !ownAssetAvailable) return false;
         return type == MediaType.movie
             ? source.movieUrl(detail.id) != null
             : source.episodeUrl(detail.id, selectedSeason, selectedEpisode) != null;
@@ -382,8 +390,17 @@ class WatchCubit extends Cubit<WatchState> {
   Future<void> selectEpisode(Episode episode) async {
     final detail = state.detail;
     final previousSourceId = state.activeSource?.id;
+    final ownAssetAvailable = await _repository.hasPlayableFirstPartyAsset(
+      type: MediaType.tv,
+      tmdbId: id,
+      season: episode.seasonNumber,
+      episode: episode.episodeNumber,
+    );
+    if (isClosed || state.detail?.id != detail?.id) return;
     final retainedSources = state.sources
-        .where((source) => !source.id.startsWith('internet-archive-') &&
+        .where((source) =>
+            (source.id != 'telaviva-origin' || ownAssetAvailable) &&
+            !source.id.startsWith('internet-archive-') &&
             !source.id.startsWith('wikimedia-commons-') &&
             !source.id.startsWith('loc-national-screening-room-'))
         .toList();
