@@ -30,6 +30,9 @@ const json = (res, status, value) => {
 };
 const safeId = value => /^[a-zA-Z0-9_-]{3,80}$/.test(value);
 const assetDir = id => path.join(MEDIA_DIR, id);
+const publicPrefix = item => item.kind === 'movie'
+  ? '/v1/public/movie/' + item.tmdbId + '/'
+  : '/v1/public/tv/' + item.tmdbId + '/' + item.seasonNumber + '/' + item.episodeNumber + '/';
 const metadataPath = id => path.join(assetDir(id), 'asset.json');
 const isAdmin = req => {
   const header = req.headers.authorization || '';
@@ -71,7 +74,7 @@ async function handle(req, res) {
       if (!safeId(name)) continue;
       try {
         const item = await readJson(metadataPath(name));
-        if (item.status === 'ready') entries.push({ id: item.id, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
+        if (item.status === 'ready') entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
       } catch {}
     }
     return json(res, 200, { items: entries });
@@ -88,10 +91,12 @@ async function handle(req, res) {
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'invalid_json' }); }
       if (body.rightsConfirmed !== true || typeof body.rightsReference !== 'string' || !body.rightsReference.trim()) return json(res, 400, { error: 'rights_confirmation_required' });
+      if (!Number.isInteger(Number(body.tmdbId)) || Number(body.tmdbId) <= 0) return json(res, 400, { error: 'valid_tmdb_id_required' });
+      if (body.kind === 'episode' && (!Number.isInteger(Number(body.seasonNumber)) || Number(body.seasonNumber) < 1 || !Number.isInteger(Number(body.episodeNumber)) || Number(body.episodeNumber) < 1)) return json(res, 400, { error: 'season_and_episode_required' });
       if (typeof body.title !== 'string' || !body.title.trim() || !['movie', 'episode'].includes(body.kind)) return json(res, 400, { error: 'title_and_kind_required' });
       if (body.rightsReference.length > 2000 || body.title.length > 300) return json(res, 400, { error: 'metadata_field_too_long' });
       await mkdir(assetDir(id), { recursive: true });
-      const metadata = { id, title: body.title.trim(), kind: body.kind, synopsis: String(body.synopsis || '').slice(0, 4000), posterUrl: String(body.posterUrl || '').slice(0, 2000), audioLanguages: Array.isArray(body.audioLanguages) ? body.audioLanguages.slice(0, 20) : [], subtitleLanguages: Array.isArray(body.subtitleLanguages) ? body.subtitleLanguages.slice(0, 20) : [], rightsReference: body.rightsReference.trim(), rightsConfirmedAt: new Date().toISOString(), status: 'awaiting_upload', createdAt: new Date().toISOString() };
+      const metadata = { id, tmdbId: Number(body.tmdbId), seasonNumber: body.kind === 'episode' ? Number(body.seasonNumber) : null, episodeNumber: body.kind === 'episode' ? Number(body.episodeNumber) : null, title: body.title.trim(), kind: body.kind, synopsis: String(body.synopsis || '').slice(0, 4000), posterUrl: String(body.posterUrl || '').slice(0, 2000), audioLanguages: Array.isArray(body.audioLanguages) ? body.audioLanguages.slice(0, 20) : [], subtitleLanguages: Array.isArray(body.subtitleLanguages) ? body.subtitleLanguages.slice(0, 20) : [], rightsReference: body.rightsReference.trim(), rightsConfirmedAt: new Date().toISOString(), status: 'awaiting_upload', createdAt: new Date().toISOString() };
       await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2), { flag: 'w' });
       return json(res, 201, { asset: { id, status: metadata.status }, next: 'PUT /v1/admin/assets/' + id + '/source' });
     }
@@ -140,6 +145,45 @@ async function handle(req, res) {
       }
     }
     return json(res, 405, { error: 'method_not_allowed' });
+  }
+
+  const publicMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/(.+)$/);
+  if (req.method === 'GET' && publicMatch) {
+    const isMovie = publicMatch[2] !== undefined;
+    const tmdbId = Number(isMovie ? publicMatch[3] : publicMatch[4]);
+    const seasonNumber = isMovie ? null : Number(publicMatch[5]);
+    const episodeNumber = isMovie ? null : Number(publicMatch[6]);
+    const relative = publicMatch[7];
+    if (relative.includes('..') || relative.includes('\\') || relative.startsWith('/')) return json(res, 400, { error: 'invalid_media_path' });
+    let matched = null;
+    for (const name of await (await import('node:fs/promises')).readdir(MEDIA_DIR)) {
+      if (!safeId(name)) continue;
+      try {
+        const item = await readJson(metadataPath(name));
+        if (item.status === 'ready' && item.tmdbId === tmdbId &&
+            (isMovie ? item.kind === 'movie' : item.kind === 'episode' && item.seasonNumber === seasonNumber && item.episodeNumber === episodeNumber)) {
+          matched = item;
+          break;
+        }
+      } catch {}
+    }
+    if (!matched) return json(res, 404, { error: 'authorized_title_not_available' });
+    const root = path.resolve(assetDir(matched.id), 'hls');
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep)) return json(res, 400, { error: 'invalid_media_path' });
+    if (relative.endsWith('.m3u8')) {
+      let manifest;
+      try { manifest = await readFile(file, 'utf8'); } catch { return json(res, 404, { error: 'media_file_not_found' }); }
+      const prefix = publicPrefix(matched);
+      const rewritten = manifest.split('\n').map(line => {
+        const trimmed = line.trim();
+        return trimmed && !trimmed.startsWith('#') ? PUBLIC_BASE_URL + prefix + trimmed : line;
+      }).join('\n');
+      res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' });
+      return res.end(rewritten);
+    }
+    const types = { '.ts': 'video/mp2t', '.m4s': 'video/iso.segment', '.mp4': 'video/mp4', '.aac': 'audio/aac' };
+    return sendFile(res, file, types[path.extname(file)] || 'application/octet-stream');
   }
 
   const playMatch = url.pathname.match(/^\/v1\/play\/([a-zA-Z0-9_-]{3,80})\/(.+)$/);
