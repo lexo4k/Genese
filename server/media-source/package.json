@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check partner-catalog.mjs && node --check partner-catalog.test.mjs",
-    "test": "node --test partner-catalog.test.mjs"
+    "check": "node --check server.mjs && node --check partner-catalog.mjs && node --check rights-registry.mjs && node --check partner-catalog.test.mjs && node --check rights-registry.test.mjs",
+    "test": "node --test partner-catalog.test.mjs rights-registry.test.mjs"
   }
 }
