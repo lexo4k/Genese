@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:telaviva/data/models/discovery_refs.dart';
+import 'package:telaviva/data/models/media_type.dart';
+import 'package:telaviva/data/repositories/tmdb_repository.dart';
 
 /// Public VOD market directory transcribed from ANCINE's 2025 Panorama.
 /// Presence in this directory means the service was observed in Brazil; it
@@ -136,6 +140,34 @@ class VodPlatformsPage extends StatefulWidget {
 class _VodPlatformsPageState extends State<VodPlatformsPage> {
   final _search = TextEditingController();
   bool _brazilianOnly = false;
+  bool _availabilityLoaded = false;
+  Set<String> _listedByAvailabilityApi = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadAvailability());
+  }
+
+  Future<void> _loadAvailability() async {
+    try {
+      final repository = context.read<TmdbRepository>();
+      final results = await Future.wait([
+        repository.watchProviders(MediaType.movie, 'BR'),
+        repository.watchProviders(MediaType.tv, 'BR'),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _listedByAvailabilityApi = results
+            .expand((providers) => providers)
+            .map((provider) => provider.name.trim().toLowerCase())
+            .toSet();
+        _availabilityLoaded = true;
+      });
+    } on Object {
+      if (mounted) setState(() => _availabilityLoaded = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -249,6 +281,9 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final platform = entries[index];
+                  final isListed = _listedByAvailabilityApi.contains(
+                    platform.name.toLowerCase(),
+                  );
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                     decoration: BoxDecoration(
@@ -275,13 +310,33 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
                             ),
                           ),
                         ),
-                        Text(
-                          platform.brazilian ? 'BR' : 'INT',
-                          style: const TextStyle(
-                            color: Colors.white38,
-                            fontSize: 11,
-                            letterSpacing: 1,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              platform.brazilian ? 'BR' : 'INT',
+                              style: const TextStyle(
+                                color: Colors.white38,
+                                fontSize: 11,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              !_availabilityLoaded
+                                  ? 'CONSULTANDO'
+                                  : isListed
+                                      ? 'NO AGREGADOR'
+                                      : 'NÃO LOCALIZADA',
+                              style: TextStyle(
+                                color: isListed
+                                    ? const Color(0xFF55C58A)
+                                    : Colors.white38,
+                                fontSize: 9,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
