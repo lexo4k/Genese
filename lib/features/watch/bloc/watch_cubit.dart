@@ -260,7 +260,11 @@ class WatchCubit extends Cubit<WatchState> {
         const [],
       ),
       _ignoreSourceFailure<List<StreamSource>>(
-        () => PeerTubeVideoSource.findAll(title: title, type: type),
+        () => PeerTubeVideoSource.findAll(
+          title: title,
+          type: type,
+          alternateTitles: alternateTitles,
+        ),
         const [],
       ),
       _ignoreSourceFailure<List<StreamSource>>(
