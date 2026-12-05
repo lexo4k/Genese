@@ -85,7 +85,7 @@ export async function createRightsRegistry(dataDir) {
     item.linkedAssetId = assetId; await save(items); return clean(item);
   }
   async function isPublishable(id, model = 'AVOD') {
-    try { const item = await assertApproved(id); return item.businessModels.includes(model) && item.territories.includes('BR'); }
+    try { const item = await assertApproved(id); return (model === 'PUBLIC_FREE' ? item.businessModels.some(x => ['AVOD','FVOD'].includes(x)) : item.businessModels.includes(model)) && item.territories.includes('BR'); }
     catch { return false; }
   }
   return { submit, list, get, review, assertApproved, linkAsset, isPublishable };
