@@ -393,42 +393,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     );
   }
 
-  Widget _qualityControls() {
-    final isHls = Uri.tryParse(widget.url)?.path.toLowerCase().endsWith('.m3u8') ?? false;
-    if (kIsWeb || !isHls) {
-      return const SizedBox.shrink();
-    }
-    return PopupMenuButton<String>(
-      tooltip: 'Qualidade da transmissão HLS',
-      color: const Color(0xFF202020),
-      onSelected: (value) async {
-        await platformControls.setHlsBitrate(_player, value);
-      },
-      itemBuilder: (context) => const [
-        PopupMenuItem<String>(
-          value: 'max',
-          child: Text('Automático / melhor disponível', style: TextStyle(color: Colors.white)),
-        ),
-        PopupMenuItem<String>(
-          value: 'min',
-          child: Text('Economia de dados', style: TextStyle(color: Colors.white)),
-        ),
-        PopupMenuItem<String>(
-          value: '1500000',
-          child: Text('Até 1,5 Mbps', style: TextStyle(color: Colors.white)),
-        ),
-        PopupMenuItem<String>(
-          value: '3000000',
-          child: Text('Até 3 Mbps', style: TextStyle(color: Colors.white)),
-        ),
-        PopupMenuItem<String>(
-          value: '5000000',
-          child: Text('Até 5 Mbps', style: TextStyle(color: Colors.white)),
-        ),
-      ],
-      icon: const Icon(Icons.hd_rounded, color: Colors.white),
-    );
-  }
+  // Quality selection is exposed through actual video tracks below.
+  // The current HLS ingest emits one rendition, so do not show bitrate
+  // choices that the manifest cannot honor.
+  Widget _qualityControls() => const SizedBox.shrink();
 
   Widget _trackControls(Tracks tracks) {
     final videos = tracks.video.where((track) => track.id != 'auto' && track.id != 'no').toList();
