@@ -11,12 +11,12 @@ void main() {
     );
   });
 
-  test('rejects Public Domain Mark as automatic clearance', () {
+  test('recognizes Public Domain Mark metadata for item-level review', () {
     expect(
       OpenRightsLicensePolicy.isPublicDomainOrCc0(
         'https://creativecommons.org/publicdomain/mark/1.0/',
       ),
-      isFalse,
+      isTrue,
     );
   });
 
