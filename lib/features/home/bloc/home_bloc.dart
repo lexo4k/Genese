@@ -66,7 +66,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               .toList(),
           rails: [
             if (partnerItems.isNotEmpty)
-              HomeRail(title: 'Catálogo de parceiros', items: partnerItems),
+              HomeRail(title: 'Catálogo TelaViva', items: partnerItems),
             HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
               'Cinema brasileiro recente',
