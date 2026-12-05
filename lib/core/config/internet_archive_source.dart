@@ -111,7 +111,7 @@ class InternetArchiveSource {
             id: 'internet-archive-$identifier',
             name: 'Internet Archive · '
                 '${candidateTitle.isEmpty ? identifier : candidateTitle}'
-                '${language == null ? '' : ' · Versão em $language'}',
+                '${language == null ? '' : ' · Idioma informado: $language'}',
             movieTemplate: type == MediaType.movie ? playableUrl : '',
             tvTemplate: type == MediaType.tv ? playableUrl : '',
           ));
