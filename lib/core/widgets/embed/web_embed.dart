@@ -112,17 +112,28 @@ class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
   }
 }
 class _SourceDiagnostic extends StatelessWidget {
-  const _SourceDiagnostic({required this.title,required this.detail});
+  const _SourceDiagnostic({required this.title, required this.detail});
   final String title;
   final String detail;
-  @override Widget build(BuildContext context)=>ColoredBox(
-    color:const Color(0xFF000000),
-    child:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(
-      mainAxisSize:MainAxisSize.min,children:[
-        const Icon(Icons.warning_amber_rounded,color:Colors.white70,size:34),
-        const SizedBox(height:12),
-        Text(title,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w600)),
-        const SizedBox(height:8),
-        Text(detail,textAlign:TextAlign.center,style:const TextStyle(color:Colors.white70)),
-      ])))));
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF000000),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: Colors.white70, size: 34),
+              const SizedBox(height: 12),
+              Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Text(detail, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
