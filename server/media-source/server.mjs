@@ -1,0 +1,177 @@
+import { createServer } from 'node:http';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, readFile, writeFile, rename, rm, stat } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
+import { pipeline } from 'node:stream/promises';
+import path from 'node:path';
+
+const PORT = Number(process.env.PORT || 8080);
+const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
+const MEDIA_DIR = path.join(DATA_DIR, 'media');
+const TMP_DIR = path.join(DATA_DIR, 'tmp');
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const SIGNING_SECRET = process.env.SIGNING_SECRET || '';
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
+const TOKEN_TTL_SECONDS = Number(process.env.TOKEN_TTL_SECONDS || 900);
+const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_BYTES || 20 * 1024 * 1024 * 1024);
+const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';
+const FFPROBE = process.env.FFPROBE_PATH || 'ffprobe';
+
+if (!ADMIN_TOKEN || ADMIN_TOKEN.length < 24) throw new Error('ADMIN_TOKEN must contain at least 24 characters');
+if (!SIGNING_SECRET || SIGNING_SECRET.length < 32) throw new Error('SIGNING_SECRET must contain at least 32 characters');
+if (!PUBLIC_BASE_URL) throw new Error('PUBLIC_BASE_URL is required (for example https://media.example.com)');
+
+await Promise.all([mkdir(MEDIA_DIR, { recursive: true }), mkdir(TMP_DIR, { recursive: true })]);
+
+const json = (res, status, value) => {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(value));
+};
+const safeId = value => /^[a-zA-Z0-9_-]{3,80}$/.test(value);
+const assetDir = id => path.join(MEDIA_DIR, id);
+const metadataPath = id => path.join(assetDir(id), 'asset.json');
+const isAdmin = req => {
+  const header = req.headers.authorization || '';
+  const supplied = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const a = Buffer.from(supplied), b = Buffer.from(ADMIN_TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+const sign = (id, expires) => createHmac('sha256', SIGNING_SECRET).update(id + ':' + expires).digest('hex');
+const validSignature = (id, expires, signature) => {
+  if (!/^\d+$/.test(expires || '') || Number(expires) < Math.floor(Date.now() / 1000)) return false;
+  const expected = Buffer.from(sign(id, expires), 'hex');
+  const actual = Buffer.from(signature || '', 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+};
+const playbackUrl = (id, relativePath, expires, signature) =>
+  PUBLIC_BASE_URL + '/v1/play/' + encodeURIComponent(id) + '/' +
+  relativePath.split('/').map(encodeURIComponent).join('/') +
+  '?expires=' + expires + '&sig=' + signature;
+const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
+const run = (command, args) => new Promise((resolve, reject) => {
+  const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr += chunk.toString(); if (stderr.length > 12000) stderr = stderr.slice(-12000); });
+  child.on('error', reject);
+  child.on('close', code => code === 0 ? resolve() : reject(new Error(stderr || command + ' exited ' + code)));
+});
+const sendFile = async (res, file, contentType) => {
+  const info = await stat(file);
+  res.writeHead(200, { 'content-type': contentType, 'content-length': info.size, 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff' });
+  createReadStream(file).pipe(res);
+};
+
+async function handle(req, res) {
+  const url = new URL(req.url, PUBLIC_BASE_URL);
+  if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, service: 'telaviva-media-source', version: 1 });
+  if (req.method === 'GET' && url.pathname === '/v1/catalog') {
+    const entries = [];
+    for (const name of await (await import('node:fs/promises')).readdir(MEDIA_DIR)) {
+      if (!safeId(name)) continue;
+      try {
+        const item = await readJson(metadataPath(name));
+        if (item.status === 'ready') entries.push({ id: item.id, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
+      } catch {}
+    }
+    return json(res, 200, { items: entries });
+  }
+
+  const adminMatch = url.pathname.match(/^\/v1\/admin\/assets\/([a-zA-Z0-9_-]{3,80})(?:\/(source))?$/);
+  if (adminMatch) {
+    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
+    const id = adminMatch[1];
+    if (req.method === 'POST' && !adminMatch[2]) {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) { size += chunk.length; if (size > 128 * 1024) return json(res, 413, { error: 'metadata_too_large' }); chunks.push(chunk); }
+      let body;
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'invalid_json' }); }
+      if (body.rightsConfirmed !== true || typeof body.rightsReference !== 'string' || !body.rightsReference.trim()) return json(res, 400, { error: 'rights_confirmation_required' });
+      if (typeof body.title !== 'string' || !body.title.trim() || !['movie', 'episode'].includes(body.kind)) return json(res, 400, { error: 'title_and_kind_required' });
+      if (body.rightsReference.length > 2000 || body.title.length > 300) return json(res, 400, { error: 'metadata_field_too_long' });
+      await mkdir(assetDir(id), { recursive: true });
+      const metadata = { id, title: body.title.trim(), kind: body.kind, synopsis: String(body.synopsis || '').slice(0, 4000), posterUrl: String(body.posterUrl || '').slice(0, 2000), audioLanguages: Array.isArray(body.audioLanguages) ? body.audioLanguages.slice(0, 20) : [], subtitleLanguages: Array.isArray(body.subtitleLanguages) ? body.subtitleLanguages.slice(0, 20) : [], rightsReference: body.rightsReference.trim(), rightsConfirmedAt: new Date().toISOString(), status: 'awaiting_upload', createdAt: new Date().toISOString() };
+      await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2), { flag: 'w' });
+      return json(res, 201, { asset: { id, status: metadata.status }, next: 'PUT /v1/admin/assets/' + id + '/source' });
+    }
+    if (req.method === 'PUT' && adminMatch[2] === 'source') {
+      let metadata;
+      try { metadata = await readJson(metadataPath(id)); } catch { return json(res, 404, { error: 'asset_not_registered' }); }
+      if (!['awaiting_upload', 'failed'].includes(metadata.status)) return json(res, 409, { error: 'asset_not_uploadable', status: metadata.status });
+      const tempFile = path.join(TMP_DIR, randomUUID() + '.upload');
+      let bytes = 0;
+      const limiter = async function* (source) {
+        for await (const chunk of source) {
+          bytes += chunk.length;
+          if (bytes > MAX_UPLOAD_BYTES) throw new Error('upload_limit_exceeded');
+          yield chunk;
+        }
+      };
+      try {
+        await pipeline(limiter(req), createWriteStream(tempFile, { flags: 'wx' }));
+        if (bytes < 1024) throw new Error('upload_too_small');
+        const probe = await new Promise((resolve, reject) => {
+          const child = spawn(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,codec_name', '-of', 'json', tempFile]);
+          let out = '', err = '';
+          child.stdout.on('data', c => out += c.toString());
+          child.stderr.on('data', c => err += c.toString());
+          child.on('error', reject);
+          child.on('close', code => code === 0 ? resolve(JSON.parse(out)) : reject(new Error(err || 'ffprobe_failed')));
+        });
+        if (!Array.isArray(probe.streams) || !probe.streams.some(s => s.codec_type === 'video')) throw new Error('video_stream_required');
+        const outputDir = path.join(assetDir(id), 'hls');
+        await rm(outputDir, { recursive: true, force: true });
+        await mkdir(outputDir, { recursive: true });
+        await run(FFMPEG, ['-hide_banner', '-y', '-i', tempFile, '-map', '0:v:0', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-f', 'hls', '-hls_time', '6', '-hls_playlist_type', 'vod', '-hls_segment_filename', path.join(outputDir, 'segment_%05d.ts'), path.join(outputDir, 'master.m3u8')]);
+        metadata.status = 'ready';
+        metadata.durationSeconds = Number(probe.format?.duration || 0);
+        metadata.sourceBytes = bytes;
+        metadata.readyAt = new Date().toISOString();
+        await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2));
+        return json(res, 201, { asset: { id, status: 'ready', durationSeconds: metadata.durationSeconds }, playback: '/v1/play/' + id + '/master.m3u8' });
+      } catch (error) {
+        metadata.status = 'failed';
+        metadata.processingError = String(error.message || error).slice(0, 1000);
+        await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2)).catch(() => {});
+        return json(res, 422, { error: 'media_processing_failed', detail: metadata.processingError });
+      } finally {
+        await rm(tempFile, { force: true }).catch(() => {});
+      }
+    }
+    return json(res, 405, { error: 'method_not_allowed' });
+  }
+
+  const playMatch = url.pathname.match(/^\/v1\/play\/([a-zA-Z0-9_-]{3,80})\/(.+)$/);
+  if (req.method === 'GET' && playMatch) {
+    const id = playMatch[1], relative = playMatch[2];
+    const expires = url.searchParams.get('expires'), signature = url.searchParams.get('sig');
+    if (!validSignature(id, expires, signature)) return json(res, 403, { error: 'playback_token_invalid_or_expired' });
+    if (relative.includes('..') || relative.includes('\\') || relative.startsWith('/')) return json(res, 400, { error: 'invalid_media_path' });
+    let metadata;
+    try { metadata = await readJson(metadataPath(id)); } catch { return json(res, 404, { error: 'asset_not_found' }); }
+    if (metadata.status !== 'ready') return json(res, 404, { error: 'asset_not_ready' });
+    const file = path.resolve(assetDir(id), 'hls', relative);
+    if (!file.startsWith(path.resolve(assetDir(id), 'hls') + path.sep)) return json(res, 400, { error: 'invalid_media_path' });
+    if (relative.endsWith('.m3u8')) {
+      let manifest;
+      try { manifest = await readFile(file, 'utf8'); } catch { return json(res, 404, { error: 'media_file_not_found' }); }
+      const rewritten = manifest.split('\n').map(line => {
+        const trimmed = line.trim();
+        return trimmed && !trimmed.startsWith('#') ? playbackUrl(id, trimmed, expires, signature) : line;
+      }).join('\n');
+      res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'private, no-store', 'access-control-allow-origin': '*' });
+      return res.end(rewritten);
+    }
+    const types = { '.ts': 'video/mp2t', '.m4s': 'video/iso.segment', '.mp4': 'video/mp4', '.aac': 'audio/aac' };
+    return sendFile(res, file, types[path.extname(file)] || 'application/octet-stream');
+  }
+  return json(res, 404, { error: 'not_found' });
+}
+
+createServer((req, res) => {
+  handle(req, res).catch(error => {
+    if (!res.headersSent) json(res, 500, { error: 'internal_error', detail: String(error.message || error).slice(0, 500) });
+    else res.destroy(error);
+  });
+}).listen(PORT, '0.0.0.0', () => process.stdout.write('TelaViva media source listening on ' + PORT + '\n'));
