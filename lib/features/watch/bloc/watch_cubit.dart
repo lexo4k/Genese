@@ -22,6 +22,7 @@ class WatchState extends Equatable {
     this.episode,
     this.error,
     this.requestedKind,
+    this.sourcesExhausted = false,
     List<StreamSource>? sources,
   }) : sources = sources ?? StreamSources.all;
 
@@ -32,6 +33,7 @@ class WatchState extends Equatable {
   final int? episode;
   final String? error;
   final PlaybackKind? requestedKind;
+  final bool sourcesExhausted;
   final List<StreamSource> sources;
 
   StreamSource? get activeSource =>
@@ -48,6 +50,9 @@ class WatchState extends Equatable {
   }
 
   PlaybackKind get kind {
+    if (sourcesExhausted && requestedKind != PlaybackKind.trailer) {
+      return PlaybackKind.nothing;
+    }
     if (requestedKind == PlaybackKind.trailer) {
       return hasTrailer ? PlaybackKind.trailer : PlaybackKind.nothing;
     }
@@ -78,6 +83,7 @@ class WatchState extends Equatable {
     String? error,
     PlaybackKind? Function()? requestedKind,
     List<StreamSource>? sources,
+    bool? sourcesExhausted,
   }) => WatchState(
     sources: sources ?? this.sources,
     status: status ?? this.status,
@@ -87,11 +93,12 @@ class WatchState extends Equatable {
     episode: episode ?? this.episode,
     error: error,
     requestedKind: requestedKind == null ? this.requestedKind : requestedKind(),
+    sourcesExhausted: sourcesExhausted ?? this.sourcesExhausted,
   );
 
   @override
   List<Object?> get props =>
-      [status, detail, sourceIndex, season, episode, error, requestedKind, sources];
+      [status, detail, sourceIndex, season, episode, error, requestedKind, sourcesExhausted, sources];
 }
 
 class WatchCubit extends Cubit<WatchState> {
@@ -123,7 +130,7 @@ class WatchCubit extends Cubit<WatchState> {
   final int id;
 
   Future<void> load() async {
-    emit(state.copyWith(status: WatchStatus.loading));
+    emit(state.copyWith(status: WatchStatus.loading, sourcesExhausted: false));
     try {
       final detail = await _repository.detail(type, id);
       if (isClosed) return;
@@ -257,6 +264,7 @@ class WatchCubit extends Cubit<WatchState> {
     emit(state.copyWith(
       sourceIndex: index,
       requestedKind: () => PlaybackKind.source,
+      sourcesExhausted: false,
     ));
   }
 
@@ -272,7 +280,11 @@ class WatchCubit extends Cubit<WatchState> {
       emit(state.copyWith(
         sourceIndex: nextIndex,
         requestedKind: () => PlaybackKind.source,
+        sourcesExhausted: false,
       ));
+    } else {
+      // Do not leave the failed source mounted after every candidate failed.
+      emit(state.copyWith(sourcesExhausted: true));
     }
   }
 
@@ -296,6 +308,7 @@ class WatchCubit extends Cubit<WatchState> {
       episode: episode.episodeNumber,
       sources: retainedSources,
       sourceIndex: retainedIndex < 0 ? 0 : retainedIndex,
+      sourcesExhausted: false,
     ));
     if (detail == null || type != MediaType.tv) return;
     final discovered = await _discoverSources(
