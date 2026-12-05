@@ -8,7 +8,6 @@ import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/core/widgets/meta_bar.dart';
 import 'package:telaviva/core/widgets/selectable_copy.dart';
-import 'package:telaviva/core/widgets/sprocket_rail.dart';
 import 'package:telaviva/core/widgets/wordmark.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -34,7 +33,6 @@ class AppFooter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SprocketRail(lit: false),
           Container(
             width: double.infinity,
             color: AppColors.soot.withValues(alpha: 0.4),
