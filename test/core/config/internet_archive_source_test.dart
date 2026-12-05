@@ -42,6 +42,15 @@ void main() {
     expect(InternetArchiveSource.languageMetadataPriority('English'), 0);
   });
 
+  test('only exposes containers supported by mobile Chromium on web', () {
+    expect(InternetArchiveSource.isBrowserPlayableFile('film.mp4'), isTrue);
+    expect(InternetArchiveSource.isBrowserPlayableFile('film.m4v'), isTrue);
+    expect(InternetArchiveSource.isBrowserPlayableFile('film.webm'), isTrue);
+    expect(InternetArchiveSource.isBrowserPlayableFile('film.mkv'), isFalse);
+    expect(InternetArchiveSource.isBrowserPlayableFile('film.avi'), isFalse);
+    expect(InternetArchiveSource.isBrowserPlayableFile('film.mpg'), isFalse);
+  });
+
   test('does not expose episode sources for a movie request mismatch', () async {
     final sources = await InternetArchiveSource.findAll(
       title: '',
