@@ -28,8 +28,8 @@ test('builds an HLS master with selectable audio renditions and PT-BR default', 
   ]);
   const map = args[args.indexOf('-var_stream_map') + 1];
   assert.match(map, /v:0,agroup:audio/);
-  assert.match(map, /a:1,agroup:audio,language:por,name:PT-BR,default:yes/);
-  assert.match(map, /a:0,agroup:audio,language:eng/);
+  assert.match(map, /a:0,agroup:audio,language:por,name:PT-BR,default:yes/);
+  assert.match(map, /a:1,agroup:audio,language:eng/);
   assert.ok(args.includes('master.m3u8'));
   assert.ok(args.includes('/tmp/output/stream_%v.m3u8'));
 });
