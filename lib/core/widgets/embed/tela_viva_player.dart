@@ -202,8 +202,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       'español': 'Espanhol',
       'fr': 'Francês',
       'fra': 'Francês',
-      'french': 'Francês',
       'fre': 'Francês',
+      'french': 'Francês',
       'de': 'Alemão',
       'deu': 'Alemão',
       'ger': 'Alemão',
@@ -235,8 +235,32 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     final cleanTitle = title?.trim() ?? '';
     final languageName = _friendlyLanguage(language);
     final genericTitle = RegExp(
-      r'^(track|audio|subtitle|stream)\\s*\\d*
+      r'^(track|audio|subtitle|stream)\s*\d*$',
+      caseSensitive: false,
+    ).hasMatch(cleanTitle);
+    if (cleanTitle.isEmpty || genericTitle) {
+      return languageName.isNotEmpty ? languageName : fallback;
+    }
+    final titleName = _friendlyLanguage(cleanTitle);
+    if (titleName != cleanTitle) return titleName;
+    if (languageName.isNotEmpty &&
+        languageName.toLowerCase() != cleanTitle.toLowerCase()) {
+      return '$languageName · $cleanTitle';
+    }
+    return cleanTitle;
+  }
 
+  String _audioLabel(AudioTrack track) => _trackLabel(
+        title: track.title,
+        language: track.language,
+        fallback: track.codec ?? 'Áudio ${track.id}',
+      );
+
+  String _subtitleLabel(SubtitleTrack track) => _trackLabel(
+        title: track.title,
+        language: track.language,
+        fallback: 'Legenda ${track.id}',
+      );
   Future<void> _showExternalTrackDialog({required bool subtitle}) async {
     final field = TextEditingController();
     final uri = await showDialog<String>(
