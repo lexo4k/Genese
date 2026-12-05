@@ -353,7 +353,7 @@ class _BottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 58,
+          height: 66,
           child: Row(
             children: [
               for (final destination in navDestinations)
@@ -390,13 +390,13 @@ class _BottomItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(destination.icon, size: 21, color: color),
+            Icon(destination.icon, size: 23, color: color),
             const SizedBox(height: 3),
             Text(
               destination.label,
               style: AppTypography.monoStyle(
-                size: 9,
-                letterSpacing: 0.6,
+                size: 9.5,
+                letterSpacing: 0.45,
                 color: color,
               ),
             ),
