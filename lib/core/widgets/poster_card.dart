@@ -57,23 +57,24 @@ class PosterCard extends HookWidget {
                     duration: Motion.base,
                     curve: Curves.easeOutCubic,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Radii.md),
+                      borderRadius: BorderRadius.circular(Radii.lg),
                       border: Border.all(
-                        color: active ? AppColors.lamp : AppColors.ash,
+                        color: active ? AppColors.lamp : AppColors.ash.withValues(alpha: 0.72),
+                        width: active ? 1.6 : 0.8,
                       ),
                       boxShadow: active
                           ? [
                               BoxShadow(
                                 color: AppColors.lampGlow(0.18),
-                                blurRadius: 28,
-                                spreadRadius: -4,
-                                offset: const Offset(0, 10),
+                                blurRadius: 34,
+                                spreadRadius: -5,
+                                offset: const Offset(0, 14),
                               ),
                             ]
                           : null,
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Radii.md - 1),
+                      borderRadius: BorderRadius.circular(Radii.lg - 1),
                       child: AspectRatio(
                         aspectRatio: 2 / 3,
                         child: Stack(
@@ -95,8 +96,8 @@ class PosterCard extends HookWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodyStyle(
-                      size: 13.5,
-                      weight: 600,
+                      size: 14,
+                      weight: 700,
                       color: active ? AppColors.emulsion : AppColors.screen,
                     ),
                   ),
