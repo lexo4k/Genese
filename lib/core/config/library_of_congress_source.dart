@@ -116,7 +116,7 @@ class LibraryOfCongressSource {
 
   static List<String> _extractHttpsUrls(Object? value) {
     final text = value is List ? value.join(' ') : value?.toString() ?? '';
-    return RegExp(r'https://[^\s<>"\']+')
+    return RegExp(r'https://[^\s<>]+')
         .allMatches(text)
         .map((match) => match.group(0)!)
         .toList(growable: false);
