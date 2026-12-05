@@ -62,6 +62,51 @@ Content-Type: application/octet-stream
 
 4. Publicly cleared assets are served through stable catalogue routes: movie `/v1/public/movie/{tmdbId}/master.m3u8`; episode `/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8`. Only processed assets with a registered rights reference are exposed. These URLs are public: upload only content whose license permits public streaming.
 
+## SoFast and O2 Play partner catalog feeds
+
+The media origin accepts a normalized partner feed after the provider has supplied its feed/API credentials and delivery specification. The importer is deliberately server-side: provider credentials and stream URLs are never compiled into the Flutter APK.
+
+Configure the exact HTTPS CDN hostnames authorized by each provider:
+
+```sh
+SOFAST_STREAM_HOSTS=cdn.provider.example,video.provider.example
+O2PLAY_STREAM_HOSTS=delivery.partner.example
+```
+
+Push a provider-delivered JSON feed to the matching authenticated endpoint:
+
+```http
+POST /v1/admin/partners/sofast/catalog
+Authorization: Bearer ADMIN_TOKEN
+Content-Type: application/json
+
+{
+  "items": [{
+    "id": "sofast-film-001",
+    "providerAssetId": "provider-reference",
+    "tmdbId": 12345,
+    "kind": "movie",
+    "title": "Licensed film title",
+    "synopsis": "Synopsis supplied by the provider",
+    "posterUrl": "https://artwork.example/poster.jpg",
+    "businessModel": "AVOD",
+    "territories": ["BR"],
+    "validFrom": "2026-01-01T00:00:00Z",
+    "validUntil": "2027-01-01T00:00:00Z",
+    "format": "hls",
+    "playbackUrl": "https://cdn.provider.example/title/master.m3u8",
+    "audioLanguages": ["pt-BR"],
+    "subtitleLanguages": ["pt-BR"],
+    "rightsConfirmed": true,
+    "rightsReference": "provider contract / title rights schedule reference"
+  }]
+}
+```
+
+Use `/v1/admin/partners/o2play/catalog` for O2 Play deliveries with the same normalized schema. Series episodes use `kind: "episode"`, plus `seasonNumber` and `episodeNumber`. Each record must include Brazil territory, a valid rights window, an internal rights reference and an HTTPS HLS URL hosted on the provider's configured allowlist. The importer returns per-record errors instead of silently accepting malformed entries.
+
+Imported metadata appears in `GET /v1/catalog`. The existing TelaViva playback route resolves matching Brazilian AVOD/FVOD HLS assets and redirects the built-in player to the provider stream. SVOD and TVOD entries remain catalogued but are not exposed through the public playback route until account entitlements and purchase/subscription checks are implemented. The SoFast and O2 Play feeds are not public APIs: their actual schema, credentials, permitted CDN hosts and title rights must be supplied through the commercial onboarding/delivery process. This adapter is ready for that provider handoff; it does not claim a live provider connection before credentials and a real feed have been configured.
+
 ## Production hardening before public launch
 
 - Replace operator-supplied rights confirmation with a verified rights-management workflow and audit trail.
