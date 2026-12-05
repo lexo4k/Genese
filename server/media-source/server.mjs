@@ -70,6 +70,9 @@ const sendFile = async (res, file, contentType) => {
 async function handle(req, res) {
   const url = new URL(req.url, PUBLIC_BASE_URL);
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, service: 'telaviva-media-source', version: 1 });
+  if (req.method === 'GET' && url.pathname === '/v1/partners/status') {
+    return json(res, 200, { providers: await partnerCatalog.status() });
+  }
   if (req.method === 'GET' && url.pathname === '/v1/catalog') {
     const entries = [];
     for (const name of await (await import('node:fs/promises')).readdir(MEDIA_DIR)) {
@@ -126,6 +129,7 @@ async function handle(req, res) {
       if (body.rightsReference.length > 2000 || body.title.length > 300) return json(res, 400, { error: 'metadata_field_too_long' });
       await mkdir(assetDir(id), { recursive: true });
       const metadata = { id, tmdbId: Number(body.tmdbId), seasonNumber: body.kind === 'episode' ? Number(body.seasonNumber) : null, episodeNumber: body.kind === 'episode' ? Number(body.episodeNumber) : null, title: body.title.trim(), kind: body.kind, synopsis: String(body.synopsis || '').slice(0, 4000), posterUrl: String(body.posterUrl || '').slice(0, 2000), audioLanguages: Array.isArray(body.audioLanguages) ? body.audioLanguages.slice(0, 20) : [], subtitleLanguages: Array.isArray(body.subtitleLanguages) ? body.subtitleLanguages.slice(0, 20) : [], rightsReference: body.rightsReference.trim(), rightsConfirmedAt: new Date().toISOString(), status: 'awaiting_upload', createdAt: new Date().toISOString() };
+      await mkdir(assetDir(id), { recursive: true });
       await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2), { flag: 'w' });
       return json(res, 201, { asset: { id, status: metadata.status }, next: 'PUT /v1/admin/assets/' + id + '/source' });
     }
@@ -278,16 +282,16 @@ const syncPartnerFeeds = async () => {
     partnerSyncRunning = false;
   }
 };
+setTimeout(syncPartnerFeeds, 5000);
+setInterval(syncPartnerFeeds, Math.max(15, Number(process.env.PARTNER_SYNC_INTERVAL_MINUTES || 360)) * 60 * 1000).unref();
 
-const syncIntervalMs = Math.max(15 * 60 * 1000, Number(process.env.PARTNER_SYNC_INTERVAL_MS || 6 * 60 * 60 * 1000));
-createServer((req, res) => {
+const server = createServer((req, res) => {
   handle(req, res).catch(error => {
-    if (!res.headersSent) json(res, 500, { error: 'internal_error', detail: String(error.message || error).slice(0, 500) });
-    else res.destroy(error);
+    process.stderr.write(String(error.stack || error) + '\n');
+    if (!res.headersSent) json(res, 500, { error: 'internal_error' });
+    else res.destroy();
   });
-}).listen(PORT, '0.0.0.0', () => {
+});
+server.listen(PORT, '0.0.0.0', () => {
   process.stdout.write('TelaViva media source listening on ' + PORT + '\n');
-  void syncPartnerFeeds();
-  const timer = setInterval(() => void syncPartnerFeeds(), syncIntervalMs);
-  timer.unref();
 });

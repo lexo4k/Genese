@@ -64,6 +64,16 @@ test('imports only rights-declared Brazil HLS assets and exposes free models', a
       await catalog.resolvePlayback({ tmdbId: 789, kind: 'movie', territory: 'BR' }),
       null,
     );
+    const status = await catalog.status();
+    assert.deepEqual(status.find(item => item.provider === 'sofast'), {
+      provider: 'sofast',
+      feedConfigured: false,
+      playbackConfigured: true,
+      importedTitles: 3,
+      playableFreeTitles: 2,
+    });
+    assert.equal(JSON.stringify(status).includes('contract-001'), false);
+    assert.equal(JSON.stringify(status).includes('cdn.sofast.example'), false);
   } finally {
     if (previous === undefined) delete process.env.SOFAST_STREAM_HOSTS;
     else process.env.SOFAST_STREAM_HOSTS = previous;

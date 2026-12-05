@@ -35,6 +35,30 @@ export async function createPartnerCatalog(dataDir) {
     return entries;
   }
 
+  async function status() {
+    const entries = await all();
+    return ['sofast', 'o2play'].map(provider => {
+      const prefix = provider === 'sofast' ? 'SOFAST' : 'O2PLAY';
+      const providerItems = entries.filter(item => item.provider === provider);
+      const feedConfigured = Boolean(
+        process.env[prefix + '_CATALOG_FEED_URL'] &&
+        process.env[prefix + '_API_TOKEN'] &&
+        parseHosts(process.env[prefix + '_FEED_HOSTS']).length
+      );
+      const playbackConfigured = parseHosts(process.env[prefix + '_STREAM_HOSTS']).length > 0;
+      return {
+        provider,
+        feedConfigured,
+        playbackConfigured,
+        importedTitles: providerItems.length,
+        playableFreeTitles: providerItems.filter(item =>
+          ['AVOD', 'FVOD'].includes(item.businessModel) &&
+          item.territories?.includes('BR') && isWithinRightsWindow(item)
+        ).length,
+      };
+    });
+  }
+
   async function ingest(provider, body) {
     if (!['sofast', 'o2play'].includes(provider)) {
       throw new Error('unsupported_partner');
@@ -171,5 +195,5 @@ export async function createPartnerCatalog(dataDir) {
     return candidates[0]?.playbackUrl || null;
   }
 
-  return { ingest, sync, publicItems, resolvePlayback };
+  return { ingest, sync, status, publicItems, resolvePlayback };
 }
