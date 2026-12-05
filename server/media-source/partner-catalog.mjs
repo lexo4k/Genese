@@ -52,7 +52,7 @@ export async function createPartnerCatalog(dataDir) {
   async function status() {
     const entries = await all();
     const configured = Object.keys(await savedConfig()).filter(isValidProvider);
-    const providers = [...new Set(['sofast', 'o2play', ...configured])].sort();
+    const providers = [...new Set(['sofa_dgtl', 'encripta', 'box_brazil', 'sato_company', 'synapse_distribution', ...configured])].sort();
     return Promise.all(providers.map(async provider => {
       const config = await providerConfig(provider);
       const providerItems = entries.filter(item => item.provider === provider);
