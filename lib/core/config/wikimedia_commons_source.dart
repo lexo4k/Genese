@@ -3,8 +3,8 @@ import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/open_rights_license_policy.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
-/// Finds video files hosted by Wikimedia Commons and only accepts files whose
-/// published metadata publishes the canonical CC0 1.0 license URL.
+/// Finds Wikimedia Commons video files whose published metadata declares CC0
+/// or a Public Domain Mark. Each file's rights statement still requires review.
 class WikimediaCommonsSource {
   WikimediaCommonsSource._();
 
