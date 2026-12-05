@@ -214,6 +214,7 @@ async function handle(req, res) {
       async function load(){const root=document.getElementById('items');root.textContent='Carregando…';try{const r=await fetch('/v1/admin/rights/submissions',{headers:auth()});const j=await r.json();if(!r.ok)throw Error(j.error);root.replaceChildren();if(!j.items.length){root.textContent='Nenhuma submissão.';return}for(const x of j.items){const d=document.createElement('section');d.className='item';const pre=document.createElement('pre');pre.textContent=JSON.stringify(x,null,2);d.append(pre);if(['pending_review','needs_changes'].includes(x.status)){for(const [label,value] of [['Aprovar','approved'],['Solicitar ajustes','needs_changes'],['Rejeitar','rejected']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>act(x.id,value);d.append(b)}}root.append(d)}}catch(e){root.textContent='Erro: '+e.message}}load();</script></main></html>`);
   }
   if (req.method === 'POST' && url.pathname === '/v1/creators/submissions') {
+    if (process.env.PERSISTENT_STORAGE_CONFIRMED !== 'true') return json(res, 503, { error: 'creator_intake_paused_until_durable_storage_is_configured' });
     const chunks=[]; let size=0;
     for await (const chunk of req) { size+=chunk.length; if(size>128*1024) return json(res,413,{error:'submission_too_large'}); chunks.push(chunk); }
     let body; try { body=JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res,400,{error:'invalid_json'}); }
