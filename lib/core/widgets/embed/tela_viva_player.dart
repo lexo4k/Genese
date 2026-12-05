@@ -106,26 +106,59 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     }
   }
 
-  /// Prefer a Portuguese dub whenever the source exposes one. Keep the
-  /// provider's automatic/default track when no Portuguese track is available.
-  Future<void> _preferPortugueseAudio() async {
-    bool isPortuguese(AudioTrack track) {
-      final language = (track.language ?? '').toLowerCase().replaceAll('_', '-');
-      final title = (track.title ?? '').toLowerCase();
-      return language == 'pt' ||
-          language.startsWith('pt-') ||
-          title.contains('português') ||
-          title.contains('portugues') ||
-          title.contains('portuguese') ||
-          title.contains('brasil') ||
-          title.contains('brazil');
-    }
+  /// Returns a positive score only for Portuguese audio tracks. Brazilian
+  /// Portuguese is preferred over generic Portuguese and European Portuguese;
+  /// explicit dub labels win over tracks marked as original/commentary.
+  int _portugueseAudioPriority(AudioTrack track) {
+    final language = (track.language ?? '')
+        .toLowerCase()
+        .replaceAll('_', '-')
+        .trim();
+    final title = (track.title ?? '').toLowerCase();
+    final metadata = '$language $title';
+    final isPortuguese = language == 'pt' ||
+        language == 'por' ||
+        language.startsWith('pt-') ||
+        title.contains('português') ||
+        title.contains('portugues') ||
+        title.contains('portuguese') ||
+        title.contains('brasil') ||
+        title.contains('brazil');
+    if (!isPortuguese) return 0;
 
+    final isBrazilian = language == 'pt-br' ||
+        language == 'por-br' ||
+        title.contains('brasil') ||
+        title.contains('brazil') ||
+        title.contains('brazilian');
+    final isEuropean = language == 'pt-pt' ||
+        title.contains('portugal') ||
+        title.contains('european portuguese');
+    var score = isBrazilian ? 300 : (isEuropean ? 100 : 200);
+
+    if (RegExp(r'\\b(dub|dubbed|dublado|dublagem|dubbing)\\b')
+        .hasMatch(metadata)) {
+      score += 50;
+    }
+    if (RegExp(r'\\b(commentary|comentários|comentarios|audio description|audiodescrição|audiodescricao)\\b')
+        .hasMatch(metadata)) {
+      score -= 150;
+    }
+    if (RegExp(r'\\b(original|orig)\\b').hasMatch(metadata)) {
+      score -= 25;
+    }
+    return score;
+  }
+
+  /// Selects the best Portuguese dub exposed by the media itself. If no
+  /// Portuguese audio exists, leaves the source's automatic/default track.
+  Future<void> _preferPortugueseAudio() async {
     var tracks = _player.state.tracks.audio;
-    if (!tracks.any(isPortuguese)) {
+    if (!tracks.any((track) => _portugueseAudioPriority(track) > 0)) {
       try {
         final updated = await _player.stream.tracks
-            .firstWhere((value) => value.audio.any(isPortuguese))
+            .firstWhere((value) => value.audio
+                .any((track) => _portugueseAudioPriority(track) > 0))
             .timeout(const Duration(seconds: 4));
         tracks = updated.audio;
       } on TimeoutException {
@@ -134,13 +167,17 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         return;
       }
     }
-    final preferred = tracks.where(isPortuguese).firstOrNull;
-    if (preferred != null) {
-      try {
-        await _player.setAudioTrack(preferred);
-      } on Object {
-        // A stream can disappear while its tracks are being enumerated.
-      }
+
+    final preferred = tracks
+        .where((track) => _portugueseAudioPriority(track) > 0)
+        .sorted((a, b) => _portugueseAudioPriority(b)
+            .compareTo(_portugueseAudioPriority(a)))
+        .firstOrNull;
+    if (preferred == null) return;
+    try {
+      await _player.setAudioTrack(preferred);
+    } on Object {
+      // A stream can disappear while its tracks are being enumerated.
     }
   }
 
