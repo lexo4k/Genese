@@ -56,6 +56,7 @@ jobs:
       - name: Inspect integrated playback sources
         env:
           TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+          TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL }}
         shell: bash
         run: |
           python - <<'PY'
@@ -81,7 +82,7 @@ jobs:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
           TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
           TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
-        run: flutter build web --release --base-href "/Genese/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES"
+        run: flutter build web --release --base-href "/Genese/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL"
       - uses: actions/configure-pages@v5
         with:
           enablement: true
