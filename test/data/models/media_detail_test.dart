@@ -39,6 +39,13 @@ void main() {
             'official': true,
           },
           {
+            'key': 'featurette',
+            'name': 'Behind the scenes',
+            'site': 'YouTube',
+            'type': 'Featurette',
+            'official': true,
+          },
+          {
             'key': 'nope',
             'name': 'Vimeo cut',
             'site': 'Vimeo',
@@ -68,8 +75,31 @@ void main() {
         type: MediaType.movie,
       );
 
-      expect(detail.videos, hasLength(2));
+      expect(detail.videos, hasLength(3));
       expect(detail.trailer?.key, 'xyz');
+    });
+
+    test('does not expose a featurette as the trailer action', () {
+      final detail = MediaDetail.fromJson(
+        payload(
+          extra: {
+            'videos': {
+              'results': [
+                {
+                  'key': 'featurette',
+                  'name': 'Behind the scenes',
+                  'site': 'YouTube',
+                  'type': 'Featurette',
+                  'official': true,
+                },
+              ],
+            },
+          },
+        ),
+        type: MediaType.movie,
+      );
+
+      expect(detail.trailer, isNull);
     });
 
     test('formats runtime for the reader, not the API', () {
