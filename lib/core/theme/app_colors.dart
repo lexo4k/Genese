@@ -3,35 +3,35 @@ import 'package:flutter/material.dart';
 /// TelaViva runs on a projection-booth palette: a cool screen in front of you,
 /// a warm tungsten lamp behind you. Everything else is the dark of the room.
 abstract final class AppColors {
-  /// The dark of the room.
-  static const ink = Color(0xFF0A0B0D);
+  /// TelaViva's midnight-blue canvas.
+  static const ink = Color(0xFF080D18);
 
-  /// Raised surfaces — cards, sheets, the top rail.
-  static const soot = Color(0xFF14161A);
+  /// Raised surfaces — cards, sheets, and navigation.
+  static const soot = Color(0xFF111B2B);
 
-  /// Slightly lifted surface for hovered/active chrome.
-  static const soot2 = Color(0xFF1B1E24);
+  /// Lifted surface for hover and active states.
+  static const soot2 = Color(0xFF19263A);
 
   /// Hairlines and borders.
-  static const ash = Color(0xFF232830);
+  static const ash = Color(0xFF26364D);
 
   /// Primary text — warm white, like exposed film emulsion.
-  static const emulsion = Color(0xFFF4F1EC);
+  static const emulsion = Color(0xFFF2F7FF);
 
   /// Secondary text — the cool silver of a lit screen.
-  static const screen = Color(0xFF97A3B2);
+  static const screen = Color(0xFFA7B8CE);
 
   /// Tertiary text and disabled states.
-  static const screenDim = Color(0xFF5C6673);
+  static const screenDim = Color(0xFF657991);
 
-  /// The projector lamp. TelaViva's one warm accent.
-  static const lamp = Color(0xFFFFC24B);
+  /// TelaViva's signature turquoise accent.
+  static const lamp = Color(0xFF39D6C5);
 
-  /// The hot tip of the filament. Live, airing, and error states only.
-  static const filament = Color(0xFFFF5E3A);
+  /// Secondary violet accent for secondary actions and highlights.
+  static const filament = Color(0xFF9B8CFF);
 
   /// Success / "in your list".
-  static const verdant = Color(0xFF4ADE80);
+  static const verdant = Color(0xFF62D995);
 
   /// Warm glow cast by the lamp, for rim lights and focus rings.
   static Color lampGlow(double opacity) => lamp.withValues(alpha: opacity);
@@ -59,5 +59,5 @@ abstract final class AppColors {
   );
 
   /// Poster placeholder while artwork loads.
-  static const posterPlaceholder = Color(0xFF191C21);
+  static const posterPlaceholder = Color(0xFF142238);
 }
