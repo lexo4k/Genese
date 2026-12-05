@@ -43,6 +43,18 @@ void main() {
       expect(state.playbackUrl, 'https://example.com/movie/603');
     });
 
+    test('marks playback exhausted after every source fails', () {
+      final state = WatchState(
+        detail: detail(),
+        sources: const [library],
+        sourcesExhausted: true,
+      );
+
+      expect(state.kind, PlaybackKind.nothing);
+      expect(state.playbackUrl, isNull);
+      expect(state.sourcesExhausted, isTrue);
+    });
+
     test('asking to watch never silently substitutes the trailer', () {
       // The regression this guards: with no source configured, "Watch" used
       // to quietly play the trailer, which reads as the feature failing to
