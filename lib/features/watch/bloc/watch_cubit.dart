@@ -267,7 +267,7 @@ class WatchCubit extends Cubit<WatchState> {
         const [],
       ),
     ]);
-    final offset = type == MediaType.movie ? 3 : 1;
+    final offset = type == MediaType.movie ? 3 : 0;
     return [
       if (type == MediaType.movie && results[0] is StreamSource)
         results[0]! as StreamSource,
