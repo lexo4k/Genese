@@ -25,6 +25,9 @@ abstract final class AppConfig {
   /// JSON array describing licensed playback sources supplied at build time.
   static const streamSourcesJson = String.fromEnvironment('TELAVIVA_SOURCES');
 
+  /// Public base URL of the self-hosted TelaViva media origin.
+  static const mediaSourceBaseUrl = String.fromEnvironment('TELAVIVA_MEDIA_SOURCE_URL');
+
   static const tmdbBaseUrl = 'https://api.themoviedb.org/3';
   static const tmdbImageBaseUrl = 'https://image.tmdb.org/t/p';
 
