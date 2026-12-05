@@ -40,6 +40,7 @@ class NavDestination {
 
 const navDestinations = [
   NavDestination('Início', '/', Icons.home_rounded),
+  NavDestination('Grátis', '/free', Icons.play_circle_outline_rounded),
   NavDestination('Filmes', '/movies', Icons.movie_rounded),
   NavDestination('Séries', '/series', Icons.live_tv_rounded),
   NavDestination('Ao vivo', '/live', Icons.live_tv_rounded),
