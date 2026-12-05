@@ -181,10 +181,7 @@ class InternetArchiveSource {
       for (final candidate in candidates) {
         final filename = candidate['name']?.toString();
         if (filename == null || filename.isEmpty) continue;
-        final url = Uri.https(
-          'archive.org',
-          '/download/$identifier/${Uri.encodeComponent(filename)}',
-        ).toString();
+        final url = buildDownloadUrl(identifier, filename);
         if (await _isReachableMedia(url)) return url;
       }
       return null;
@@ -194,6 +191,12 @@ class InternetArchiveSource {
       return null;
     }
   }
+
+  /// Builds an Archive.org URL from the raw filename. Uri.https encodes
+  /// spaces and reserved characters itself; pre-encoding here double-escapes
+  /// percent signs and makes filenames containing spaces return 404.
+  static String buildDownloadUrl(String identifier, String filename) =>
+      Uri.https('archive.org', '/download/$identifier/$filename').toString();
 
   /// Browser-safe containers supported by common Chromium mobile builds.
   static bool isBrowserPlayableFile(String filename) {
