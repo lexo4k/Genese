@@ -140,9 +140,9 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
    const lang=String(track.lang||'').toLowerCase().replaceAll('_','-');
    const name=String(track.name||track.label||'').toLowerCase();
    const meta=lang+' '+name;
-   if(/(^|[\\s_-])(pt-pt|portugal|european portuguese)([\\s_-]|$)/.test(meta))return 0;
+   if(/(^|[\\s_-])(pt-pt|portugal|european portuguese)([\\s_-]|\$)/.test(meta))return 0;
    if(/pt-br|por-br|brazilian|brasil|brazil/.test(meta))return 300;
-   if(/(^|[\\s_-])(pt|por|portuguese|portugues)([\\s_-]|$)/.test(meta))return 200;
+   if(/(^|[\\s_-])(pt|por|portuguese|portugues)([\\s_-]|\$)/.test(meta))return 200;
    return 0;
  }
  function setupTracks(){
