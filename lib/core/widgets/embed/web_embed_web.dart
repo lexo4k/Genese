@@ -52,7 +52,7 @@ Widget _buildFrame(String url, {required bool media}) {
 }
 
 String _playerDocument(String url) {
-  final safeUrl = jsonEncode(url).replaceAll('<', r'\\u003C');
+  final safeUrl = jsonEncode(url).replaceAll('<', r'\u003C');
   return '''
 <!doctype html>
 <html lang="pt-BR">
