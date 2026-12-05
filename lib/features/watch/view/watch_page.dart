@@ -458,7 +458,7 @@ class _BelowStage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (hasChoice) ...[
-          const Eyebrow('Reproduzindo'),
+          const Eyebrow('Fontes encontradas'),
           const SizedBox(height: Insets.xs),
           _PlaybackSwitcher(state: state),
           const SizedBox(height: Insets.xs),
@@ -500,6 +500,9 @@ class _PlaybackSwitcher extends StatelessWidget {
             icon: Icons.play_arrow_rounded,
             selected: onSource && i == state.sourceIndex,
             isDefault: state.sources[i].id == defaultSourceId,
+            status: state.failedSourceIds.contains(state.sources[i].id)
+                ? 'Falhou'
+                : (onSource && i == state.sourceIndex ? 'Selecionada' : 'Não testada'),
             onTap: () => cubit.selectSource(i),
           ),
         if (state.hasTrailer)
@@ -521,6 +524,7 @@ class _PlaybackChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.isDefault = false,
+    this.status,
   });
 
   final String label;
@@ -530,6 +534,7 @@ class _PlaybackChip extends StatelessWidget {
 
   /// Marks the viewer's chosen default source, which every title starts on.
   final bool isDefault;
+  final String? status;
 
   @override
   Widget build(BuildContext context) {
@@ -575,6 +580,17 @@ class _PlaybackChip extends StatelessWidget {
                       color: foreground,
                     ),
                   ),
+                  if (status != null) ...[
+                    const SizedBox(width: 7),
+                    Text(
+                      status!,
+                      style: AppTypography.bodyStyle(
+                        size: 10,
+                        weight: 500,
+                        color: selected ? AppColors.ink : AppColors.screenDim,
+                      ),
+                    ),
+                  ],
                   if (isDefault) ...[
                     const SizedBox(width: 5),
                     Icon(Icons.star_rounded, size: 14, color: foreground),
