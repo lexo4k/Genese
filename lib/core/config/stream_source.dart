@@ -95,7 +95,55 @@ abstract final class StreamSources {
 
   static List<StreamSource> _parse() {
     final raw = AppConfig.streamSourcesJson.trim();
-    if (raw.isEmpty) return const [];
+    final configured = <StreamSource>[];
+    final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(RegExp(r'/+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final sources = <StreamSource>[...configured];
+      final ids = <String>{};
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final json = <String, dynamic>{
+          for (final entry in item.entries) entry.key.toString(): entry.value,
+        };
+        final id = json['id'];
+        final name = json['name'];
+        if (id is! String ||
+            name is! String ||
+            id.trim().isEmpty ||
+            name.trim().isEmpty) {
+          continue;
+        }
+        final source = StreamSource.fromJson(json);
+        if (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty) {
+          continue;
+        }
+        if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
+        sources.add(source);
+      }
+      return List.unmodifiable(sources);
+    } on Object {
+      // A bad build-time define must not crash the application.
+      return List.unmodifiable(configured);
+    }
+  }
+
+  static bool _isSafeHeaders(Map<String, String> headers) =>
+      headers.keys.every((key) =>
+          key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
+}
+), '');
+    final originUri = Uri.tryParse(origin);
+    if (originUri != null && (originUri.scheme == 'https' || originUri.scheme == 'http') && originUri.host.isNotEmpty) {
+      configured.add(StreamSource(
+        id: 'telaviva-origin',
+        name: 'TelaViva · Catálogo próprio',
+        movieTemplate: '$origin/v1/public/movie/{tmdbId}/master.m3u8',
+        tvTemplate: '$origin/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8',
+      ));
+    }
+    if (raw.isEmpty) return List.unmodifiable(configured);
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
