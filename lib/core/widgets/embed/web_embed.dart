@@ -74,7 +74,7 @@ class WebEmbed extends StatelessWidget {
       case PlaybackAddressKind.progressive:
       case PlaybackAddressKind.hls:
       case PlaybackAddressKind.dash:
-        if (kIsWeb) return impl.buildMediaPlayer(url);
+        if (kIsWeb) return impl.buildMediaPlayer(url, onPlaybackError: onPlaybackError);
         return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError);
       case PlaybackAddressKind.nativeStream:
         if (!kIsWeb) return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError);
