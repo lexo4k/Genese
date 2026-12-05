@@ -327,7 +327,7 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
                                   ? 'CONSULTANDO'
                                   : isListed
                                       ? 'NO AGREGADOR'
-                                      : 'NÃO LOCALIZADA',
+                                      : 'SEM DADO',
                               style: TextStyle(
                                 color: isListed
                                     ? const Color(0xFF55C58A)
