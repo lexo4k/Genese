@@ -61,7 +61,7 @@ const run = (command, args) => new Promise((resolve, reject) => {
 });
 const sendFile = async (res, file, contentType) => {
   const info = await stat(file);
-  res.writeHead(200, { 'content-type': contentType, 'content-length': info.size, 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff' });
+  res.writeHead(200, { 'content-type': contentType, 'content-length': info.size, 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*' });
   createReadStream(file).pipe(res);
 };
 
