@@ -42,6 +42,15 @@ void main() {
     expect(InternetArchiveSource.languageMetadataPriority('English'), 0);
   });
 
+  test('builds Archive.org URLs without double-encoding filenames', () {
+    final url = InternetArchiveSource.buildDownloadUrl(
+      'example-item',
+      'Feature Film 1080p.mp4',
+    );
+    expect(url, contains('/download/example-item/Feature%20Film%201080p.mp4'));
+    expect(url, isNot(contains('%2520')));
+  });
+
   test('only exposes containers supported by mobile Chromium on web', () {
     expect(InternetArchiveSource.isBrowserPlayableFile('film.mp4'), isTrue);
     expect(InternetArchiveSource.isBrowserPlayableFile('film.m4v'), isTrue);
