@@ -46,7 +46,12 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         _repository.discover(MediaType.tv, filter: latestBrazilian),
       ]);
 
-      final partnerItems = await _repository.partnerCatalog();
+      var partnerItems = <MediaItem>[];
+      try {
+        partnerItems = await _repository.partnerCatalog();
+      } on Object {
+        // Missing or offline partner catalog must not break the home page.
+      }
       if (emit.isDone) return;
       final trending = results[0].items;
 
