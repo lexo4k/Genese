@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/app_config.dart';
+import 'package:telaviva/data/repositories/external_catalog_repository.dart';
 
 import 'package:telaviva/core/network/tmdb_client.dart';
 import 'package:telaviva/data/models/discovery_refs.dart';
@@ -38,9 +39,12 @@ class MediaPage {
 
 /// Everything TelaViva asks of TMDB.
 class TmdbRepository {
-  TmdbRepository({TmdbClient? client}) : _client = client ?? TmdbClient();
+  TmdbRepository({TmdbClient? client})
+      : _client = client ?? TmdbClient(),
+        _externalCatalog = ExternalCatalogRepository(tmdb: client ?? TmdbClient());
 
   final TmdbClient _client;
+  final ExternalCatalogRepository _externalCatalog;
   final _detailCache = <String, MediaDetail>{};
   final _genreCache = <MediaType, List<Genre>>{};
   final _providerCache = <String, List<WatchProviderRef>>{};
@@ -184,15 +188,30 @@ class TmdbRepository {
   }
   Future<MediaPage> search(String query, {int page = 1}) async {
     if (query.trim().isEmpty) return const MediaPage.empty();
+    final normalized = query.trim();
+    // Start the supplementary catalogues at the same time as TMDB. They have
+    // a strict deadline so a slow third-party API never blocks the main search.
+    final externalFuture = _externalCatalog
+        .search(normalized)
+        .timeout(const Duration(seconds: 8), onTimeout: () => const <MediaItem>[]);
     final result = await _page(
       '/search/multi',
       page: page,
-      query: {'query': query.trim(), 'include_adult': false},
+      query: {'query': normalized, 'include_adult': false},
     );
+    final external = page == 1 ? await externalFuture : const <MediaItem>[];
+    final merged = <String, MediaItem>{};
+    for (final item in result.items.where((e) => e.type != MediaType.person)) {
+      merged['${item.type.wire}/${item.id}'] = item;
+    }
+    for (final item in external) {
+      merged.putIfAbsent('${item.type.wire}/${item.id}', () => item);
+    }
     return MediaPage(
-      items: result.items.where((e) => e.type != MediaType.person).toList(),
+      items: merged.values.toList(growable: false),
       page: result.page,
       totalPages: result.totalPages,
+      totalResults: result.totalResults + external.length,
     );
   }
 
