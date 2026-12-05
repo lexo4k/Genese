@@ -175,8 +175,10 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  video.addEventListener('playing',()=>{markMediaReady();status.textContent='Reproduzindo';error.style.display='none';});
  video.addEventListener('waiting',()=>{status.textContent='Carregando…';});
  video.addEventListener('error',()=>{const code=video.error?.code;showError(code===4?'O navegador não suporta o formato ou o endereço do vídeo.':'O navegador não conseguiu carregar o vídeo.');});
- const isHls=/\.m3u8(?:\$|\?)/i.test(source);
- const isDash=/\.mpd(?:\$|\?)/i.test(source);
+ let sourcePath='';
+ try{sourcePath=new URL(source,window.location.href).pathname.toLowerCase();}catch(_){showError('O endereço da transmissão é inválido.');return;}
+ const isHls=sourcePath.endsWith('.m3u8');
+ const isDash=sourcePath.endsWith('.mpd');
  if(isHls && window.Hls && Hls.isSupported()){
    hls=new Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:90,
      maxBufferLength:30,manifestLoadingMaxRetry:4,levelLoadingMaxRetry:4,
