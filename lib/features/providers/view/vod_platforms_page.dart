@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:telaviva/data/models/discovery_refs.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/data/repositories/tmdb_repository.dart';
 
