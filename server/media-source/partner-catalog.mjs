@@ -3,6 +3,11 @@ import path from 'node:path';
 
 const SAFE_ID = /^[a-zA-Z0-9_-]{3,100}$/;
 const MODELS = new Set(['AVOD', 'SVOD', 'TVOD', 'FVOD']);
+const DEFAULT_PARTNERS = ['sofa_dgtl', 'encripta', 'box_brazil', 'sato_company', 'synapse_distribution'];
+const RETIRED_PARTNERS = new Set(['sofast', 'o2play']);
+const assertActiveProvider = provider => {
+  if (RETIRED_PARTNERS.has(provider)) throw new Error('partner_replaced_in_tela_viva');
+};
 const isValidProvider = value => /^[a-z0-9][a-z0-9_-]{1,39}$/.test(String(value || ''));
 
 const parseHosts = value => (value || '')
@@ -51,8 +56,8 @@ export async function createPartnerCatalog(dataDir) {
 
   async function status() {
     const entries = await all();
-    const configured = Object.keys(await savedConfig()).filter(isValidProvider);
-    const providers = [...new Set(['sofa_dgtl', 'encripta', 'box_brazil', 'sato_company', 'synapse_distribution', ...configured])].sort();
+    const configured = Object.keys(await savedConfig()).filter(provider => isValidProvider(provider) && !RETIRED_PARTNERS.has(provider));
+    const providers = [...new Set([...DEFAULT_PARTNERS, ...configured])].sort();
     return Promise.all(providers.map(async provider => {
       const config = await providerConfig(provider);
       const providerItems = entries.filter(item => item.provider === provider);
@@ -72,6 +77,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function configure(provider, input) {
+    assertActiveProvider(provider);
     if (!isValidProvider(provider)) throw new Error('invalid_partner_id');
     const feedUrl = String(input.feedUrl || '').trim();
     const apiToken = String(input.apiToken || '').trim();
@@ -90,7 +96,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function adminItems() {
-    return (await all()).map(item => ({
+    return (await all()).filter(item => !RETIRED_PARTNERS.has(item.provider)).map(item => ({
       id: item.id, provider: item.provider, providerAssetId: item.providerAssetId,
       tmdbId: item.tmdbId, kind: item.kind, seasonNumber: item.seasonNumber,
       episodeNumber: item.episodeNumber, title: item.title, businessModel: item.businessModel,
@@ -100,6 +106,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function ingest(provider, body) {
+    assertActiveProvider(provider);
     if (!isValidProvider(provider)) throw new Error('invalid_partner_id');
     if (!Array.isArray(body?.items) || body.items.length === 0 || body.items.length > 5000) {
       throw new Error('items_array_required_max_5000');
@@ -181,6 +188,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function sync(provider) {
+    assertActiveProvider(provider);
     if (!isValidProvider(provider)) throw new Error('invalid_partner_id');
     const config = await providerConfig(provider);
     const feedUrl = config.feedUrl;
@@ -206,7 +214,7 @@ export async function createPartnerCatalog(dataDir) {
 
   async function publicItems() {
     return (await all()).filter(item =>
-      item.territories?.includes('BR') && isWithinRightsWindow(item)
+      !RETIRED_PARTNERS.has(item.provider) && item.territories?.includes('BR') && isWithinRightsWindow(item)
     ).map(item => ({
       id: item.id, provider: item.provider, providerAssetId: item.providerAssetId,
       tmdbId: item.tmdbId, kind: item.kind, seasonNumber: item.seasonNumber,
@@ -220,7 +228,7 @@ export async function createPartnerCatalog(dataDir) {
 
   async function resolvePlayback({ tmdbId, kind, seasonNumber, episodeNumber, territory = 'BR' }) {
     const candidates = (await all()).filter(item =>
-      item.tmdbId === Number(tmdbId) &&
+      !RETIRED_PARTNERS.has(item.provider) && item.tmdbId === Number(tmdbId) &&
       item.kind === kind &&
       (kind === 'movie' || (item.seasonNumber === Number(seasonNumber) && item.episodeNumber === Number(episodeNumber))) &&
       item.territories?.includes(String(territory).toUpperCase()) &&
