@@ -136,15 +136,15 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         title.contains('european portuguese');
     var score = isBrazilian ? 300 : (isEuropean ? 100 : 200);
 
-    if (RegExp(r'\\b(dub|dubbed|dublado|dublagem|dubbing)\\b')
+    if (RegExp(r'\b(dub|dubbed|dublado|dublagem|dubbing)\\b')
         .hasMatch(metadata)) {
       score += 50;
     }
-    if (RegExp(r'\\b(commentary|comentários|comentarios|audio description|audiodescrição|audiodescricao)\\b')
+    if (RegExp(r'\b(commentary|comentários|comentarios|audio description|audiodescrição|audiodescricao)\\b')
         .hasMatch(metadata)) {
       score -= 150;
     }
-    if (RegExp(r'\\b(original|orig)\\b').hasMatch(metadata)) {
+    if (RegExp(r'\b(original|orig)\\b').hasMatch(metadata)) {
       score -= 25;
     }
     return score;
