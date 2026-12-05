@@ -166,9 +166,17 @@ class WatchCubit extends Cubit<WatchState> {
             .where((e) => e.episodeNumber == selectedEpisode)
             .firstOrNull;
         if (selected != null) {
+          final episodeCode =
+              'S${selected.seasonNumber.toString().padLeft(2, '0')}'
+              'E${selected.episodeNumber.toString().padLeft(2, '0')}';
           final discovered = await _discoverSources(
             title: selected.name,
             type: type,
+            alternateTitles: [
+              '${detail.title} $episodeCode',
+              if (detail.originalTitle != detail.title)
+                '${detail.originalTitle} $episodeCode',
+            ],
           );
           discoveredForTitle.addAll(discovered);
           sources = _mergeSources(sources, discovered);
@@ -328,9 +336,17 @@ class WatchCubit extends Cubit<WatchState> {
       sourcesExhausted: false,
     ));
     if (detail == null || type != MediaType.tv) return;
+    final episodeCode =
+        'S${episode.seasonNumber.toString().padLeft(2, '0')}'
+        'E${episode.episodeNumber.toString().padLeft(2, '0')}';
     final discovered = await _discoverSources(
       title: episode.name,
       type: MediaType.tv,
+      alternateTitles: [
+        '${detail.title} $episodeCode',
+        if (detail.originalTitle != detail.title)
+          '${detail.originalTitle} $episodeCode',
+      ],
     );
     if (discovered.isEmpty || isClosed) return;
     final merged = _mergeSources(state.sources, discovered);
