@@ -187,10 +187,18 @@ class InternetArchiveSource {
   static bool _matchesAnyTitle(String candidate, Set<String> wantedTitles) {
     final normalized = _normalize(candidate);
     final withoutYear = normalized.replaceFirst(RegExp(r'\s+\d{4}$'), '');
-    return wantedTitles.any((wanted) =>
-        normalized == wanted || withoutYear == wanted);
-  }
+    return wantedTitles.any((wanted) {
+      if (normalized == wanted || withoutYear == wanted) return true;
 
+      // Archive titles often append the release year and a transfer label,
+      // e.g. "Night of the Living Dead (1968) - restored". Accept only a
+      // year immediately after the exact requested title to avoid loose
+      // substring matches against unrelated films.
+      if (!normalized.startsWith('$wanted ')) return false;
+      final suffix = normalized.substring(wanted.length + 1);
+      return RegExp(r'^\d{4}(?: |$)').hasMatch(suffix);
+    });
+  }
   static String _normalize(String value) => value
       .toLowerCase()
       .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
