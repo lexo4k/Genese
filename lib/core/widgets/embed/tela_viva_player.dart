@@ -198,7 +198,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         .toLowerCase()
         .replaceAll('_', '-')
         .replaceAll(RegExp(r'[().,]'), ' ')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     const names = <String, String>{
       'pt': 'Português',
