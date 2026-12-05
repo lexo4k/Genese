@@ -235,11 +235,14 @@ class WatchCubit extends Cubit<WatchState> {
     final discoveredIndex = merged.indexWhere(
       (source) => source.id == discovered.first.id,
     );
+    final currentIndex = current == null
+        ? -1
+        : merged.indexWhere((source) => source.id == current.id);
     emit(state.copyWith(
       sources: merged,
       sourceIndex: shouldPreferDiscovered && discoveredIndex >= 0
           ? discoveredIndex
-          : state.sourceIndex,
+          : (currentIndex >= 0 ? currentIndex : 0),
       sourcesExhausted: false,
     ));
   }
