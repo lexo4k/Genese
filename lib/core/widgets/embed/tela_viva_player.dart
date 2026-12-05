@@ -38,6 +38,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   String? _openError;
   double _rate = 1;
   StreamSubscription<String>? _errorSubscription;
+  StreamSubscription<bool>? _playingSubscription;
+  bool _hasStartedPlayback = false;
   int _openGeneration = 0;
   String? _pendingPlayerError;
 
@@ -58,11 +60,21 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       ),
     );
     _videoController = VideoController(_player);
+    _playingSubscription = _player.stream.playing.listen((playing) {
+      if (playing) _hasStartedPlayback = true;
+    });
     _errorSubscription = _player.stream.error.listen((error) {
       if (error.isEmpty || !mounted) return;
       if (_opening) {
         _pendingPlayerError = error;
-      } else {
+        return;
+      }
+
+      // MediaKit can emit non-fatal errors while a stream is paused (for
+      // example, a seek/reconnect warning). A paused player is not evidence
+      // that the source disappeared. Only fail over after playback has
+      // actually started and the engine reports an error while playing.
+      if (_hasStartedPlayback && _player.state.playing) {
         _reportError(error);
       }
     });
@@ -90,12 +102,11 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       if (!mounted || generation != _openGeneration) return;
       await _preferPortugueseAudio();
       if (!mounted || generation != _openGeneration) return;
-      final pendingError = _pendingPlayerError;
-      if (pendingError != null && pendingError.isNotEmpty) {
-        _reportError(pendingError);
-      } else {
-        setState(() => _opening = false);
-      }
+      // Ignore stream.error events raised during initialization unless
+      // playback has actually begun. A successful open() is the authoritative
+      // signal that the media URL was accepted by the player.
+      _pendingPlayerError = null;
+      setState(() => _opening = false);
     } on Object catch (error) {
       if (!mounted || generation != _openGeneration) return;
       _reportError(error.toString());
@@ -162,6 +173,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   void dispose() {
     _openGeneration++;
     unawaited(_errorSubscription?.cancel());
+    unawaited(_playingSubscription?.cancel());
     unawaited(_player.dispose());
     super.dispose();
   }
@@ -182,20 +194,37 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   String _friendlyLanguage(String? raw) {
     final value = raw?.trim() ?? '';
     if (value.isEmpty) return '';
-    final normalized = value.toLowerCase().replaceAll('_', '-');
+    final normalized = value
+        .toLowerCase()
+        .replaceAll('_', '-')
+        .replaceAll(RegExp(r'[().,]'), ' ')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
     const names = <String, String>{
       'pt': 'Português',
+      'por': 'Português',
       'português': 'Português',
       'portugues': 'Português',
       'portuguese': 'Português',
       'pt-br': 'Português (Brasil)',
+      'pt br': 'Português (Brasil)',
+      'por-br': 'Português (Brasil)',
+      'português brasil': 'Português (Brasil)',
+      'portugues brasil': 'Português (Brasil)',
+      'brazilian portuguese': 'Português (Brasil)',
       'pt-pt': 'Português (Portugal)',
-      'por': 'Português',
+      'pt pt': 'Português (Portugal)',
+      'português portugal': 'Português (Portugal)',
+      'portugues portugal': 'Português (Portugal)',
       'en': 'Inglês',
-      'en-us': 'Inglês (EUA)',
-      'en-gb': 'Inglês (Reino Unido)',
       'eng': 'Inglês',
       'english': 'Inglês',
+      'en-us': 'Inglês (EUA)',
+      'en us': 'Inglês (EUA)',
+      'english us': 'Inglês (EUA)',
+      'en-gb': 'Inglês (Reino Unido)',
+      'en gb': 'Inglês (Reino Unido)',
+      'english uk': 'Inglês (Reino Unido)',
       'es': 'Espanhol',
       'spa': 'Espanhol',
       'spanish': 'Espanhol',
@@ -224,7 +253,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       'hi': 'Hindi',
       'hin': 'Hindi',
     };
-    return names[normalized] ?? names[normalized.split('-').first] ?? value;
+    return names[normalized] ??
+        names[normalized.split(RegExp(r'[- ]')).first] ??
+        value;
   }
 
   String _trackLabel({
@@ -367,8 +398,14 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   Widget _trackControls(Tracks tracks) {
     final videos = tracks.video.where((track) => track.id != 'auto' && track.id != 'no').toList();
-    final audios = tracks.audio.where((track) => track.id != 'auto' && track.id != 'no').toList();
-    final subtitles = tracks.subtitle.where((track) => track.id != 'auto' && track.id != 'no').toList();
+    final audios = tracks.audio
+        .where((track) => track.id != 'auto' && track.id != 'no')
+        .toList()
+      ..sort((a, b) => _audioLabel(a).compareTo(_audioLabel(b)));
+    final subtitles = tracks.subtitle
+        .where((track) => track.id != 'auto' && track.id != 'no')
+        .toList()
+      ..sort((a, b) => _subtitleLabel(a).compareTo(_subtitleLabel(b)));
 
     return Row(
       mainAxisSize: MainAxisSize.min,
