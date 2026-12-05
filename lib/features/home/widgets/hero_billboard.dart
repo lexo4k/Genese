@@ -14,8 +14,6 @@ import 'package:telaviva/shell/view/app_shell.dart';
 class HeroBillboard extends HookWidget {
   const HeroBillboard({
     required this.item,
-    required this.reelNumber,
-    required this.reelCount,
     required this.onWatch,
     required this.onTrailer,
     required this.onDetails,
@@ -26,8 +24,6 @@ class HeroBillboard extends HookWidget {
   });
 
   final MediaItem item;
-  final int reelNumber;
-  final int reelCount;
   final VoidCallback onWatch;
   final VoidCallback onTrailer;
   final VoidCallback onDetails;
@@ -96,8 +92,6 @@ class HeroBillboard extends HookWidget {
                 child: _Copy(
                   item: item,
                   isCompact: true,
-                  reelNumber: reelNumber,
-                  reelCount: reelCount,
                   onWatch: onWatch,
                   onTrailer: onTrailer,
                   onDetails: onDetails,
@@ -105,17 +99,6 @@ class HeroBillboard extends HookWidget {
                   onToggleSave: onToggleSave,
                 ),
               ),
-              if (reelCount > 1)
-                Padding(
-                  padding: const EdgeInsets.only(
-                    left: Insets.lg,
-                    bottom: Insets.md,
-                  ),
-                  child: _ReelTicks(
-                    index: reelNumber - 1,
-                    count: reelCount,
-                  ),
-                ),
             ],
           ),
         ],
@@ -167,8 +150,6 @@ class HeroBillboard extends HookWidget {
                 child: _Copy(
                   item: item,
                   isCompact: isCompact,
-                  reelNumber: reelNumber,
-                  reelCount: reelCount,
                   onWatch: onWatch,
                   onTrailer: onTrailer,
                   onDetails: onDetails,
@@ -178,12 +159,6 @@ class HeroBillboard extends HookWidget {
               ),
             ),
           ),
-          if (reelCount > 1)
-            Positioned(
-              right: isCompact ? Insets.lg : Insets.xxl,
-              bottom: isCompact ? Insets.lg : Insets.xxl,
-              child: _ReelTicks(index: reelNumber - 1, count: reelCount),
-            ),
         ],
       ),
     );
@@ -222,10 +197,7 @@ class _Copy extends StatelessWidget {
         children: [
           Row(
             children: [
-              Eyebrow(
-                'Reel ${reelNumber.toString().padLeft(2, '0')}',
-                color: AppColors.lamp,
-              ),
+              const Eyebrow('DESTAQUE', color: AppColors.lamp),
               const SizedBox(width: Insets.sm),
               Eyebrow(item.type.label),
             ],
@@ -293,29 +265,3 @@ class _Copy extends StatelessWidget {
   }
 }
 
-/// Reel position, drawn as frame ticks rather than dots.
-class _ReelTicks extends StatelessWidget {
-  const _ReelTicks({required this.index, required this.count});
-
-  final int index;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < count; i++)
-          Padding(
-            padding: const EdgeInsets.only(left: 5),
-            child: AnimatedContainer(
-              duration: Motion.base,
-              width: i == index ? 22 : 10,
-              height: 2,
-              color: i == index ? AppColors.lamp : AppColors.ash,
-            ),
-          ),
-      ],
-    );
-  }
-}
