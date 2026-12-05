@@ -164,6 +164,22 @@ const sendFile = async (res, file, contentType) => {
 
 async function handle(req, res) {
   const url = new URL(req.url, PUBLIC_BASE_URL);
+  if (req.method === 'GET' && url.pathname === '/admin/media') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Ingestão de mídia</title><style>
+      body{font:16px system-ui;background:#10131a;color:#eef2f7;margin:0;padding:20px}main{max-width:760px;margin:auto}section{background:#1b2230;border:1px solid #344054;border-radius:14px;padding:18px;margin:14px 0}input,select,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #596579;background:#101722;color:#fff;box-sizing:border-box;width:100%;margin:5px 0 12px}button{cursor:pointer;background:#315bd6;border:0}small,#status{color:#b7c6da;white-space:pre-wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+      </style><main><h1>TelaViva · Ingestão de mídia</h1><p>Cadastre um título com autorização interna aprovada e envie o arquivo original. O servidor analisa o vídeo e gera HLS para o player.</p>
+      <section><label>Token administrativo<input id="token" type="password" autocomplete="off"></label><small>Usado apenas nesta sessão.</small></section>
+      <section><h2>1. Cadastro do título</h2><label>ID da autorização aprovada<input id="rights" placeholder="UUID da submissão aprovada"></label><label>Título<input id="title" maxlength="300"></label><div class="grid"><label>Tipo<select id="kind"><option value="movie">Filme</option><option value="episode">Episódio</option></select></label><label>TMDB ID<input id="tmdb" type="number" min="1"></label><label>Temporada (episódio)<input id="season" type="number" min="1"></label><label>Episódio<input id="episode" type="number" min="1"></label></div><button id="register">Cadastrar título</button><small id="asset">Nenhum título cadastrado.</small></section>
+      <section><h2>2. Arquivo de vídeo</h2><input id="file" type="file" accept="video/*,.mkv,.mov,.mp4,.webm,.avi,.m4v,.ts"><button id="upload" disabled>Enviar e processar mídia</button><div id="status">Aguardando cadastro.</div></section>
+      <p><a href="/admin" style="color:#9bb8ff">Voltar à administração</a></p></main><script>
+      const el=id=>document.getElementById(id);let assetId=null;
+      const headers=()=>({Authorization:'Bearer '+el('token').value});
+      async function request(path,method,body){const r=await fetch(path,{method,headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'HTTP '+r.status);return j}
+      el('register').onclick=async()=>{try{el('asset').textContent='Cadastrando...';const body={rightsSubmissionId:el('rights').value.trim(),title:el('title').value.trim(),kind:el('kind').value,tmdbId:Number(el('tmdb').value),seasonNumber:Number(el('season').value),episodeNumber:Number(el('episode').value)};const j=await request('/v1/admin/assets/'+crypto.randomUUID(),'POST',body);assetId=j.asset.id;el('asset').textContent='Cadastro criado: '+assetId;el('upload').disabled=false;el('status').textContent='Selecione o arquivo original.'}catch(e){el('asset').textContent='Erro: '+e.message}};
+      el('upload').onclick=async()=>{const file=el('file').files[0];if(!assetId||!file)return;el('upload').disabled=true;el('status').textContent='Enviando '+file.name+' ('+file.size+' bytes)...';try{const r=await fetch('/v1/admin/assets/'+assetId+'/source',{method:'PUT',headers:headers(),body:file});const j=await r.json();if(!r.ok)throw Error(j.detail||j.error||'HTTP '+r.status);el('status').textContent='Processamento concluído. Estado: '+j.asset.status+'\nDuração: '+Math.round(j.asset.durationSeconds)+' s\nRota HLS: '+j.playback+'\nO catálogo público depende das regras internas de publicação.'}catch(e){el('status').textContent='Falha: '+e.message;el('upload').disabled=false}};
+      </script></html>`);
+  }
   if (req.method === 'GET' && url.pathname === '/admin') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Administração de fontes</title><style>
@@ -298,6 +314,7 @@ async function handle(req, res) {
     if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
     const id = adminMatch[1];
     if (req.method === 'POST' && !adminMatch[2]) {
+      if (process.env.PERSISTENT_STORAGE_CONFIRMED !== 'true') return json(res, 503, { error: 'media_ingest_paused_until_durable_storage_is_configured' });
       const chunks = [];
       let size = 0;
       for await (const chunk of req) { size += chunk.length; if (size > 128 * 1024) return json(res, 413, { error: 'metadata_too_large' }); chunks.push(chunk); }
@@ -308,7 +325,7 @@ async function handle(req, res) {
       if (!Number.isInteger(Number(body.tmdbId)) || Number(body.tmdbId) <= 0) return json(res, 400, { error: 'valid_tmdb_id_required' });
       if (body.kind === 'episode' && (!Number.isInteger(Number(body.seasonNumber)) || Number(body.seasonNumber) < 1 || !Number.isInteger(Number(body.episodeNumber)) || Number(body.episodeNumber) < 1)) return json(res, 400, { error: 'season_and_episode_required' });
       if (typeof body.title !== 'string' || !body.title.trim() || !['movie', 'episode'].includes(body.kind)) return json(res, 400, { error: 'title_and_kind_required' });
-      if (body.rightsReference.length > 2000 || body.title.length > 300) return json(res, 400, { error: 'metadata_field_too_long' });
+      if (String(body.rightsReference || '').length > 2000 || body.title.length > 300) return json(res, 400, { error: 'metadata_field_too_long' });
       await mkdir(assetDir(id), { recursive: true });
       const metadata = { id, tmdbId: Number(body.tmdbId), seasonNumber: body.kind === 'episode' ? Number(body.seasonNumber) : null, episodeNumber: body.kind === 'episode' ? Number(body.episodeNumber) : null, title: body.title.trim(), kind: body.kind, synopsis: String(body.synopsis || '').slice(0, 4000), posterUrl: String(body.posterUrl || '').slice(0, 2000), audioLanguages: Array.isArray(body.audioLanguages) ? body.audioLanguages.slice(0, 20) : [], subtitleLanguages: Array.isArray(body.subtitleLanguages) ? body.subtitleLanguages.slice(0, 20) : [], rightsReference: 'submission:' + rightsSubmission.id, rightsSubmissionId: rightsSubmission.id, rightsConfirmedAt: rightsSubmission.reviewedAt, businessModels: rightsSubmission.businessModels, territories: rightsSubmission.territories, status: 'awaiting_upload', createdAt: new Date().toISOString() };
       await mkdir(assetDir(id), { recursive: true });
@@ -317,6 +334,7 @@ async function handle(req, res) {
       return json(res, 201, { asset: { id, status: metadata.status }, next: 'PUT /v1/admin/assets/' + id + '/source' });
     }
     if (req.method === 'PUT' && adminMatch[2] === 'source') {
+      if (process.env.PERSISTENT_STORAGE_CONFIRMED !== 'true') return json(res, 503, { error: 'media_ingest_paused_until_durable_storage_is_configured' });
       let metadata;
       try { metadata = await readJson(metadataPath(id)); } catch { return json(res, 404, { error: 'asset_not_registered' }); }
       if (!['awaiting_upload', 'failed'].includes(metadata.status)) return json(res, 409, { error: 'asset_not_uploadable', status: metadata.status });
@@ -439,7 +457,7 @@ async function handle(req, res) {
       res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' });
       return res.end(rewritten);
     }
-    const types = { '.ts': 'video/mp2t', '.m4s': 'video/iso.segment', '.mp4': 'video/mp4', '.aac': 'audio/aac' };
+    const types = { '.ts': 'video/mp2t', '.m4s': 'video/iso.segment', '.mp4': 'video/mp4', '.aac': 'audio/aac', '.vtt': 'text/vtt; charset=utf-8' };
     return sendFile(res, file, types[path.extname(file)] || 'application/octet-stream');
   }
 
