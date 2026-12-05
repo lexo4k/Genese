@@ -6,6 +6,7 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { createPartnerCatalog } from './partner-catalog.mjs';
+import { buildHlsPackaging, inspectAudioTracks } from './audio-tracks.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -332,7 +333,7 @@ async function handle(req, res) {
         await pipeline(limiter(req), createWriteStream(tempFile, { flags: 'wx' }));
         if (bytes < 1024) throw new Error('upload_too_small');
         const probe = await new Promise((resolve, reject) => {
-          const child = spawn(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,codec_name', '-of', 'json', tempFile]);
+          const child = spawn(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration:stream=index,codec_type,codec_name,channels,channel_layout:stream_tags=language,title:stream_disposition=default', '-of', 'json', tempFile]);
           let out = '', err = '';
           child.stdout.on('data', c => out += c.toString());
           child.stderr.on('data', c => err += c.toString());
@@ -343,9 +344,12 @@ async function handle(req, res) {
         const outputDir = path.join(assetDir(id), 'hls');
         await rm(outputDir, { recursive: true, force: true });
         await mkdir(outputDir, { recursive: true });
-        await run(FFMPEG, ['-hide_banner', '-y', '-i', tempFile, '-map', '0:v:0', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-f', 'hls', '-hls_time', '6', '-hls_playlist_type', 'vod', '-hls_segment_filename', path.join(outputDir, 'segment_%05d.ts'), path.join(outputDir, 'master.m3u8')]);
+        const audioTracks = inspectAudioTracks(probe.streams);
+        await run(FFMPEG, buildHlsPackaging(tempFile, outputDir, probe.streams));
         metadata.status = 'ready';
         metadata.durationSeconds = Number(probe.format?.duration || 0);
+        metadata.audioTracks = audioTracks;
+        metadata.audioLanguages = [...new Set(audioTracks.map(track => track.language).filter(Boolean))];
         metadata.sourceBytes = bytes;
         metadata.readyAt = new Date().toISOString();
         await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2));
