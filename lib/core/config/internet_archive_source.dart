@@ -76,7 +76,7 @@ class InternetArchiveSource {
           '/advancedsearch.php',
           queryParameters: {
             'q': query,
-            'fl[]': ['identifier', 'title', 'licenseurl'],
+            'fl[]': ['identifier', 'title', 'licenseurl', 'language'],
             'rows': 100,
             'sort[]': 'downloads desc',
             'page': 1,
@@ -106,10 +106,12 @@ class InternetArchiveSource {
           final playableUrl = await _directVideoUrl(identifier);
           if (playableUrl == null) continue;
 
+          final language = _languageLabel(raw['language']);
           sources.add(StreamSource(
             id: 'internet-archive-$identifier',
-            name: 'Internet Archive · ' +
-                (candidateTitle.isEmpty ? identifier : candidateTitle),
+            name: 'Internet Archive · '
+                '${candidateTitle.isEmpty ? identifier : candidateTitle}'
+                '${language == null ? '' : ' · Versão em $language'}',
             movieTemplate: type == MediaType.movie ? playableUrl : '',
             tvTemplate: type == MediaType.tv ? playableUrl : '',
           ));
@@ -207,8 +209,54 @@ class InternetArchiveSource {
       return isEpisodeAlias && suffix.isNotEmpty;
     });
   }
-  static String _normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-      .trim();
+  static String? _languageLabel(Object? raw) {
+    final value = raw is List
+        ? raw.whereType<String>().join(', ')
+        : raw?.toString() ?? '';
+    final language = value.split(',').first.trim().toLowerCase();
+    if (language.isEmpty) return null;
+    const labels = <String, String>{
+      'pt': 'Português',
+      'por': 'Português',
+      'pt-br': 'Português (Brasil)',
+      'pt_br': 'Português (Brasil)',
+      'portuguese': 'Português',
+      'brazilian portuguese': 'Português (Brasil)',
+      'en': 'Inglês',
+      'eng': 'Inglês',
+      'english': 'Inglês',
+      'es': 'Espanhol',
+      'spa': 'Espanhol',
+      'spanish': 'Espanhol',
+      'fr': 'Francês',
+      'fra': 'Francês',
+      'french': 'Francês',
+      'de': 'Alemão',
+      'deu': 'Alemão',
+      'german': 'Alemão',
+      'it': 'Italiano',
+      'ita': 'Italiano',
+      'ja': 'Japonês',
+      'jpn': 'Japonês',
+      'ru': 'Russo',
+      'rus': 'Russo',
+    };
+    return labels[language] ?? value;
+  }
+
+  static String _normalize(String value) {
+    var normalized = value.toLowerCase();
+    const replacements = {
+      'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+      'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+      'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+      'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+      'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+      'ç': 'c', 'ñ': 'n',
+    };
+    for (final entry in replacements.entries) {
+      normalized = normalized.replaceAll(entry.key, entry.value);
+    }
+    return normalized.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  }
 }
