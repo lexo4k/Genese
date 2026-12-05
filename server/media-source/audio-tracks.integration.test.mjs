@@ -44,7 +44,7 @@ test('FFmpeg creates a selectable HLS master and defaults to the Brazilian Portu
     mkdirSync(output, { recursive: true });
     run('ffmpeg', buildHlsPackaging(source, output, probe.streams));
     const master = readFileSync(path.join(output, 'master.m3u8'), 'utf8');
-    const audioRenditions = master.split(/\\r?\\n/).filter(line => line.startsWith('#EXT-X-MEDIA:TYPE=AUDIO'));
+    const audioRenditions = master.split(String.fromCharCode(10)).filter(line => line.startsWith('#EXT-X-MEDIA:TYPE=AUDIO'));
     assert.equal(audioRenditions.length, 2);
     assert.match(master, /NAME="PT-BR"/);
     assert.match(master, /LANGUAGE="pt-BR"/);
@@ -52,7 +52,7 @@ test('FFmpeg creates a selectable HLS master and defaults to the Brazilian Portu
 
     const referenced = [
       ...[...master.matchAll(/URI="([^"]+)"/g)].map(match => match[1]),
-      ...master.split(/\\r?\\n/).filter(line => line && !line.startsWith('#')),
+      ...master.split(String.fromCharCode(10)).filter(line => line && !line.startsWith('#')),
     ];
     assert.ok(referenced.length >= 3);
     for (const name of referenced) assert.ok(readdirSync(output).includes(name), 'missing HLS rendition: ' + name);
