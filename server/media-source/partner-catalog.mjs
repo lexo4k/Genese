@@ -74,12 +74,18 @@ export async function createPartnerCatalog(dataDir) {
           ? [...new Set(raw.territories.map(value => String(value).toUpperCase()))]
           : [];
         if (!territories.includes('BR')) throw new Error('brazil_rights_required');
-        const source = new URL(String(raw.playbackUrl || ''));
+        const source = new URL(String(raw.playbackUrl || raw.fileUrl || raw.downloadUrl || ''));
         if (source.protocol !== 'https:' || !hostAllowed(source.hostname.toLowerCase(), allowedHosts)) {
           throw new Error('playback_host_not_allowlisted');
         }
-        if (String(raw.format || 'hls').toLowerCase() !== 'hls') {
-          throw new Error('only_hls_is_enabled_for_partner_playback');
+        const path = source.pathname.toLowerCase();
+        const inferredFormat = path.endsWith('.mp4') || path.endsWith('.m4v') ? 'mp4'
+          : path.endsWith('.mpd') ? 'dash'
+          : path.endsWith('.webm') ? 'webm'
+          : 'hls';
+        const format = String(raw.format || inferredFormat).toLowerCase();
+        if (!['hls', 'mp4', 'dash', 'webm'].includes(format)) {
+          throw new Error('format_must_be_hls_mp4_dash_or_webm');
         }
         const id = String(raw.id || (provider + '-' + tmdbId + '-' + (seasonNumber || 0) + '-' + (episodeNumber || 0)));
         if (!SAFE_ID.test(id)) throw new Error('invalid_asset_id');
@@ -95,7 +101,7 @@ export async function createPartnerCatalog(dataDir) {
           posterUrl: String(raw.posterUrl || '').slice(0, 2000),
           audioLanguages: Array.isArray(raw.audioLanguages) ? raw.audioLanguages.slice(0, 20) : [],
           subtitleLanguages: Array.isArray(raw.subtitleLanguages) ? raw.subtitleLanguages.slice(0, 20) : [],
-          businessModel: model, territories, format: 'hls', playbackUrl: source.toString(),
+          businessModel: model, territories, format, playbackUrl: source.toString(),
           rightsReference: raw.rightsReference.trim().slice(0, 2000),
           validFrom, validUntil, importedAt: new Date().toISOString(),
         };
@@ -146,7 +152,7 @@ export async function createPartnerCatalog(dataDir) {
       tmdbId: item.tmdbId, kind: item.kind, seasonNumber: item.seasonNumber,
       episodeNumber: item.episodeNumber, title: item.title, synopsis: item.synopsis,
       posterUrl: item.posterUrl, audioLanguages: item.audioLanguages,
-      subtitleLanguages: item.subtitleLanguages, businessModel: item.businessModel,
+      subtitleLanguages: item.subtitleLanguages, businessModel: item.businessModel, format: item.format,
       territories: item.territories, validFrom: item.validFrom, validUntil: item.validUntil,
       playableInPublicPlayer: ['AVOD', 'FVOD'].includes(item.businessModel),
     }));
