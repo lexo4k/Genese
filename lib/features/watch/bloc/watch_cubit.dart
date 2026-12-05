@@ -256,7 +256,11 @@ class WatchCubit extends Cubit<WatchState> {
         ),
       ],
       _ignoreSourceFailure<List<StreamSource>>(
-        () => OpenverseVideoSource.findAll(title: title, type: type),
+        () => OpenverseVideoSource.findAll(
+          title: title,
+          type: type,
+          alternateTitles: alternateTitles,
+        ),
         const [],
       ),
       _ignoreSourceFailure<List<StreamSource>>(
