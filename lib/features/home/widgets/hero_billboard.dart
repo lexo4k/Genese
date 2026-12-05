@@ -9,8 +9,7 @@ import 'package:telaviva/core/widgets/selectable_copy.dart';
 import 'package:telaviva/data/models/media_item.dart';
 import 'package:telaviva/shell/view/app_shell.dart';
 
-/// The projected image: one title, filling the screen, with the room's
-/// darkness closing in from the left so the type stays readable.
+/// TelaViva's editorial spotlight: featured artwork, concise metadata, and direct actions.
 class HeroBillboard extends HookWidget {
   const HeroBillboard({
     required this.item,
@@ -169,7 +168,6 @@ class _Copy extends StatelessWidget {
   const _Copy({
     required this.item,
     required this.isCompact,
-    required this.reelNumber,
     required this.reelCount,
     required this.onWatch,
     required this.onTrailer,
@@ -180,7 +178,6 @@ class _Copy extends StatelessWidget {
 
   final MediaItem item;
   final bool isCompact;
-  final int reelNumber;
   final int reelCount;
   final VoidCallback onWatch;
   final VoidCallback onTrailer;
