@@ -81,6 +81,7 @@ class InternetArchiveSource {
               OpenRightsLicensePolicy.isPublicDomainOrCc0(license);
           if (identifier.isEmpty ||
               !_matchesTitle(candidateTitle, wanted) ||
+              isPromotionalAsset(candidateTitle) ||
               !permitted ||
               !seen.add(identifier)) {
             continue;
@@ -123,11 +124,10 @@ class InternetArchiveSource {
           '.mp4', '.m4v', '.webm', '.ogv', '.mov', '.mkv', '.avi', '.mpeg', '.mpg',
         ].any(name.endsWith);
         return isVideoFile &&
-            !name.contains('sample') &&
-            !name.contains('preview') &&
+            !isPromotionalAsset(name) &&
+            !isPromotionalAsset(format) &&
             !name.contains('thumb') &&
-            !format.contains('thumbnail') &&
-            !format.contains('sample');
+            !format.contains('thumbnail');
       }).toList();
 
       if (candidates.isEmpty) return null;
