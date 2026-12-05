@@ -23,4 +23,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test partner catalog ingestion and playback resolution
+        working-directory: server/media-source
+        run: npm run check && npm test
+      - name: Build media source container
+        run: docker build -t telaviva-media-source server/media-source
       - run: flutter build web --release --base-href "/Genese/"
