@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/widgets.dart';
@@ -51,11 +52,7 @@ Widget _buildFrame(String url, {required bool media}) {
 }
 
 String _playerDocument(String url) {
-  final safeUrl = url
-      .replaceAll('&', '&amp;')
-      .replaceAll('"', '&quot;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
+  final safeUrl = jsonEncode(url).replaceAll('<', r'\\u003C');
   return '''
 <!doctype html>
 <html lang="pt-BR">
@@ -89,7 +86,7 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
 </div>
 <script>
 (function(){
- const source="$safeUrl";
+ const source=$safeUrl;
  const video=document.getElementById('video');
  const quality=document.getElementById('quality');
  const audio=document.getElementById('audio');
