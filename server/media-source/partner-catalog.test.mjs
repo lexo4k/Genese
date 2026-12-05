@@ -132,3 +132,43 @@ test('stores partner feed configuration privately and uses it for status and syn
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
+
+test('supports additional named licensed streaming partners through the generic adapter', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-generic-partner-'));
+  const catalog = await createPartnerCatalog(dataDir);
+  try {
+    await catalog.configure('pluto-tv', {
+      feedUrl: 'https://feed.pluto.example/catalog.json',
+      apiToken: 'partner-token',
+      feedHosts: ['feed.pluto.example'],
+      streamHosts: ['cdn.pluto.example'],
+    });
+    const imported = await catalog.ingest('pluto-tv', {
+      items: [{
+        id: 'pluto-title-001', tmdbId: 654, kind: 'movie', title: 'Licensed Pluto title',
+        businessModel: 'AVOD', territories: ['BR'],
+        playbackUrl: 'https://cdn.pluto.example/title/master.m3u8',
+        rightsConfirmed: true, rightsReference: 'pluto-rights-001',
+      }],
+    });
+    assert.equal(imported.imported, 1);
+    assert.equal(imported.rejected, 0);
+    assert.equal(
+      await catalog.resolvePlayback({ tmdbId: 654, kind: 'movie', territory: 'BR' }),
+      'https://cdn.pluto.example/title/master.m3u8',
+    );
+    const status = await catalog.status();
+    assert.equal(status.find(item => item.provider === 'pluto-tv').feedConfigured, true);
+    assert.equal(status.find(item => item.provider === 'pluto-tv').playableFreeTitles, 1);
+    await assert.rejects(
+      catalog.configure('../bad', {
+        feedUrl: 'https://feed.pluto.example/catalog.json',
+        apiToken: 'token', feedHosts: ['feed.pluto.example'], streamHosts: ['cdn.pluto.example'],
+      }),
+      /invalid_partner_id/,
+    );
+  } finally {
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
