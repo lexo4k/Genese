@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check audio-tracks.mjs && node --check partner-catalog.mjs && node --check rights-registry.mjs && node --check partner-catalog.test.mjs && node --check rights-registry.test.mjs",
+    "check": "node --check server.mjs && node --check audio-tracks.mjs && node --check audio-tracks.integration.test.mjs && node --check partner-catalog.mjs && node --check rights-registry.mjs && node --check partner-catalog.test.mjs && node --check rights-registry.test.mjs",
     "test": "node --test audio-tracks.test.mjs partner-catalog.test.mjs rights-registry.test.mjs"
   }
 }

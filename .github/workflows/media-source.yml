@@ -21,6 +21,8 @@ jobs:
         run: npm run check && npm test
       - name: Build container
         run: docker build -t telaviva-media-source server/media-source
+      - name: Verify multi-audio HLS packaging with FFmpeg
+        run: docker run --rm -v "$PWD/server/media-source:/test:ro" --entrypoint node telaviva-media-source --test /test/audio-tracks.integration.test.mjs
       - name: Smoke-test the self-hosted HLS demo
         shell: bash
         run: |
