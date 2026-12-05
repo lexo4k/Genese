@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/open_rights_license_policy.dart';
 import 'package:telaviva/data/models/media_type.dart';
@@ -145,7 +146,11 @@ class InternetArchiveSource {
         final isVideoFile = const [
           '.mp4', '.m4v', '.webm', '.ogv', '.mov', '.mkv', '.avi', '.mpeg', '.mpg',
         ].any(name.endsWith);
+        // Chromium on Android does not decode Matroska/AVI/MPEG reliably.
+        // Never send those containers to the browser's HTMLVideoElement.
+        final browserCompatible = !kIsWeb || isBrowserPlayableFile(name);
         return isVideoFile &&
+            browserCompatible &&
             !isPromotionalAsset(name) &&
             !isPromotionalAsset(format) &&
             !name.contains('thumb') &&
@@ -153,13 +158,12 @@ class InternetArchiveSource {
       }).toList();
 
       if (candidates.isEmpty) return null;
-      // Prefer formats with broad browser support before considering size.
-      // On Android, MediaKit can still decode the other formats when needed.
+      // Prefer MP4 for broad browser/device compatibility, then WebM.
       int preference(Map<String, dynamic> file) {
         final name = file['name']?.toString().toLowerCase() ?? '';
         if (name.endsWith('.mp4') || name.endsWith('.m4v')) return 0;
         if (name.endsWith('.webm')) return 1;
-        if (name.endsWith('.mov') || name.endsWith('.ogv')) return 2;
+        if (name.endsWith('.ogv')) return 2;
         return 3;
       }
 
@@ -170,14 +174,54 @@ class InternetArchiveSource {
         final bSize = int.tryParse(b['size']?.toString() ?? '') ?? 0;
         return bSize.compareTo(aSize);
       });
-      final filename = candidates.first['name']?.toString();
-      if (filename == null || filename.isEmpty) return null;
-      return Uri.https('archive.org', '/download/$identifier/$filename')
-          .toString();
+
+      // Metadata presence is not enough: check that the selected file endpoint
+      // responds as media before exposing it to the player. Try the next file
+      // when an archive item contains stale or unavailable derivatives.
+      for (final candidate in candidates) {
+        final filename = candidate['name']?.toString();
+        if (filename == null || filename.isEmpty) continue;
+        final url = Uri.https(
+          'archive.org',
+          '/download/$identifier/${Uri.encodeComponent(filename)}',
+        ).toString();
+        if (await _isReachableMedia(url)) return url;
+      }
+      return null;
     } on DioException {
       return null;
     } on FormatException {
       return null;
+    }
+  }
+
+  /// Browser-safe containers supported by common Chromium mobile builds.
+  static bool isBrowserPlayableFile(String filename) {
+    final name = filename.toLowerCase();
+    return name.endsWith('.mp4') ||
+        name.endsWith('.m4v') ||
+        name.endsWith('.webm');
+  }
+
+  static Future<bool> _isReachableMedia(String url) async {
+    try {
+      final response = await _dio.head<Object?>(
+        url,
+        options: Options(
+          responseType: ResponseType.plain,
+          followRedirects: true,
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      if (status < 200 || status >= 300) return false;
+      final contentType = response.headers.value(Headers.contentTypeHeader)
+          ?.toLowerCase() ?? '';
+      return !contentType.contains('text/html');
+    } on DioException {
+      return false;
+    } on FormatException {
+      return false;
     }
   }
 
