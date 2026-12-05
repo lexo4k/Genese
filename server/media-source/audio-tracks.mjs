@@ -78,8 +78,7 @@ export function buildHlsPackaging(inputFile, outputDir, streams = []) {
     let name = baseName.replace(/[^A-Z0-9_-]/g, '_');
     if (names.has(name)) name += '_' + track.index;
     names.add(name);
-    const language = track.language.startsWith('pt') ? 'por'
-      : ({ en: 'eng', es: 'spa', fr: 'fra', de: 'deu', it: 'ita', ja: 'jpn', ko: 'kor', zh: 'zho' }[track.language] || 'und');
+    const language = track.language === 'und' ? 'und' : track.language;
     audioMap.push('a:' + audioMap.length + ',agroup:audio,language:' + language + ',name:' + name + (track.preferred ? ',default:yes' : ''));
   }
   const variantMap = ['v:0,agroup:audio,name:video', ...audioMap].join(' ');

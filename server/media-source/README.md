@@ -167,3 +167,10 @@ A configuração exige os dados reais fornecidos pelo parceiro. O formulário/AP
 - O catálogo e o playback local só aceitam ativos prontos vinculados a direitos aprovados para Brasil e AVOD/FVOD. SVOD/TVOD ainda exigem autenticação, entitlement e cobrança antes de habilitar playback.
 
 As submissões são armazenadas em `DATA_DIR/rights/submissions.json` no volume persistente. O endpoint de envio permanece bloqueado até `PERSISTENT_STORAGE_CONFIRMED=true`; só configure essa variável depois de montar e testar um volume persistente em `/data` no Render. Esta primeira entrega registra declarações e evidências para revisão humana; ela não verifica autenticidade de contratos automaticamente, não substitui análise jurídica e não fornece upload de master no portal público. O acesso administrativo deve usar HTTPS e o token deve permanecer somente no servidor.
+
+
+## Áudio multilíngue e prioridade PT-BR
+
+No envio de um master autorizado, o serviço consulta os metadados reais de cada faixa de áudio com FFprobe. O processamento gera um HLS master com rendições de áudio selecionáveis, preservando todas as faixas de áudio detectadas (transcodificadas para AAC estéreo nesta versão). A faixa identificada explicitamente como `pt-BR` recebe prioridade e é marcada como padrão; português genérico e `pt-PT` não são rotulados incorretamente como dublagem brasileira. O catálogo expõe `audioTracks` e `audioLanguages` com base no arquivo processado, não apenas na declaração do formulário.
+
+Os manifests HLS reescrevem também os atributos `URI` dos grupos de áudio, incluindo os tokens de reprodução temporários, para que as playlists alternativas não falhem ao serem selecionadas. A seleção automática no player continua condicionada aos metadados de idioma fornecidos no arquivo original; faixas sem tags corretas aparecem como idioma não identificado e não são anunciadas como PT-BR.
