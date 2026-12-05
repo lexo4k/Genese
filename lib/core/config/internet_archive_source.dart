@@ -33,26 +33,41 @@ class InternetArchiveSource {
   static Future<List<StreamSource>> findAll({
     required String title,
     required MediaType type,
+    List<String> alternateTitles = const [],
     int limit = 5,
   }) async {
     if (title.trim().isEmpty || limit < 1) return const [];
 
-    final safeTitle = _escape(title);
+    final titleVariants = <String>{
+      title.trim(),
+      ...alternateTitles.map((value) => value.trim()).where((value) => value.isNotEmpty),
+    }.where((value) => value.isNotEmpty).toList(growable: false);
+    if (titleVariants.isEmpty) return const [];
+
+    final wantedVariants = titleVariants.map(_normalize).toSet();
     final sources = <StreamSource>[];
     final seen = <String>{};
 
-    final wanted = _normalize(title);
-    // Archive metadata is inconsistent, so try an exact phrase and then
-    // an all-words fallback. Every result is still title- and rights-checked.
-    final words = wanted.split(' ').where((word) => word.length > 1).toList();
-    final queries = <String>[
-      'mediatype:movies AND title:"$safeTitle" AND '
-          '(licenseurl:*publicdomain* OR licenseurl:*zero*)',
-      if (words.length > 1)
-        'mediatype:movies AND ' +
-            words.map((word) => 'title:$word').join(' AND ') +
-            ' AND (licenseurl:*publicdomain* OR licenseurl:*zero*)',
-    ];
+    // TMDB localizes the visible title. Archive.org commonly indexes the
+    // original-language title, so query both instead of silently missing
+    // otherwise playable films such as translated Brazilian releases.
+    final queries = <String>[];
+    for (final variant in titleVariants) {
+      final safeTitle = _escape(variant);
+      final wanted = _normalize(variant);
+      final words = wanted.split(' ').where((word) => word.length > 1).toList();
+      queries.add(
+        'mediatype:movies AND title:"$safeTitle" AND '
+        '(licenseurl:*publicdomain* OR licenseurl:*zero*)',
+      );
+      if (words.length > 1) {
+        queries.add(
+          'mediatype:movies AND ' +
+          words.map((word) => 'title:$word').join(' AND ') +
+          ' AND (licenseurl:*publicdomain* OR licenseurl:*zero*)',
+        );
+      }
+    }
 
     for (final query in queries) {
       if (sources.length >= limit) break;
@@ -80,7 +95,7 @@ class InternetArchiveSource {
           final permitted =
               OpenRightsLicensePolicy.isPublicDomainOrCc0(license);
           if (identifier.isEmpty ||
-              !_matchesTitle(candidateTitle, wanted) ||
+              !_matchesAnyTitle(candidateTitle, wantedVariants) ||
               isPromotionalAsset(candidateTitle) ||
               !permitted ||
               !seen.add(identifier)) {
@@ -169,10 +184,18 @@ class InternetArchiveSource {
   static String _escape(String value) =>
       value.trim().replaceAll(r'\\', ' ').replaceAll('"', r'\"');
 
-  static bool _matchesTitle(String candidate, String wanted) {
+  static bool _matchesAnyTitle(String candidate, Set<String> wantedTitles) {
     final normalized = _normalize(candidate);
-    if (normalized == wanted) return true;
-    return normalized.replaceFirst(RegExp(r'\s+\d{4}$'), '') == wanted;
+    final withoutYear = normalized.replaceFirst(RegExp(r'\s+\d{4}
+
+  static String _normalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
+}
+), '');
+    return wantedTitles.any((wanted) =>
+        normalized == wanted || withoutYear == wanted);
   }
 
   static String _normalize(String value) => value
