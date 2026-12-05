@@ -15,6 +15,7 @@ class MediaDetail extends Equatable {
     required this.id,
     required this.type,
     required this.title,
+    this.originalTitle = '',
     required this.overview,
     required this.genres,
     required this.cast,
@@ -56,6 +57,7 @@ class MediaDetail extends Equatable {
       id: json['id'] as int,
       type: type,
       title: (json['title'] ?? json['name'] ?? '') as String,
+      originalTitle: (json['original_title'] ?? json['original_name'] ?? json['title'] ?? json['name'] ?? '') as String,
       tagline: json['tagline'] as String? ?? '',
       overview: json['overview'] as String? ?? '',
       posterPath: json['poster_path'] as String?,
@@ -126,6 +128,7 @@ class MediaDetail extends Equatable {
   final int id;
   final MediaType type;
   final String title;
+  final String originalTitle;
   final String tagline;
   final String overview;
   final String? posterPath;
