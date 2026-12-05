@@ -70,7 +70,6 @@ class WikimediaCommonsSource {
 
         final metadata = info['extmetadata'];
         if (metadata is! Map<String, dynamic>) continue;
-        final license = _metadataValue(metadata['LicenseShortName']).toLowerCase();
         final licenseUrl = _metadataValue(metadata['LicenseUrl']).toLowerCase();
         final isOpenLicense =
             OpenRightsLicensePolicy.isPublicDomainOrCc0(licenseUrl);
