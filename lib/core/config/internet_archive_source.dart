@@ -217,10 +217,50 @@ class InternetArchiveSource {
         ),
       );
       final status = response.statusCode ?? 0;
-      if (status < 200 || status >= 300) return false;
       final contentType = response.headers.value(Headers.contentTypeHeader)
           ?.toLowerCase() ?? '';
-      return !contentType.contains('text/html');
+      if (status >= 200 && status < 300 && !contentType.contains('text/html')) {
+        return true;
+      }
+      // Some media hosts reject HEAD (405) or block it while allowing GET.
+      // Probe only the first byte so a full movie is never downloaded here.
+      if (status == 405 || status == 403 || status == 501) {
+        return _probeMediaWithRange(url);
+      }
+      return false;
+    } on DioException {
+      return _probeMediaWithRange(url);
+    } on FormatException {
+      return false;
+    }
+  }
+
+  static Future<bool> _probeMediaWithRange(String url) async {
+    try {
+      final response = await _dio.get<ResponseBody>(
+        url,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: const {'range': 'bytes=0-0'},
+          followRedirects: true,
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      final contentType = response.headers.value(Headers.contentTypeHeader)
+          ?.toLowerCase() ?? '';
+      if ((status != 200 && status != 206) ||
+          contentType.contains('text/html')) {
+        return false;
+      }
+      final stream = response.data?.stream;
+      if (stream == null) return false;
+      try {
+        final firstChunk = await stream.first;
+        return firstChunk.isNotEmpty;
+      } on StateError {
+        return false;
+      }
     } on DioException {
       return false;
     } on FormatException {
