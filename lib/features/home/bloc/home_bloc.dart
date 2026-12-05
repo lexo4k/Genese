@@ -46,6 +46,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         _repository.discover(MediaType.tv, filter: latestBrazilian),
       ]);
 
+      final partnerItems = await _repository.partnerCatalog();
       if (emit.isDone) return;
       final trending = results[0].items;
 
@@ -57,6 +58,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               .take(6)
               .toList(),
           rails: [
+            if (partnerItems.isNotEmpty)
+              HomeRail(title: 'Catálogo licenciado · SoFast e O2 Play', items: partnerItems),
             HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
               'Cinema brasileiro recente',
