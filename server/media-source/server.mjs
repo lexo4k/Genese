@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
+import { createPartnerCatalog } from './partner-catalog.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
@@ -23,6 +24,7 @@ if (!SIGNING_SECRET || SIGNING_SECRET.length < 32) throw new Error('SIGNING_SECR
 if (!PUBLIC_BASE_URL) throw new Error('PUBLIC_BASE_URL is required (for example https://media.example.com)');
 
 await Promise.all([mkdir(MEDIA_DIR, { recursive: true }), mkdir(TMP_DIR, { recursive: true })]);
+const partnerCatalog = await createPartnerCatalog(DATA_DIR);
 
 const json = (res, status, value) => {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -77,7 +79,30 @@ async function handle(req, res) {
         if (item.status === 'ready') entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
       } catch {}
     }
-    return json(res, 200, { items: entries });
+    return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
+  }
+
+  const partnerAdminMatch = url.pathname.match(/^\/v1\/admin\/partners\/(sofast|o2play)\/catalog$/);
+  if (partnerAdminMatch) {
+    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
+    if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 5 * 1024 * 1024) return json(res, 413, { error: 'partner_feed_too_large' });
+      chunks.push(chunk);
+    }
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return json(res, 400, { error: 'invalid_json' }); }
+    try {
+      const result = await partnerCatalog.ingest(partnerAdminMatch[1], body);
+      return json(res, 200, result);
+    } catch (error) {
+      const message = String(error.message || error);
+      return json(res, 400, { error: message });
+    }
   }
 
   const adminMatch = url.pathname.match(/^\/v1\/admin\/assets\/([a-zA-Z0-9_-]{3,80})(?:\/(source))?$/);
@@ -155,6 +180,23 @@ async function handle(req, res) {
     const episodeNumber = isMovie ? null : Number(publicMatch[6]);
     const relative = publicMatch[7];
     if (relative.includes('..') || relative.includes('\\') || relative.startsWith('/')) return json(res, 400, { error: 'invalid_media_path' });
+    if (relative === 'master.m3u8') {
+      const partnerUrl = await partnerCatalog.resolvePlayback({
+        tmdbId,
+        kind: isMovie ? 'movie' : 'episode',
+        seasonNumber,
+        episodeNumber,
+        territory: 'BR',
+      });
+      if (partnerUrl) {
+        res.writeHead(302, {
+          location: partnerUrl,
+          'cache-control': 'no-store',
+          'access-control-allow-origin': '*',
+        });
+        return res.end();
+      }
+    }
     let matched = null;
     for (const name of await (await import('node:fs/promises')).readdir(MEDIA_DIR)) {
       if (!safeId(name)) continue;
