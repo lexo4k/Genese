@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// TelaViva runs on a projection-booth palette: a cool screen in front of you,
-/// a warm tungsten lamp behind you. Everything else is the dark of the room.
+/// TelaViva's visual system: midnight-blue surfaces, turquoise actions, and
+/// restrained violet highlights.
 abstract final class AppColors {
   /// TelaViva's midnight-blue canvas.
   static const ink = Color(0xFF080D18);
@@ -15,10 +15,10 @@ abstract final class AppColors {
   /// Hairlines and borders.
   static const ash = Color(0xFF26364D);
 
-  /// Primary text — warm white, like exposed film emulsion.
+  /// Primary text with a cool, high-contrast white.
   static const emulsion = Color(0xFFF2F7FF);
 
-  /// Secondary text — the cool silver of a lit screen.
+  /// Secondary text for supporting information.
   static const screen = Color(0xFFA7B8CE);
 
   /// Tertiary text and disabled states.
@@ -36,12 +36,12 @@ abstract final class AppColors {
   /// Warm glow cast by the lamp, for rim lights and focus rings.
   static Color lampGlow(double opacity) => lamp.withValues(alpha: opacity);
 
-  /// The vignette that falls across every backdrop image.
+  /// Dark overlay used to preserve contrast over backdrop artwork.
   static const backdropScrim = LinearGradient(
     colors: [
-      Color(0xF00A0B0D),
-      Color(0xA60A0B0D),
-      Color(0x0D0A0B0D),
+      Color(0xF0080D18),
+      Color(0xA6080D18),
+      Color(0x0D080D18),
     ],
     stops: [0, 0.52, 1],
   );
@@ -51,9 +51,9 @@ abstract final class AppColors {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0x000A0B0D),
-      Color(0x800A0B0D),
-      Color(0xFF0A0B0D),
+      Color(0x00080D18),
+      Color(0x80080D18),
+      Color(0xFF080D18),
     ],
     stops: [0.5, 0.84, 1],
   );
