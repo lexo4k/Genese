@@ -292,7 +292,7 @@ class TmdbRepository {
                   .toList() ??
               <WatchProviderRef>[]
           ..sort((a, b) => a.priority.compareTo(b.priority));
-    return _providerCache[key] = providers.take(24).toList();
+    return _providerCache[key] = providers;
   }
 
   Future<List<Genre>> genres(MediaType type) async {
