@@ -194,24 +194,33 @@ class TmdbRepository {
     final externalFuture = _externalCatalog
         .search(normalized)
         .timeout(const Duration(seconds: 8), onTimeout: () => const <MediaItem>[]);
+    final ownCatalogFuture = partnerCatalog(limit: 100)
+        .timeout(const Duration(seconds: 8), onTimeout: () => const <MediaItem>[]);
     final result = await _page(
       '/search/multi',
       page: page,
       query: {'query': normalized, 'include_adult': false},
     );
-    final external = page == 1 ? await externalFuture : const <MediaItem>[];
+    final supplementary = page == 1
+        ? await Future.wait([externalFuture, ownCatalogFuture])
+        : const <List<MediaItem>>[[], []];
     final merged = <String, MediaItem>{};
     for (final item in result.items.where((e) => e.type != MediaType.person)) {
       merged['${item.type.wire}/${item.id}'] = item;
     }
-    for (final item in external) {
+    // Include verified first-party and partner catalog entries in search.
+    // TMDB remains metadata; only the media origin decides playback availability.
+    for (final item in supplementary[0]) {
+      merged.putIfAbsent('${item.type.wire}/${item.id}', () => item);
+    }
+    for (final item in supplementary[1]) {
       merged.putIfAbsent('${item.type.wire}/${item.id}', () => item);
     }
     return MediaPage(
       items: merged.values.toList(growable: false),
       page: result.page,
       totalPages: result.totalPages,
-      totalResults: result.totalResults + external.length,
+      totalResults: result.totalResults + supplementary[0].length + supplementary[1].length,
     );
   }
 
