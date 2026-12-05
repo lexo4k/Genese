@@ -10,6 +10,38 @@ void main() {
       tvTemplate: 'https://example.com/tv/{tmdbId}/{season}/{episode}',
     );
 
+    test('rejects known promotional source names and URLs', () {
+      for (final source in [
+        const StreamSource(
+          id: 'trailer-feed',
+          name: 'Movie provider',
+          movieTemplate: 'https://cdn.example/full-movie.m3u8',
+          tvTemplate: '',
+        ),
+        const StreamSource(
+          id: 'provider',
+          name: 'Trailer provider',
+          movieTemplate: 'https://cdn.example/full-movie.m3u8',
+          tvTemplate: '',
+        ),
+        const StreamSource(
+          id: 'provider',
+          name: 'Movie provider',
+          movieTemplate: 'https://cdn.example/trailer.m3u8',
+          tvTemplate: '',
+        ),
+        const StreamSource(
+          id: 'provider',
+          name: 'Movie provider',
+          movieTemplate: 'https://cdn.example/movie-preview.mp4',
+          tvTemplate: '',
+        ),
+      ]) {
+        expect(source.isPromotional, isTrue);
+      }
+      expect(source.isPromotional, isFalse);
+    });
+
     test('fills the movie template', () {
       expect(source.movieUrl(603), 'https://example.com/movie/603');
     });
