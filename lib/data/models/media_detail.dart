@@ -210,12 +210,11 @@ class MediaDetail extends Equatable {
   }
 
   Video? get trailer {
-    final ranked = [...videos]
+    final ranked = videos.where((video) => video.isTrailerOrTeaser).toList()
       ..sort((a, b) {
-        int score(Video v) =>
-            (v.type == 'Trailer' ? 4 : 0) +
-            (v.type == 'Teaser' ? 2 : 0) +
-            (v.official ? 1 : 0);
+        int score(Video video) =>
+            (video.type.toLowerCase() == 'trailer' ? 2 : 0) +
+            (video.official ? 1 : 0);
         return score(b).compareTo(score(a));
       });
     return ranked.firstOrNull;
