@@ -10,6 +10,8 @@ class MediaItem extends Equatable {
     required this.title,
     this.posterPath,
     this.backdropPath,
+    this.externalPosterUrl,
+    this.externalBackdropUrl,
     this.overview = '',
     this.voteAverage = 0,
     this.releaseDate,
@@ -52,16 +54,22 @@ class MediaItem extends Equatable {
   final String title;
   final String? posterPath;
   final String? backdropPath;
+  final String? externalPosterUrl;
+  final String? externalBackdropUrl;
   final String overview;
   final double voteAverage;
   final DateTime? releaseDate;
   final List<int> genreIds;
 
   String? poster([PosterSize size = PosterSize.w342]) =>
-      tmdbImage(posterPath, size.path);
+      externalPosterUrl?.isNotEmpty == true
+          ? externalPosterUrl
+          : tmdbImage(posterPath, size.path);
 
   String? backdrop([BackdropSize size = BackdropSize.w1280]) =>
-      tmdbImage(backdropPath, size.path);
+      externalBackdropUrl?.isNotEmpty == true
+          ? externalBackdropUrl
+          : tmdbImage(backdropPath, size.path);
 
   String get year => releaseDate?.year.toString() ?? '—';
 
