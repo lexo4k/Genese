@@ -15,7 +15,7 @@ class MediaRow extends HookWidget {
     required this.onSelect,
     this.isLoading = false,
     this.onSeeAll,
-    this.cardWidth = 168,
+    this.cardWidth = 174,
     super.key,
   });
 
@@ -61,7 +61,7 @@ class MediaRow extends HookWidget {
           ),
           const SizedBox(height: Insets.md),
           SizedBox(
-            height: cardWidth * 1.5 + 46,
+            height: cardWidth * 1.5 + 48,
             child: isLoading
                 ? PosterRowSkeleton(cardWidth: cardWidth)
                 : ListView.separated(
