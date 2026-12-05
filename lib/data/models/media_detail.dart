@@ -23,6 +23,7 @@ class MediaDetail extends Equatable {
     required this.similar,
     required this.seasons,
     this.originalTitle = '',
+    this.alternateTitles = const [],
     this.tagline = '',
     this.posterPath,
     this.backdropPath,
@@ -53,11 +54,25 @@ class MediaDetail extends Equatable {
     final date =
         (json['release_date'] ?? json['first_air_date']) as String? ?? '';
 
+    final alternateTitleData =
+        json['alternative_titles'] as Map<String, dynamic>? ?? const {};
+    final alternateTitleEntries = [
+      ...(alternateTitleData['titles'] as List<dynamic>? ?? const []),
+      ...(alternateTitleData['results'] as List<dynamic>? ?? const []),
+    ];
+    final alternateTitles = alternateTitleEntries
+        .whereType<Map<String, dynamic>>()
+        .map((entry) => (entry['title'] ?? entry['name'])?.toString().trim() ?? '')
+        .where((title) => title.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+
     return MediaDetail(
       id: json['id'] as int,
       type: type,
       title: (json['title'] ?? json['name'] ?? '') as String,
       originalTitle: (json['original_title'] ?? json['original_name'] ?? json['title'] ?? json['name'] ?? '') as String,
+      alternateTitles: alternateTitles,
       tagline: json['tagline'] as String? ?? '',
       overview: json['overview'] as String? ?? '',
       posterPath: json['poster_path'] as String?,
@@ -129,6 +144,7 @@ class MediaDetail extends Equatable {
   final MediaType type;
   final String title;
   final String originalTitle;
+  final List<String> alternateTitles;
   final String tagline;
   final String overview;
   final String? posterPath;
