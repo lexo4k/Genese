@@ -158,7 +158,30 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
         repository.watchProviders(MediaType.movie, 'BR'),
         repository.watchProviders(MediaType.tv, 'BR'),
       ]);
-      final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(RegExp(r'/+      if (!mounted) return;
+      final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
+        RegExp(r'/+$'),
+        '',
+      );
+      List<Map<String, dynamic>> partnerStatus = const [];
+      if (origin.isNotEmpty) {
+        try {
+          final response = await Dio(BaseOptions(
+            baseUrl: origin,
+            connectTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 8),
+            headers: const {'accept': 'application/json'},
+          )).get<Map<String, dynamic>>('/v1/partners/status');
+          final providers = response.data?['providers'];
+          if (providers is List) {
+            partnerStatus = providers
+                .whereType<Map<String, dynamic>>()
+                .toList(growable: false);
+          }
+        } on Object {
+          // The provider panel must not hide the public platform directory.
+        }
+      }
+      if (!mounted) return;
       setState(() {
         _listedByAvailabilityApi = results
             .expand((providers) => providers)
@@ -309,218 +332,6 @@ class _VodPlatformsPageState extends State<VodPlatformsPage> {
                         ),
                       );
                     }),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF191A1E),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFF393B40)),
-                      ),
-                      child: const Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.info_outline, color: Color(0xFFE3B45B)),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'A presença nesta lista não significa que a plataforma já esteja conectada ao TelaViva nem libera seus vídeos. Cada serviço exige integração própria e autorização de reprodução. As fontes atuais do TelaViva permanecem preservadas.',
-                              style: TextStyle(color: Colors.white70, height: 1.4),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      '${entries.length} plataformas',
-                      style: const TextStyle(color: Colors.white54),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              sliver: SliverList.separated(
-                itemCount: entries.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final platform = entries[index];
-                  final isListed = _listedByAvailabilityApi.contains(
-                    platform.name.toLowerCase(),
-                  );
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF15171A),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF292C31)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          platform.brazilian ? Icons.flag_rounded : Icons.public_rounded,
-                          size: 18,
-                          color: platform.brazilian
-                              ? const Color(0xFF55C58A)
-                              : Colors.white54,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            platform.name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              platform.brazilian ? 'BR' : 'INT',
-                              style: const TextStyle(
-                                color: Colors.white38,
-                                fontSize: 11,
-                                letterSpacing: 1,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              !_availabilityLoaded
-                                  ? 'CONSULTANDO'
-                                  : isListed
-                                      ? 'NO AGREGADOR'
-                                      : 'SEM DADO',
-                              style: TextStyle(
-                                color: isListed
-                                    ? const Color(0xFF55C58A)
-                                    : Colors.white38,
-                                fontSize: 9,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-), '');
-      List<Map<String, dynamic>> partnerStatus = const [];
-      if (origin.isNotEmpty) {
-        try {
-          final response = await Dio(BaseOptions(
-            baseUrl: origin,
-            connectTimeout: const Duration(seconds: 5),
-            receiveTimeout: const Duration(seconds: 8),
-            headers: const {'accept': 'application/json'},
-          )).get<Map<String, dynamic>>('/v1/partners/status');
-          final providers = response.data?['providers'];
-          if (providers is List) {
-            partnerStatus = providers.whereType<Map<String, dynamic>>().toList(growable: false);
-          }
-        } on Object {
-          // A status endpoint failure must not hide the market directory.
-        }
-      }
-      if (!mounted) return;
-      setState(() {
-        _listedByAvailabilityApi = results
-            .expand((providers) => providers)
-            .map((provider) => provider.name.trim().toLowerCase())
-            .toSet();
-        _availabilityLoaded = true;
-      });
-    } on Object {
-      if (mounted) setState(() => _availabilityLoaded = true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final query = _search.text.trim().toLowerCase();
-    final entries = VodPlatformDirectory.platforms.where((platform) {
-      if (_brazilianOnly && !platform.brazilian) return false;
-      return query.isEmpty || platform.name.toLowerCase().contains(query);
-    }).toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0B0D),
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
-              sliver: SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'FONTES E PLATAFORMAS',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: const Color(0xFFE3B45B),
-                            letterSpacing: 1.8,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Panorama de serviços',
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${VodPlatformDirectory.platforms.length} serviços identificados no levantamento ANCINE 2025. '
-                      'A lista inclui plataformas nacionais e internacionais.',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.white70,
-                            height: 1.45,
-                          ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        hintText: 'Buscar plataforma',
-                        hintStyle: const TextStyle(color: Colors.white54),
-                        prefixIcon: const Icon(Icons.search, color: Colors.white60),
-                        filled: true,
-                        fillColor: const Color(0xFF17191D),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    FilterChip(
-                      label: const Text('Somente brasileiras'),
-                      selected: _brazilianOnly,
-                      onSelected: (value) => setState(() => _brazilianOnly = value),
-                    ),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(14),
