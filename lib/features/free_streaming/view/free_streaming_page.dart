@@ -28,6 +28,12 @@ class _FreeService {
 
 const _services = [
   _FreeService(
+    name: 'TelaViva · Teste de reprodução',
+    description: 'Vídeo sintético de 12 segundos gerado pelo nosso próprio servidor. Use para validar carregamento, imagem e áudio do player.',
+    url: 'https://telaviva-media-source.onrender.com/v1/demo/master.m3u8',
+    access: 'Servidor próprio · HLS · teste técnico',
+  ),
+  _FreeService(
     name: 'Pluto TV',
     description: 'Filmes, séries e canais ao vivo gratuitos com anúncios.',
     url: 'https://pluto.tv/br/live-tv',
