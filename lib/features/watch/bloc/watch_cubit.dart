@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:telaviva/core/config/internet_archive_source.dart';
@@ -170,11 +172,11 @@ class WatchCubit extends Cubit<WatchState> {
       // each provider group finishes. A late result can recover from an
       // initial empty-origin 404 without requiring the viewer to reopen the
       // title.
-      _discoverForCurrentTitle(
+      unawaited(_discoverForCurrentTitle(
         detail: detail,
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
-      );
+      ));
     } on Object catch (error) {
       if (isClosed) return;
       emit(state.copyWith(status: WatchStatus.failure, error: ApiException.from(error).message));
@@ -203,11 +205,12 @@ class WatchCubit extends Cubit<WatchState> {
           'S${season.toString().padLeft(2, '0')}'
           'E${episode.toString().padLeft(2, '0')}';
       searchTitle = selected?.name ?? '${detail.title} $episodeCode';
-      aliases
-        ..add('${detail.title} $episodeCode')
-        ..add if (detail.originalTitle != detail.title)
-          '${detail.originalTitle} $episodeCode'
-        ..addAll(detail.alternateTitles.map((title) => '$title $episodeCode'));
+      aliases.addAll([
+        '${detail.title} $episodeCode',
+        if (detail.originalTitle != detail.title)
+          '${detail.originalTitle} $episodeCode',
+        ...detail.alternateTitles.map((title) => '$title $episodeCode'),
+      ]);
     }
 
     final discovered = await _discoverSources(
