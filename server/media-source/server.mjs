@@ -269,9 +269,9 @@ const syncPartnerFeeds = async () => {
       if (!process.env[prefix + '_CATALOG_FEED_URL']) continue;
       try {
         const result = await partnerCatalog.sync(provider);
-        process.stdout.write(provider + ' catalog sync: ' + result.imported + ' imported, ' + result.rejected + ' rejected\\n');
+        process.stdout.write(provider + ' catalog sync: ' + result.imported + ' imported, ' + result.rejected + ' rejected\n');
       } catch (error) {
-        process.stderr.write(provider + ' catalog sync failed: ' + String(error.message || error) + '\\n');
+        process.stderr.write(provider + ' catalog sync failed: ' + String(error.message || error) + '\n');
       }
     }
   } finally {
@@ -286,7 +286,7 @@ createServer((req, res) => {
     else res.destroy(error);
   });
 }).listen(PORT, '0.0.0.0', () => {
-  process.stdout.write('TelaViva media source listening on ' + PORT + '\\n');
+  process.stdout.write('TelaViva media source listening on ' + PORT + '\n');
   void syncPartnerFeeds();
   const timer = setInterval(() => void syncPartnerFeeds(), syncIntervalMs);
   timer.unref();
