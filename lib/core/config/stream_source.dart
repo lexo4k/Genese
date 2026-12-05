@@ -64,7 +64,7 @@ class StreamSource extends Equatable {
   bool get isPromotional {
     final value = '$id $name $movieTemplate $tvTemplate';
     return RegExp(
-      r'(?:^|[\\s._/?=&-])(trailer|teaser|promo|promotional|featurette|preview|sample|clip)(?:$|[\\s._/?&#=-])',
+      r'(?:^|[\s._/?=&-])(trailer|teaser|promo|promotional|featurette|preview|sample|clip)(?:$|[\s._/?&#=-])',
       caseSensitive: false,
     ).hasMatch(value);
   }
