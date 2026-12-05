@@ -1,11 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/stream_source.dart';
+import 'package:telaviva/core/config/open_rights_license_policy.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
-/// Discovers National Screening Room films only when the Library of Congress
-/// item record explicitly states that no known restrictions apply. The LOC
-/// warns that rights must be assessed per item, so uncertain records are
-/// deliberately rejected.
+/// Discovers National Screening Room media only when the item record exposes
+/// an explicit canonical CC0 1.0 license URL. "No known restrictions" and
+/// Public Domain Mark notices are not treated as commercial streaming licenses.
+/// Item-level chain of title and Brazilian territorial rights still require review.
 class LibraryOfCongressSource {
   LibraryOfCongressSource._();
 
@@ -58,11 +59,10 @@ class LibraryOfCongressSource {
         if (_normalize(itemTitle) != wanted) continue;
         if (item['access_restricted'] == true) continue;
 
-        final rights = _asText(item['rights_advisory']).toLowerCase();
-        final rightsAreClear = rights.contains('no known restrictions') ||
-            rights.contains('public domain') ||
-            rights.contains('free to use and reuse');
-        if (!rightsAreClear) continue;
+        final licenseUrls = _extractHttpsUrls(item['rights_advisory']);
+        if (!OpenRightsLicensePolicy.isPublicDomainOrCc0(licenseUrls)) {
+          continue;
+        }
 
         final mediaUrl = _findVideoUrl(data['resources']);
         if (mediaUrl == null) continue;
@@ -114,9 +114,12 @@ class LibraryOfCongressSource {
     return null;
   }
 
-  static String _asText(Object? value) {
-    if (value is List) return value.join(' ');
-    return value?.toString() ?? '';
+  static List<String> _extractHttpsUrls(Object? value) {
+    final text = value is List ? value.join(' ') : value?.toString() ?? '';
+    return RegExp(r'https://[^\s<>"\']+')
+        .allMatches(text)
+        .map((match) => match.group(0)!)
+        .toList(growable: false);
   }
 
   static String _normalize(String value) => value
