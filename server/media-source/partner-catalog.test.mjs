@@ -20,6 +20,12 @@ test('imports only rights-declared Brazil HLS assets and exposes free models', a
           rightsConfirmed: true, rightsReference: 'contract-001',
         },
         {
+          id: 'sofast-mp4-005', tmdbId: 321, kind: 'movie', title: 'Licensed MP4 film',
+          businessModel: 'AVOD', territories: ['BR'],
+          fileUrl: 'https://cdn.sofast.example/files/feature.mp4?token=signed',
+          rightsConfirmed: true, rightsReference: 'contract-005',
+        },
+        {
           id: 'sofast-svod-002', tmdbId: 456, kind: 'movie', title: 'Subscription film',
           businessModel: 'SVOD', territories: ['BR'],
           playbackUrl: 'https://cdn.sofast.example/sub/master.m3u8',
@@ -39,12 +45,16 @@ test('imports only rights-declared Brazil HLS assets and exposes free models', a
         },
       ],
     });
-    assert.equal(result.imported, 2);
+    assert.equal(result.imported, 3);
     assert.equal(result.rejected, 2);
-    assert.equal((await catalog.publicItems()).length, 2);
+    assert.equal((await catalog.publicItems()).length, 3);
     assert.equal(
       await catalog.resolvePlayback({ tmdbId: 123, kind: 'movie', territory: 'BR' }),
       'https://cdn.sofast.example/free/master.m3u8',
+    );
+    assert.equal(
+      await catalog.resolvePlayback({ tmdbId: 321, kind: 'movie', territory: 'BR' }),
+      'https://cdn.sofast.example/files/feature.mp4?token=signed',
     );
     assert.equal(
       await catalog.resolvePlayback({ tmdbId: 456, kind: 'movie', territory: 'BR' }),
