@@ -39,6 +39,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   double _rate = 1;
   StreamSubscription<String>? _errorSubscription;
   StreamSubscription<bool>? _playingSubscription;
+  Timer? _startupTimer;
   bool _hasStartedPlayback = false;
   int _openGeneration = 0;
 
@@ -60,17 +61,19 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     );
     _videoController = VideoController(_player);
     _playingSubscription = _player.stream.playing.listen((playing) {
-      if (playing) _hasStartedPlayback = true;
+      if (playing) {
+        _hasStartedPlayback = true;
+        _startupTimer?.cancel();
+        _startupTimer = null;
+      }
     });
     _errorSubscription = _player.stream.error.listen((error) {
-      if (error.isEmpty || !mounted) return;
-      if (_opening) return;
+      if (error.isEmpty || !mounted || _opening) return;
 
-      // MediaKit can emit non-fatal errors while a stream is paused (for
-      // example, a seek/reconnect warning). A paused player is not evidence
-      // that the source disappeared. Only fail over after playback has
-      // actually started and the engine reports an error while playing.
-      if (_hasStartedPlayback && _player.state.playing) {
+      // An error before the first frame means this source never started.
+      // After playback begins, only fail over for errors while actually
+      // playing; warnings emitted during an intentional pause are ignored.
+      if (!_hasStartedPlayback || _player.state.playing) {
         _reportError(error);
       }
     });
@@ -96,10 +99,22 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       if (!mounted || generation != _openGeneration) return;
       await _preferPortugueseAudio();
       if (!mounted || generation != _openGeneration) return;
-      // A successful open() is the authoritative signal that the media URL
-      // was accepted by the player. Runtime errors are handled only after
-      // playback has started and while the engine is actually playing.
+      // open() only means the URL was accepted; it does not prove that
+      // audio/video actually started. Give the decoder time to produce the
+      // first playing event, then fail over instead of leaving a black player.
       setState(() => _opening = false);
+      _startupTimer?.cancel();
+      _startupTimer = Timer(const Duration(seconds: 20), () {
+        if (!mounted ||
+            generation != _openGeneration ||
+            _hasStartedPlayback ||
+            _openError != null) {
+          return;
+        }
+        _reportError(
+          'A fonte foi aberta, mas não iniciou áudio ou vídeo em 20 segundos.',
+        );
+      });
     } on Object catch (error) {
       if (!mounted || generation != _openGeneration) return;
       _reportError(error.toString());
@@ -203,6 +218,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   @override
   void dispose() {
     _openGeneration++;
+    _startupTimer?.cancel();
     unawaited(_errorSubscription?.cancel());
     unawaited(_playingSubscription?.cancel());
     unawaited(_player.dispose());
