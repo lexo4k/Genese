@@ -159,6 +159,13 @@ class InternetArchiveSource {
     }
   }
 
+  /// Reject promotional material so the feature film or full episode
+  /// remains the only kind of asset offered by this adapter.
+  static bool isPromotionalAsset(String value) => RegExp(
+        r'(?:^|[\\s._-])(trailer|teaser|promo|promotional|featurette|behind[ _-]?the[ _-]?scenes|interview|clip|preview|sample|excerpt)(?:$|[\\s._-])',
+        caseSensitive: false,
+      ).hasMatch(value);
+
   static String _escape(String value) =>
       value.trim().replaceAll(r'\\', ' ').replaceAll('"', r'\"');
 
