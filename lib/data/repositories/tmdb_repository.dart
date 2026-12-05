@@ -314,8 +314,8 @@ class TmdbRepository {
     if (cached != null) return cached;
 
     final append = type == MediaType.movie
-        ? 'credits,videos,recommendations,release_dates'
-        : 'credits,videos,recommendations,content_ratings';
+        ? 'credits,videos,recommendations,release_dates,alternative_titles'
+        : 'credits,videos,recommendations,content_ratings,alternative_titles';
 
     final json = await _client.get(
       '/${type.wire}/$id',
