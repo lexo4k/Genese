@@ -82,21 +82,25 @@ async function handle(req, res) {
     return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
   }
 
-  const partnerAdminMatch = url.pathname.match(/^\/v1\/admin\/partners\/(sofast|o2play)\/catalog$/);
+  const partnerAdminMatch = url.pathname.match(/^\/v1\/admin\/partners\/(sofast|o2play)\/(catalog|sync)$/);
   if (partnerAdminMatch) {
     if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
     if (req.method !== 'POST') return json(res, 405, { error: 'method_not_allowed' });
-    const chunks = [];
-    let size = 0;
-    for await (const chunk of req) {
-      size += chunk.length;
-      if (size > 5 * 1024 * 1024) return json(res, 413, { error: 'partner_feed_too_large' });
-      chunks.push(chunk);
-    }
-    let body;
-    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-    catch { return json(res, 400, { error: 'invalid_json' }); }
     try {
+      if (partnerAdminMatch[2] === 'sync') {
+        const result = await partnerCatalog.sync(partnerAdminMatch[1]);
+        return json(res, 200, result);
+      }
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 5 * 1024 * 1024) return json(res, 413, { error: 'partner_feed_too_large' });
+        chunks.push(chunk);
+      }
+      let body;
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+      catch { return json(res, 400, { error: 'invalid_json' }); }
       const result = await partnerCatalog.ingest(partnerAdminMatch[1], body);
       return json(res, 200, result);
     } catch (error) {
