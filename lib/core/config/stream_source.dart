@@ -60,6 +60,15 @@ class StreamSource extends Equatable {
         .replaceAll('{episode}', episode.toString());
   }
 
+  /// A promotional URL is never a valid full-film/episode source.
+  bool get isPromotional {
+    final value = '$id $name $movieTemplate $tvTemplate';
+    return RegExp(
+      r'(?:^|[\\s._/?=&-])(trailer|teaser|promo|promotional|featurette|preview|sample|clip)(?:$|[\\s._/?&#=-])',
+      caseSensitive: false,
+    ).hasMatch(value);
+  }
+
   @override
   List<Object?> get props => [id, name, movieTemplate, tvTemplate, headers];
 }
@@ -130,7 +139,7 @@ abstract final class StreamSources {
           continue;
         }
         final source = StreamSource.fromJson(json);
-        if (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty) {
+        if (source.isPromotional ||\n            (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty)) {
           continue;
         }
         if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
