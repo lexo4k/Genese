@@ -87,7 +87,12 @@ class InternetArchiveSource {
         final docs = responseData is Map ? responseData['docs'] : null;
         if (docs is! List) continue;
 
-        for (final raw in docs.whereType<Map<String, dynamic>>()) {
+        // Catalog language is a ranking hint, not proof of audio tracks.
+        final rankedDocs = docs.whereType<Map<String, dynamic>>().toList()
+          ..sort((a, b) => languageMetadataPriority(b['language'])
+              .compareTo(languageMetadataPriority(a['language'])));
+
+        for (final raw in rankedDocs) {
           if (sources.length >= limit) break;
           final identifier = raw['identifier'] as String? ?? '';
           final candidateTitle = raw['title'] as String? ?? '';
@@ -111,7 +116,7 @@ class InternetArchiveSource {
             id: 'internet-archive-$identifier',
             name: 'Internet Archive · '
                 '${candidateTitle.isEmpty ? identifier : candidateTitle}'
-                '${language == null ? '' : ' · Idioma informado: $language'}',
+                '${language == null ? '' : ' · Idioma do registro: $language'}',
             movieTemplate: type == MediaType.movie ? playableUrl : '',
             tvTemplate: type == MediaType.tv ? playableUrl : '',
           ));
@@ -209,6 +214,18 @@ class InternetArchiveSource {
       return isEpisodeAlias && suffix.isNotEmpty;
     });
   }
+
+  /// Item-level IA metadata only; actual audio tracks are detected by the player.
+  static int languageMetadataPriority(Object? raw) {
+    final value = (raw is List ? raw.whereType<String>().join(',') : raw?.toString() ?? '')
+        .toLowerCase().replaceAll('_', '-');
+    if (value.contains('pt-br') || value.contains('brazilian portuguese') ||
+        value.contains('português brasileiro') || value.contains('portugues brasileiro')) return 300;
+    if (value == 'pt' || value == 'por' || value.contains('portuguese') ||
+        value.contains('português') || value.contains('portugues')) return 200;
+    return 0;
+  }
+
   static String? _languageLabel(Object? raw) {
     final value = raw is List
         ? raw.whereType<String>().join(', ')
