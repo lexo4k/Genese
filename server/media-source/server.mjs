@@ -117,7 +117,6 @@ async function handle(req, res) {
       </script></html>`);
   }
   if (req.method === 'GET' && url.pathname === '/admin/rights') {
-    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Direitos</title><style>body{font:16px system-ui;background:#10131a;color:#eef2f7;padding:24px}main{max-width:1000px;margin:auto}.item{background:#1b2230;border:1px solid #344054;border-radius:12px;padding:16px;margin:12px 0}button{padding:9px 12px;margin:4px;background:#315bd6;color:white;border:0;border-radius:7px}input{padding:9px;width:min(500px,100%);background:#101722;color:white;border:1px solid #596579}small{color:#aab6c8}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>TelaViva · Análise de direitos</h1><p>Submissões de criadores. Aprovar significa que a equipe revisou a evidência apresentada; a publicação ainda depende do cadastro do ativo e do processamento do vídeo.</p><button onclick="load()">Atualizar</button><div id="items"></div></main><script>
       async function act(id,decision){const note=prompt('Observação da análise (obrigatória para rejeitar/ajustes):')||'';try{const r=await fetch('/v1/admin/rights/'+id+'/review',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({decision,note})});const j=await r.json();if(!r.ok)throw Error(j.error);load()}catch(e){alert(e.message)}}
@@ -153,7 +152,7 @@ async function handle(req, res) {
       if (!safeId(name)) continue;
       try {
         const item = await readJson(metadataPath(name));
-        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'AVOD')) entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
+        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'PUBLIC_FREE')) entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
       } catch {}
     }
     return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
@@ -212,6 +211,7 @@ async function handle(req, res) {
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'invalid_json' }); }
       let rightsSubmission; try { rightsSubmission = await rightsRegistry.assertApproved(String(body.rightsSubmissionId || '')); } catch (error) { return json(res, 400, { error: String(error.message || error) }); }
+      if (rightsSubmission.title !== String(body.title || '').trim() || rightsSubmission.kind !== body.kind) return json(res, 400, { error: 'asset_must_match_approved_submission' });
       if (!Number.isInteger(Number(body.tmdbId)) || Number(body.tmdbId) <= 0) return json(res, 400, { error: 'valid_tmdb_id_required' });
       if (body.kind === 'episode' && (!Number.isInteger(Number(body.seasonNumber)) || Number(body.seasonNumber) < 1 || !Number.isInteger(Number(body.episodeNumber)) || Number(body.episodeNumber) < 1)) return json(res, 400, { error: 'season_and_episode_required' });
       if (typeof body.title !== 'string' || !body.title.trim() || !['movie', 'episode'].includes(body.kind)) return json(res, 400, { error: 'title_and_kind_required' });
