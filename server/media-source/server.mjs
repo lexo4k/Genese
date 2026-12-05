@@ -69,6 +69,25 @@ const sendFile = async (res, file, contentType) => {
 
 async function handle(req, res) {
   const url = new URL(req.url, PUBLIC_BASE_URL);
+  if (req.method === 'GET' && url.pathname === '/admin') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Administração de fontes</title><style>
+      body{font:16px system-ui;background:#10131a;color:#eef2f7;margin:0;padding:24px}main{max-width:980px;margin:auto}section{background:#1b2230;border:1px solid #344054;border-radius:14px;padding:18px;margin:16px 0}input,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #596579;background:#101722;color:#fff;max-width:100%;box-sizing:border-box}input{width:100%;margin:5px 0 12px}button{cursor:pointer;background:#315bd6;border:0;margin:4px 6px 4px 0}small,.muted{color:#aab6c8}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.item{padding:12px;border-bottom:1px solid #344054}#status{white-space:pre-wrap;color:#b7d6ff}
+      </style><main><h1>TelaViva · Fontes e títulos</h1><p class="muted">Configure os feeds de parceiros, sincronize os catálogos e acompanhe os títulos importados.</p>
+      <section><label>Token administrativo <input id="token" type="password" autocomplete="off" placeholder="ADMIN_TOKEN"></label><small>O token fica apenas nesta sessão da página e não é gravado no navegador.</small></section>
+      <div class="grid"><section><h2>SoFast</h2><label>URL do feed<input id="sofast-url" placeholder="https://feed.../catalog.json"></label><label>Token/API<input id="sofast-token" type="password"></label><label>Hosts do feed<input id="sofast-feed-hosts" placeholder="feed.exemplo.com"></label><label>Hosts de reprodução/CDN<input id="sofast-stream-hosts" placeholder="cdn.exemplo.com"></label><button onclick="save('sofast')">Salvar feed SoFast</button><button onclick="sync('sofast')">Sincronizar</button></section>
+      <section><h2>O2 Play</h2><label>URL do feed<input id="o2play-url" placeholder="https://feed.../catalog.json"></label><label>Token/API<input id="o2play-token" type="password"></label><label>Hosts do feed<input id="o2play-feed-hosts" placeholder="feed.exemplo.com"></label><label>Hosts de reprodução/CDN<input id="o2play-stream-hosts" placeholder="cdn.exemplo.com"></label><button onclick="save('o2play')">Salvar feed O2 Play</button><button onclick="sync('o2play')">Sincronizar</button></section></div>
+      <section><h2>Estado das fontes</h2><button onclick="refresh()">Atualizar estado</button><div id="status" class="muted">Aguardando autenticação.</div></section>
+      <section><h2>Títulos importados</h2><button onclick="titles()">Carregar títulos</button><div id="titles"></div></section></main>
+      <script>
+      const el=id=>document.getElementById(id), auth=()=>({Authorization:'Bearer '+el('token').value});
+      async function call(path,method='GET',body){const r=await fetch(path,{method,headers:{...auth(),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw Error(j.error||('HTTP '+r.status));return j}
+      async function save(p){try{const v=id=>el(p+'-'+id).value.trim();const r=await call('/v1/admin/partners/'+p+'/config','POST',{feedUrl:v('url'),apiToken:v('token'),feedHosts:v('feed-hosts').split(',').map(x=>x.trim()).filter(Boolean),streamHosts:v('stream-hosts').split(',').map(x=>x.trim()).filter(Boolean)});el('status').textContent='Feed '+p+' salvo. Host: '+r.feedHost;await refresh()}catch(e){el('status').textContent='Erro: '+e.message}}
+      async function sync(p){try{const r=await call('/v1/admin/partners/'+p+'/sync','POST',{});el('status').textContent=JSON.stringify(r,null,2);await refresh();await titles()}catch(e){el('status').textContent='Erro: '+e.message}}
+      async function refresh(){try{const r=await fetch('/v1/partners/status').then(x=>x.json());el('status').textContent=JSON.stringify(r.providers,null,2)}catch(e){el('status').textContent='Erro: '+e.message}}
+      async function titles(){try{const r=await call('/v1/admin/partners/titles');const root=el('titles');root.replaceChildren();if(!r.items.length){root.textContent='Nenhum título importado ainda.';return}for(const item of r.items){const d=document.createElement('div');d.className='item';d.textContent=item.title+' · '+item.provider.toUpperCase()+' · TMDB '+item.tmdbId+' · '+item.businessModel+' · '+item.format;root.appendChild(d)}}catch(e){el('titles').textContent='Erro: '+e.message}}
+      </script></html>`);
+  }
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, service: 'telaviva-media-source', version: 1 });
   if (req.method === 'GET' && url.pathname === '/v1/partners/status') {
     return json(res, 200, { providers: await partnerCatalog.status() });
