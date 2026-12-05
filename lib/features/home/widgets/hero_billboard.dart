@@ -39,7 +39,7 @@ class HeroBillboard extends HookWidget {
     // The spotlight advances on its own, slowly, unless the reader has asked
     // the system to stop moving things.
     useEffect(() {
-      if (reduced || reelCount < 2) return null;
+      if (reduced || spotlightCount < 2) return null;
       final timer = Stream<void>.periodic(
         const Duration(seconds: 9),
       ).listen((_) => onAdvance());
