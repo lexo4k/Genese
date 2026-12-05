@@ -241,7 +241,11 @@ class WatchCubit extends Cubit<WatchState> {
         ),
       ],
       _ignoreSourceFailure<List<StreamSource>>(
-        () => InternetArchiveSource.findAll(title: title, type: type),
+        () => InternetArchiveSource.findAll(
+          title: title,
+          type: type,
+          alternateTitles: alternateTitles,
+        ),
         const [],
       ),
     ]);
