@@ -4,7 +4,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 const isEmbedSupported = true;
 
 Widget buildEmbed(String url) => _NativeWebEmbed(url: url);
-Widget buildMediaPlayer(String url) => _NativeWebEmbed(url: url);
+Widget buildMediaPlayer(String url, {ValueChanged<String>? onPlaybackError}) =>
+    _NativeWebEmbed(url: url);
 
 class _NativeWebEmbed extends StatefulWidget {
   const _NativeWebEmbed({required this.url});
