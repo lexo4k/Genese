@@ -8,12 +8,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="theme-color" content="#0A0B0D">
+  <meta name="theme-color" content="#080809">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="TelaViva: descubra filmes e séries, organize sua lista e acompanhe o que deseja assistir.">
+  <meta name="description" content="TelaViva: explore filmes, séries, novidades e descubra onde assistir. Organize sua lista e continue de onde parou.">
 
-  <meta property="og:title" content="TelaViva">
-  <meta property="og:description" content="Seu próximo filme começa aqui.">
+  <meta property="og:title" content="TelaViva — histórias para assistir">
+  <meta property="og:description" content="Explore filmes e séries, descubra novidades e organize sua próxima sessão.">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
 
@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>TelaViva</title>
+  <title>TelaViva — filmes e séries</title>
   <link rel="manifest" href="manifest.json">
 
   <style>
@@ -31,7 +31,7 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      background: #0A0B0D;
+      background: #080809;
       overscroll-behavior: none;
     }
 
@@ -43,8 +43,8 @@
       align-items: center;
       justify-content: center;
       gap: 22px;
-      background: #0A0B0D;
-      color: #F4F1EC;
+      background: #080809;
+      color: #F8F7F5;
       font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
       transition: opacity 320ms ease;
       z-index: 10;
@@ -58,7 +58,7 @@
       letter-spacing: -1.2px;
     }
 
-    #boot .mark b { color: #FFC24B; font-weight: 850; }
+    #boot .mark b { color: #E50920; font-weight: 850; }
 
     #boot .gate {
       width: 168px;
@@ -74,7 +74,7 @@
       width: 336px;
       background-image: repeating-linear-gradient(
         to right,
-        #232830 0 11px,
+        #34343A 0 11px,
         transparent 11px 24px
       );
       animation: run 900ms linear infinite;
@@ -90,7 +90,7 @@
       font-size: 11px;
       letter-spacing: 1.6px;
       text-transform: uppercase;
-      color: #8A929D;
+      color: #77747A;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
   </style>
@@ -99,7 +99,7 @@
   <div id="boot" aria-label="TelaViva carregando">
     <div class="mark">TELA<b>VIVA</b></div>
     <div class="gate"></div>
-    <div class="note">Seu próximo filme começa aqui</div>
+    <div class="note">Seu próximo título começa aqui</div>
   </div>
 
   <script>
