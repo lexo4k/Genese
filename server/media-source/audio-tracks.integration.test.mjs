@@ -46,7 +46,7 @@ test('FFmpeg creates a selectable HLS master and defaults to the Brazilian Portu
     const master = readFileSync(path.join(output, 'master.m3u8'), 'utf8');
     const audioRenditions = master.split(String.fromCharCode(10)).filter(line => line.startsWith('#EXT-X-MEDIA:TYPE=AUDIO'));
     assert.equal(audioRenditions.length, 2);
-    assert.match(master, /NAME="PT-BR"/);
+    assert.ok(master.includes('URI="stream_PT-BR.m3u8"'));
     assert.match(master, /LANGUAGE="pt-BR"/);
     assert.match(master, /DEFAULT=YES/);
 

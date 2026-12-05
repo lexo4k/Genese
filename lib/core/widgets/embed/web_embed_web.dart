@@ -140,6 +140,17 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  },25000);
  const markMediaReady=()=>{if(startupTimer){clearTimeout(startupTimer);startupTimer=null;}};
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
+ function audioLabel(track,index){
+   const name=String(track.name||'').trim();
+   const generic=/^(audio|track|stream)[ _-]*\\d*$/i.test(name);
+   if(name&&!generic)return name;
+   const lang=String(track.lang||'').toLowerCase().replaceAll('_','-');
+   const names={'pt-br':'Português (Brasil)','pt-pt':'Português (Portugal)','pt':'Português',
+     'en':'English','en-us':'English (US)','en-gb':'English (UK)','es':'Español',
+     'es-419':'Español (Latinoamérica)','fr':'Français','de':'Deutsch','it':'Italiano',
+     'ja':'日本語','ko':'한국어','zh':'中文'};
+   return names[lang]||track.label||('Áudio '+(index+1));
+ }
  function showError(message){error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';try{parent.postMessage('TELAVIVA_PLAYBACK_ERROR:'+message,'*');}catch(_){}}
  function addOption(select,value,text){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.appendChild(o);}
  function audioPriority(track){
@@ -156,7 +167,7 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
    quality.innerHTML='<option value="-1">Qualidade automática</option>';
    hls.levels.forEach((level,index)=>addOption(quality,index,level.height?level.height+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':''):'Nível '+(index+1)));
    audio.innerHTML='<option value="-1">Áudio padrão</option>';
-   hls.audioTracks.forEach((track,index)=>addOption(audio,index,label(track,'Áudio '+(index+1))));
+   hls.audioTracks.forEach((track,index)=>addOption(audio,index,audioLabel(track,index)));
    const preferred=hls.audioTracks.map((track,index)=>({index,score:audioPriority(track)}))
      .filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
    if(preferred){hls.audioTrack=preferred.index;audio.value=String(preferred.index);}
