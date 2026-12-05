@@ -155,7 +155,7 @@ class WatchCubit extends Cubit<WatchState> {
         final discovered = await _discoverSources(
           title: detail.title,
           type: type,
-          alternateTitles: [detail.originalTitle],
+          alternateTitles: [detail.originalTitle, ...detail.alternateTitles],
         );
         discoveredForTitle.addAll(discovered);
         sources = _mergeSources(sources, discovered);
@@ -176,6 +176,7 @@ class WatchCubit extends Cubit<WatchState> {
               '${detail.title} $episodeCode',
               if (detail.originalTitle != detail.title)
                 '${detail.originalTitle} $episodeCode',
+              ...detail.alternateTitles.map((title) => '$title $episodeCode'),
             ],
           );
           discoveredForTitle.addAll(discovered);
@@ -346,6 +347,7 @@ class WatchCubit extends Cubit<WatchState> {
         '${detail.title} $episodeCode',
         if (detail.originalTitle != detail.title)
           '${detail.originalTitle} $episodeCode',
+        ...detail.alternateTitles.map((title) => '$title $episodeCode'),
       ],
     );
     if (discovered.isEmpty || isClosed) return;
