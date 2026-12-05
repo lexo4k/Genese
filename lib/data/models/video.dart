@@ -25,6 +25,12 @@ class Video extends Equatable {
 
   bool get isYouTube => site.toLowerCase() == 'youtube' && key.isNotEmpty;
 
+  /// Only these TMDB video types belong behind the separate Trailer action.
+  bool get isTrailerOrTeaser {
+    final normalized = type.trim().toLowerCase();
+    return normalized == 'trailer' || normalized == 'teaser';
+  }
+
   /// `youtube-nocookie.com` keeps the trailer from setting tracking cookies —
   /// TelaViva runs no analytics, and the player should match.
   String get embedUrl =>
