@@ -139,6 +139,46 @@ class TmdbRepository {
 
   /// Partner-delivered titles (SoFast/O2 Play) exposed by the private media
   /// origin. The origin returns only metadata; playback is resolved separately.
+  /// Checks the exact first-party movie/episode before offering the origin
+  /// as a playback source. A metadata title alone is not a playable asset.
+  Future<bool> hasPlayableFirstPartyAsset({
+    required MediaType type,
+    required int tmdbId,
+    int? season,
+    int? episode,
+  }) async {
+    var origin = AppConfig.mediaSourceBaseUrl.trim();
+    while (origin.endsWith('/')) {
+      origin = origin.substring(0, origin.length - 1);
+    }
+    if (origin.isEmpty || tmdbId <= 0) return false;
+    try {
+      final response = await Dio(
+        BaseOptions(
+          baseUrl: origin,
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 5),
+          headers: const {'accept': 'application/json'},
+        ),
+      ).get<Map<String, dynamic>>('/v1/catalog');
+      final entries = response.data?['items'];
+      if (entries is! List) return false;
+      return entries.whereType<Map<String, dynamic>>().any((item) {
+        final kind = type == MediaType.movie ? 'movie' : 'episode';
+        if (item['tmdbId'] != tmdbId || item['kind'] != kind) return false;
+        if (type == MediaType.tv &&
+            (item['seasonNumber'] != season || item['episodeNumber'] != episode)) {
+          return false;
+        }
+        // /v1/catalog already rights-filters first-party assets.
+        // Partner entries explicitly flag public-player eligibility.
+        return item['playableInPublicPlayer'] == true ||
+            item['businessModel'] == null;
+      });
+    } on Object {
+      return false;
+    }
+  }
   Future<List<MediaItem>> partnerCatalog({int limit = 60}) async {
     var origin = AppConfig.mediaSourceBaseUrl.trim();
     while (origin.endsWith('/')) {
