@@ -132,7 +132,7 @@ class WatchCubit extends Cubit<WatchState> {
           1;
       final selectedEpisode = state.episode ?? 1;
       final preferredSourceId = state.activeSource?.id;
-      var sources = state.sources.where((source) {
+      var sources = state.sources.where((source) {\n        if (source.isPromotional) return false;
         return type == MediaType.movie
             ? source.movieUrl(detail.id) != null
             : source.episodeUrl(detail.id, selectedSeason, selectedEpisode) != null;
