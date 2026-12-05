@@ -16,15 +16,33 @@ class PeerTubeVideoSource {
     'https://video.blender.org',
   ];
 
-  static String _normalize(String value) =>
-      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  static String _normalize(String value) {
+    var normalized = value.toLowerCase();
+    const replacements = {
+      'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+      'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+      'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+      'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+      'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+      'ç': 'c', 'ñ': 'n',
+    };
+    for (final entry in replacements.entries) {
+      normalized = normalized.replaceAll(entry.key, entry.value);
+    }
+    return normalized.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  }
 
   static Future<List<StreamSource>> findAll({
     required String title,
     required MediaType type,
+    List<String> alternateTitles = const [],
     int limit = 5,
   }) async {
-    final wanted = _normalize(title);
+    final searchTitles = <String>{
+      title.trim(),
+      ...alternateTitles.map((value) => value.trim()).where((value) => value.isNotEmpty),
+    }.where((value) => value.isNotEmpty).take(4).toList(growable: false);
+    final wanted = searchTitles.map(_normalize).toSet();
     if (wanted.isEmpty || limit < 1) return const [];
     final dio = Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 5),
@@ -35,20 +53,22 @@ class PeerTubeVideoSource {
     final seen = <String>{};
     for (final instance in _instances) {
       if (sources.length >= limit) break;
-      try {
-        final response = await dio.get<Map<String, dynamic>>(
-          '$instance/api/v1/search/videos',
-          queryParameters: {
-            'search': title.trim(),
-            'count': 10,
-            'sort': '-match',
-            'nsfw': 'false',
-          },
-        );
-        final videos = response.data?['data'];
-        if (videos is! List) continue;
-        for (final raw in videos.whereType<Map<String, dynamic>>()) {
-          if (_normalize(raw['name']?.toString() ?? '') != wanted) continue;
+      for (final searchTitle in searchTitles) {
+        if (sources.length >= limit) break;
+        try {
+          final response = await dio.get<Map<String, dynamic>>(
+            '$instance/api/v1/search/videos',
+            queryParameters: {
+              'search': searchTitle,
+              'count': 10,
+              'sort': '-match',
+              'nsfw': 'false',
+            },
+          );
+          final videos = response.data?['data'];
+          if (videos is! List) continue;
+          for (final raw in videos.whereType<Map<String, dynamic>>()) {
+            if (!wanted.contains(_normalize(raw['name']?.toString() ?? ''))) continue;
           final license = raw['licence'] is Map
               ? (raw['licence'] as Map)['id']
               : raw['licence'];
@@ -92,10 +112,11 @@ class PeerTubeVideoSource {
           ));
           if (sources.length >= limit) break;
         }
-      } on DioException {
-        continue;
-      } on FormatException {
-        continue;
+        } on DioException {
+          continue;
+        } on FormatException {
+          continue;
+        }
       }
     }
     dio.close();
