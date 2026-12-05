@@ -165,23 +165,21 @@ class WatchCubit extends Cubit<WatchState> {
         final selected = episodes
             .where((e) => e.episodeNumber == selectedEpisode)
             .firstOrNull;
-        if (selected != null) {
-          final episodeCode =
-              'S${selected.seasonNumber.toString().padLeft(2, '0')}'
-              'E${selected.episodeNumber.toString().padLeft(2, '0')}';
-          final discovered = await _discoverSources(
-            title: selected.name,
-            type: type,
-            alternateTitles: [
-              '${detail.title} $episodeCode',
-              if (detail.originalTitle != detail.title)
-                '${detail.originalTitle} $episodeCode',
-              ...detail.alternateTitles.map((title) => '$title $episodeCode'),
-            ],
-          );
-          discoveredForTitle.addAll(discovered);
-          sources = _mergeSources(sources, discovered);
-        }
+        final episodeCode =
+            'S${selectedSeason.toString().padLeft(2, '0')}'
+            'E${selectedEpisode.toString().padLeft(2, '0')}';
+        final discovered = await _discoverSources(
+          title: selected?.name ?? '${detail.title} $episodeCode',
+          type: type,
+          alternateTitles: [
+            '${detail.title} $episodeCode',
+            if (detail.originalTitle != detail.title)
+              '${detail.originalTitle} $episodeCode',
+            ...detail.alternateTitles.map((title) => '$title $episodeCode'),
+          ],
+        );
+        discoveredForTitle.addAll(discovered);
+        sources = _mergeSources(sources, discovered);
       }
 
       // Public-archive matches must be tried before the default TelaViva
