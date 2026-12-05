@@ -7,38 +7,38 @@ import { createPartnerCatalog } from './partner-catalog.mjs';
 
 test('imports only rights-declared Brazil HLS assets and exposes free models', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-partners-'));
-  const previous = process.env.SOFAST_STREAM_HOSTS;
-  process.env.SOFAST_STREAM_HOSTS = 'cdn.sofast.example';
+  const previous = process.env.SOFA_DGTL_STREAM_HOSTS;
+  process.env.SOFA_DGTL_STREAM_HOSTS = 'cdn.sofa_dgtl.example';
   try {
     const catalog = await createPartnerCatalog(dataDir);
-    const result = await catalog.ingest('sofast', {
+    const result = await catalog.ingest('sofa_dgtl', {
       items: [
         {
-          id: 'sofast-avod-001', tmdbId: 123, kind: 'movie', title: 'Free film',
+          id: 'sofa_dgtl-avod-001', tmdbId: 123, kind: 'movie', title: 'Free film',
           businessModel: 'AVOD', territories: ['BR'],
-          playbackUrl: 'https://cdn.sofast.example/free/master.m3u8',
+          playbackUrl: 'https://cdn.sofa_dgtl.example/free/master.m3u8',
           rightsConfirmed: true, rightsReference: 'contract-001',
         },
         {
-          id: 'sofast-mp4-005', tmdbId: 321, kind: 'movie', title: 'Licensed MP4 film',
+          id: 'sofa_dgtl-mp4-005', tmdbId: 321, kind: 'movie', title: 'Licensed MP4 film',
           businessModel: 'AVOD', territories: ['BR'],
-          fileUrl: 'https://cdn.sofast.example/files/feature.mp4?token=signed',
+          fileUrl: 'https://cdn.sofa_dgtl.example/files/feature.mp4?token=signed',
           rightsConfirmed: true, rightsReference: 'contract-005',
         },
         {
-          id: 'sofast-svod-002', tmdbId: 456, kind: 'movie', title: 'Subscription film',
+          id: 'sofa_dgtl-svod-002', tmdbId: 456, kind: 'movie', title: 'Subscription film',
           businessModel: 'SVOD', territories: ['BR'],
-          playbackUrl: 'https://cdn.sofast.example/sub/master.m3u8',
+          playbackUrl: 'https://cdn.sofa_dgtl.example/sub/master.m3u8',
           rightsConfirmed: true, rightsReference: 'contract-002',
         },
         {
-          id: 'sofast-not-br-003', tmdbId: 789, kind: 'movie', title: 'Other territory',
+          id: 'sofa_dgtl-not-br-003', tmdbId: 789, kind: 'movie', title: 'Other territory',
           businessModel: 'AVOD', territories: ['US'],
-          playbackUrl: 'https://cdn.sofast.example/us/master.m3u8',
+          playbackUrl: 'https://cdn.sofa_dgtl.example/us/master.m3u8',
           rightsConfirmed: true, rightsReference: 'contract-003',
         },
         {
-          id: 'sofast-untrusted-004', tmdbId: 999, kind: 'movie', title: 'Untrusted host',
+          id: 'sofa_dgtl-untrusted-004', tmdbId: 999, kind: 'movie', title: 'Untrusted host',
           businessModel: 'AVOD', territories: ['BR'],
           playbackUrl: 'https://not-authorized.example/movie/master.m3u8',
           rightsConfirmed: true, rightsReference: 'contract-004',
@@ -50,11 +50,11 @@ test('imports only rights-declared Brazil HLS assets and exposes free models', a
     assert.equal((await catalog.publicItems()).length, 3);
     assert.equal(
       await catalog.resolvePlayback({ tmdbId: 123, kind: 'movie', territory: 'BR' }),
-      'https://cdn.sofast.example/free/master.m3u8',
+      'https://cdn.sofa_dgtl.example/free/master.m3u8',
     );
     assert.equal(
       await catalog.resolvePlayback({ tmdbId: 321, kind: 'movie', territory: 'BR' }),
-      'https://cdn.sofast.example/files/feature.mp4?token=signed',
+      'https://cdn.sofa_dgtl.example/files/feature.mp4?token=signed',
     );
     assert.equal(
       await catalog.resolvePlayback({ tmdbId: 456, kind: 'movie', territory: 'BR' }),
@@ -65,62 +65,62 @@ test('imports only rights-declared Brazil HLS assets and exposes free models', a
       null,
     );
     const status = await catalog.status();
-    assert.deepEqual(status.find(item => item.provider === 'sofast'), {
-      provider: 'sofast',
+    assert.deepEqual(status.find(item => item.provider === 'sofa_dgtl'), {
+      provider: 'sofa_dgtl',
       feedConfigured: false,
       playbackConfigured: true,
       importedTitles: 3,
       playableFreeTitles: 2,
     });
     assert.equal(JSON.stringify(status).includes('contract-001'), false);
-    assert.equal(JSON.stringify(status).includes('cdn.sofast.example'), false);
+    assert.equal(JSON.stringify(status).includes('cdn.sofa_dgtl.example'), false);
   } finally {
-    if (previous === undefined) delete process.env.SOFAST_STREAM_HOSTS;
-    else process.env.SOFAST_STREAM_HOSTS = previous;
+    if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
+    else process.env.SOFA_DGTL_STREAM_HOSTS = previous;
     await rm(dataDir, { recursive: true, force: true });
   }
 });
 
 test('requires partner CDN allowlist before accepting feed items', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-partners-'));
-  const previous = process.env.O2PLAY_STREAM_HOSTS;
-  delete process.env.O2PLAY_STREAM_HOSTS;
+  const previous = process.env.ENCRIPTA_STREAM_HOSTS;
+  delete process.env.ENCRIPTA_STREAM_HOSTS;
   try {
     const catalog = await createPartnerCatalog(dataDir);
     await assert.rejects(
-      catalog.ingest('o2play', { items: [{ tmdbId: 1 }] }),
-      /o2play_stream_hosts_not_configured/,
+      catalog.ingest('encripta', { items: [{ tmdbId: 1 }] }),
+      /encripta_stream_hosts_not_configured/,
     );
   } finally {
-    if (previous !== undefined) process.env.O2PLAY_STREAM_HOSTS = previous;
+    if (previous !== undefined) process.env.ENCRIPTA_STREAM_HOSTS = previous;
     await rm(dataDir, { recursive: true, force: true });
   }
 });
 
 test('stores partner feed configuration privately and uses it for status and sync readiness', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-feed-config-'));
-  const keys = ['SOFAST_CATALOG_FEED_URL','SOFAST_API_TOKEN','SOFAST_FEED_HOSTS','SOFAST_STREAM_HOSTS'];
+  const keys = ['SOFA_DGTL_CATALOG_FEED_URL','SOFA_DGTL_API_TOKEN','SOFA_DGTL_FEED_HOSTS','SOFA_DGTL_STREAM_HOSTS'];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   for (const key of keys) delete process.env[key];
   try {
     const catalog = await createPartnerCatalog(dataDir);
-    const saved = await catalog.configure('sofast', {
-      feedUrl: 'https://feeds.sofast.example/catalog.json',
+    const saved = await catalog.configure('sofa_dgtl', {
+      feedUrl: 'https://feeds.sofa_dgtl.example/catalog.json',
       apiToken: 'secret-feed-token',
-      feedHosts: ['feeds.sofast.example'],
-      streamHosts: ['cdn.sofast.example'],
+      feedHosts: ['feeds.sofa_dgtl.example'],
+      streamHosts: ['cdn.sofa_dgtl.example'],
     });
     assert.equal(saved.configured, true);
     const status = await catalog.status();
-    assert.equal(status.find(item => item.provider === 'sofast').feedConfigured, true);
-    assert.equal(status.find(item => item.provider === 'sofast').playbackConfigured, true);
+    assert.equal(status.find(item => item.provider === 'sofa_dgtl').feedConfigured, true);
+    assert.equal(status.find(item => item.provider === 'sofa_dgtl').playbackConfigured, true);
     assert.equal(JSON.stringify(status).includes('secret-feed-token'), false);
     await assert.rejects(
-      catalog.configure('o2play', {
-        feedUrl: 'http://feeds.o2play.example/catalog.json',
+      catalog.configure('encripta', {
+        feedUrl: 'http://feeds.encripta.example/catalog.json',
         apiToken: 'secret',
-        feedHosts: ['feeds.o2play.example'],
-        streamHosts: ['cdn.o2play.example'],
+        feedHosts: ['feeds.encripta.example'],
+        streamHosts: ['cdn.encripta.example'],
       }),
       /feed_host_not_in_feed_allowlist|valid_feed_url_required/,
     );
