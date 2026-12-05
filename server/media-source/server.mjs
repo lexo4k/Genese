@@ -416,7 +416,7 @@ async function handle(req, res) {
       if (!safeId(name)) continue;
       try {
         const item = await readJson(metadataPath(name));
-        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'AVOD') && item.tmdbId === tmdbId &&
+        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'PUBLIC_FREE') && item.tmdbId === tmdbId &&
             (isMovie ? item.kind === 'movie' : item.kind === 'episode' && item.seasonNumber === seasonNumber && item.episodeNumber === episodeNumber)) {
           matched = item;
           break;
