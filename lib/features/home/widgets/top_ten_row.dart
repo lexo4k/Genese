@@ -6,7 +6,6 @@ import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/core/widgets/meta_bar.dart';
 import 'package:telaviva/core/widgets/net_image.dart';
-import 'package:telaviva/core/widgets/sprocket_rail.dart';
 import 'package:telaviva/data/models/discovery_refs.dart';
 import 'package:telaviva/data/models/media_filter.dart';
 import 'package:telaviva/data/models/media_item.dart';
@@ -92,7 +91,6 @@ class TopTenRow extends HookWidget {
               ],
             ),
             const SizedBox(height: Insets.sm),
-            SprocketRail(lit: hovered.value),
             const SizedBox(height: Insets.md),
             SizedBox(
               height: _posterHeight,
@@ -115,7 +113,6 @@ class TopTenRow extends HookWidget {
               ),
             ),
             const SizedBox(height: Insets.md),
-            SprocketRail(lit: hovered.value),
           ],
         ),
       ),
