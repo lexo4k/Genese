@@ -6,6 +6,7 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { createPartnerCatalog } from './partner-catalog.mjs';
+import { createRightsRegistry } from './rights-registry.mjs';
 
 const PORT = Number(process.env.PORT || 8080);
 const DATA_DIR = path.resolve(process.env.DATA_DIR || './data');
@@ -25,6 +26,7 @@ if (!PUBLIC_BASE_URL) throw new Error('PUBLIC_BASE_URL is required (for example 
 
 await Promise.all([mkdir(MEDIA_DIR, { recursive: true }), mkdir(TMP_DIR, { recursive: true })]);
 const partnerCatalog = await createPartnerCatalog(DATA_DIR);
+const rightsRegistry = await createRightsRegistry(DATA_DIR);
 
 const DEMO_DIR = path.resolve(process.env.DEMO_DIR || './demo');
 
@@ -91,6 +93,56 @@ async function handle(req, res) {
       async function titles(){try{const r=await call('/v1/admin/partners/titles');const root=el('titles');root.replaceChildren();if(!r.items.length){root.textContent='Nenhum título importado ainda.';return}for(const item of r.items){const d=document.createElement('div');d.className='item';d.textContent=item.title+' · '+item.provider.toUpperCase()+' · TMDB '+item.tmdbId+' · '+item.businessModel+' · '+item.format;root.appendChild(d)}}catch(e){el('titles').textContent='Erro: '+e.message}}
       </script></html>`);
   }
+  if (req.method === 'GET' && url.pathname === '/creators') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Envie sua obra</title><style>
+      *{box-sizing:border-box}body{margin:0;background:#0b1020;color:#f4f6fb;font:16px system-ui;padding:24px}main{max-width:760px;margin:auto}header{padding:28px 0}h1{font-size:clamp(30px,6vw,48px);margin:8px 0}p{color:#aebbd0;line-height:1.55}.panel{background:#151e31;border:1px solid #2d3a53;border-radius:16px;padding:22px;margin:18px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:block;font-size:14px;color:#c8d2e2;margin:10px 0}input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px;border-radius:9px;border:1px solid #42516c;background:#0d1526;color:#fff;font:inherit}textarea{min-height:90px}button{background:#e9b85b;color:#17130b;border:0;border-radius:9px;padding:13px 18px;font-weight:700;font:inherit;cursor:pointer}small{color:#91a0b8}#result{white-space:pre-wrap;overflow-wrap:anywhere;color:#c8e5ff}
+      </style><main><header><div style="letter-spacing:4px;color:#e9b85b">TELAVIVA ORIGINALS & CRIADORES</div><h1>Sua obra pode chegar ao TelaViva.</h1><p>Envie os dados do filme ou episódio e a documentação que demonstra seus direitos. A submissão será analisada; o envio não garante aprovação nem publicação.</p></header>
+      <form id="form" class="panel"><div class="grid">
+      <label>Nome da obra *<input name="title" required maxlength="300"></label><label>Tipo *<select name="kind"><option value="movie">Filme</option><option value="episode">Episódio</option></select></label>
+      <label>Nome do criador/produtora *<input name="creatorName" required></label><label>E-mail de contato *<input name="contactEmail" type="email" required></label>
+      <label>Empresa (opcional)<input name="company"></label><label>Titular dos direitos *<input name="rightsHolder" required></label>
+      <label>Base dos direitos *<select name="rightsBasis"><option value="owner">Sou o titular</option><option value="exclusive_license">Licença exclusiva</option><option value="non_exclusive_license">Licença não exclusiva</option><option value="public_domain">Domínio público comprovado</option><option value="open_license">Licença aberta</option></select></label>
+      <label>Link HTTPS da prova/contrato/licença *<input name="evidenceUrl" type="url" placeholder="https://" required></label>
+      <label>Referência do contrato (opcional)<input name="contractReference"></label><label>Ano de lançamento<input name="releaseYear" type="number" min="1888" max="2100"></label>
+      <label>Duração em minutos<input name="runtimeMinutes" type="number" min="1"></label><label>Modelos de exibição *<select name="businessModels" multiple size="4"><option selected>AVOD</option><option>FVOD</option><option>SVOD</option><option>TVOD</option></select><small>Use Ctrl ou toque para selecionar mais de um.</small></label>
+      </div><label>Sinopse<textarea name="synopsis"></textarea></label><label>Idiomas de áudio (separados por vírgula)<input name="audioLanguages" placeholder="pt-BR, en"></label><label>Idiomas de legenda<input name="subtitleLanguages" placeholder="pt-BR, en"></label>
+      <label><input name="exclusive" type="checkbox" value="true" style="display:inline;width:auto"> Concessão exclusiva ao TelaViva</label>
+      <label><input name="declarationAccepted" type="checkbox" required style="display:inline;width:auto"> Declaro que sou titular ou possuo poderes para conceder os direitos informados, e que as informações e documentos são verdadeiros. *</label>
+      <button type="submit">Enviar obra para análise</button><p id="result"></p></form><small>Não envie arquivos de vídeo por este formulário. Após a análise e aprovação, a equipe fornecerá o procedimento seguro de entrega do master. Nunca compartilhe senhas ou tokens.</small></main>
+      <script>
+      const form=document.getElementById('form'),out=document.getElementById('result');
+      form.addEventListener('submit',async e=>{e.preventDefault();const d=new FormData(form);const val=k=>d.get(k)||'';const body={title:val('title'),kind:val('kind'),creatorName:val('creatorName'),contactEmail:val('contactEmail'),company:val('company'),rightsHolder:val('rightsHolder'),rightsBasis:val('rightsBasis'),evidenceUrl:val('evidenceUrl'),contractReference:val('contractReference'),releaseYear:val('releaseYear'),runtimeMinutes:val('runtimeMinutes'),businessModels:[...form.elements.businessModels.selectedOptions].map(x=>x.value),territories:['BR'],synopsis:val('synopsis'),audioLanguages:val('audioLanguages').split(',').map(x=>x.trim()).filter(Boolean),subtitleLanguages:val('subtitleLanguages').split(',').map(x=>x.trim()).filter(Boolean),exclusive:form.elements.exclusive.checked,declarationAccepted:form.elements.declarationAccepted.checked};
+      try{const r=await fetch('/v1/creators/submissions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'Falha no envio');out.textContent='Submissão recebida. Protocolo: '+j.submission.id+'\nStatus: '+j.submission.status+'\nGuarde este protocolo para acompanhamento.';form.reset()}catch(err){out.textContent='Não foi possível enviar: '+err.message}});
+      </script></html>`);
+  }
+  if (req.method === 'GET' && url.pathname === '/admin/rights') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+    return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Direitos</title><style>body{font:16px system-ui;background:#10131a;color:#eef2f7;padding:24px}main{max-width:1000px;margin:auto}.item{background:#1b2230;border:1px solid #344054;border-radius:12px;padding:16px;margin:12px 0}button{padding:9px 12px;margin:4px;background:#315bd6;color:white;border:0;border-radius:7px}input{padding:9px;width:min(500px,100%);background:#101722;color:white;border:1px solid #596579}small{color:#aab6c8}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>TelaViva · Análise de direitos</h1><p>Submissões de criadores. Aprovar significa que a equipe revisou a evidência apresentada; a publicação ainda depende do cadastro do ativo e do processamento do vídeo.</p><button onclick="load()">Atualizar</button><div id="items"></div></main><script>
+      async function act(id,decision){const note=prompt('Observação da análise (obrigatória para rejeitar/ajustes):')||'';try{const r=await fetch('/v1/admin/rights/'+id+'/review',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({decision,note})});const j=await r.json();if(!r.ok)throw Error(j.error);load()}catch(e){alert(e.message)}}
+      async function load(){const root=document.getElementById('items');root.textContent='Carregando…';try{const r=await fetch('/v1/admin/rights/submissions');const j=await r.json();if(!r.ok)throw Error(j.error);root.replaceChildren();if(!j.items.length){root.textContent='Nenhuma submissão.';return}for(const x of j.items){const d=document.createElement('section');d.className='item';const pre=document.createElement('pre');pre.textContent=JSON.stringify(x,null,2);d.append(pre);if(['pending_review','needs_changes'].includes(x.status)){for(const [label,value] of [['Aprovar','approved'],['Solicitar ajustes','needs_changes'],['Rejeitar','rejected']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>act(x.id,value);d.append(b)}}root.append(d)}}catch(e){root.textContent='Erro: '+e.message}}load();</script></main></html>`);
+  }
+  if (req.method === 'POST' && url.pathname === '/v1/creators/submissions') {
+    const chunks=[]; let size=0;
+    for await (const chunk of req) { size+=chunk.length; if(size>128*1024) return json(res,413,{error:'submission_too_large'}); chunks.push(chunk); }
+    let body; try { body=JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res,400,{error:'invalid_json'}); }
+    try { const submission=await rightsRegistry.submit(body); return json(res,201,{submission:{id:submission.id,status:submission.status,createdAt:submission.createdAt}}); }
+    catch(error) { return json(res,400,{error:String(error.message||error)}); }
+  }
+  if (url.pathname.startsWith('/v1/admin/rights/')) {
+    if (!isAdmin(req)) return json(res,401,{error:'admin_auth_required'});
+    if (req.method==='GET' && url.pathname==='/v1/admin/rights/submissions') return json(res,200,{items:await rightsRegistry.list()});
+    const match=url.pathname.match(/^\/v1\/admin\/rights\/([a-f0-9-]{36})\/review$/i);
+    if (req.method==='POST' && match) {
+      const chunks=[]; let size=0; for await(const chunk of req){size+=chunk.length;if(size>16*1024)return json(res,413,{error:'review_too_large'});chunks.push(chunk);}
+      let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(res,400,{error:'invalid_json'});}
+      try{return json(res,200,{submission:await rightsRegistry.review(match[1],body.decision,body.note)});}
+      catch(error){return json(res,400,{error:String(error.message||error)});}
+    }
+    return json(res,404,{error:'not_found'});
+  }
+
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, service: 'telaviva-media-source', version: 1 });
   if (req.method === 'GET' && url.pathname === '/v1/partners/status') {
     return json(res, 200, { providers: await partnerCatalog.status() });
@@ -101,7 +153,7 @@ async function handle(req, res) {
       if (!safeId(name)) continue;
       try {
         const item = await readJson(metadataPath(name));
-        if (item.status === 'ready') entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
+        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'AVOD')) entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
       } catch {}
     }
     return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
@@ -159,15 +211,16 @@ async function handle(req, res) {
       for await (const chunk of req) { size += chunk.length; if (size > 128 * 1024) return json(res, 413, { error: 'metadata_too_large' }); chunks.push(chunk); }
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'invalid_json' }); }
-      if (body.rightsConfirmed !== true || typeof body.rightsReference !== 'string' || !body.rightsReference.trim()) return json(res, 400, { error: 'rights_confirmation_required' });
+      let rightsSubmission; try { rightsSubmission = await rightsRegistry.assertApproved(String(body.rightsSubmissionId || '')); } catch (error) { return json(res, 400, { error: String(error.message || error) }); }
       if (!Number.isInteger(Number(body.tmdbId)) || Number(body.tmdbId) <= 0) return json(res, 400, { error: 'valid_tmdb_id_required' });
       if (body.kind === 'episode' && (!Number.isInteger(Number(body.seasonNumber)) || Number(body.seasonNumber) < 1 || !Number.isInteger(Number(body.episodeNumber)) || Number(body.episodeNumber) < 1)) return json(res, 400, { error: 'season_and_episode_required' });
       if (typeof body.title !== 'string' || !body.title.trim() || !['movie', 'episode'].includes(body.kind)) return json(res, 400, { error: 'title_and_kind_required' });
       if (body.rightsReference.length > 2000 || body.title.length > 300) return json(res, 400, { error: 'metadata_field_too_long' });
       await mkdir(assetDir(id), { recursive: true });
-      const metadata = { id, tmdbId: Number(body.tmdbId), seasonNumber: body.kind === 'episode' ? Number(body.seasonNumber) : null, episodeNumber: body.kind === 'episode' ? Number(body.episodeNumber) : null, title: body.title.trim(), kind: body.kind, synopsis: String(body.synopsis || '').slice(0, 4000), posterUrl: String(body.posterUrl || '').slice(0, 2000), audioLanguages: Array.isArray(body.audioLanguages) ? body.audioLanguages.slice(0, 20) : [], subtitleLanguages: Array.isArray(body.subtitleLanguages) ? body.subtitleLanguages.slice(0, 20) : [], rightsReference: body.rightsReference.trim(), rightsConfirmedAt: new Date().toISOString(), status: 'awaiting_upload', createdAt: new Date().toISOString() };
+      const metadata = { id, tmdbId: Number(body.tmdbId), seasonNumber: body.kind === 'episode' ? Number(body.seasonNumber) : null, episodeNumber: body.kind === 'episode' ? Number(body.episodeNumber) : null, title: body.title.trim(), kind: body.kind, synopsis: String(body.synopsis || '').slice(0, 4000), posterUrl: String(body.posterUrl || '').slice(0, 2000), audioLanguages: Array.isArray(body.audioLanguages) ? body.audioLanguages.slice(0, 20) : [], subtitleLanguages: Array.isArray(body.subtitleLanguages) ? body.subtitleLanguages.slice(0, 20) : [], rightsReference: 'submission:' + rightsSubmission.id, rightsSubmissionId: rightsSubmission.id, rightsConfirmedAt: rightsSubmission.reviewedAt, businessModels: rightsSubmission.businessModels, territories: rightsSubmission.territories, status: 'awaiting_upload', createdAt: new Date().toISOString() };
       await mkdir(assetDir(id), { recursive: true });
       await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2), { flag: 'w' });
+      await rightsRegistry.linkAsset(rightsSubmission.id, id);
       return json(res, 201, { asset: { id, status: metadata.status }, next: 'PUT /v1/admin/assets/' + id + '/source' });
     }
     if (req.method === 'PUT' && adminMatch[2] === 'source') {
@@ -271,7 +324,7 @@ async function handle(req, res) {
       if (!safeId(name)) continue;
       try {
         const item = await readJson(metadataPath(name));
-        if (item.status === 'ready' && item.tmdbId === tmdbId &&
+        if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'AVOD') && item.tmdbId === tmdbId &&
             (isMovie ? item.kind === 'movie' : item.kind === 'episode' && item.seasonNumber === seasonNumber && item.episodeNumber === episodeNumber)) {
           matched = item;
           break;
