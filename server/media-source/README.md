@@ -153,3 +153,17 @@ Com o token administrativo no cabeçalho `Authorization: Bearer ADMIN_TOKEN`:
 - O painel público continua em `GET /v1/catalog`; credenciais, URLs privadas e referências contratuais não são retornadas.
 
 A configuração exige os dados reais fornecidos pelo parceiro. O formulário/API não cria credenciais nem inventa feeds. Monte o armazenamento persistente do serviço em `/data` para preservar configurações e títulos após reinicializações.
+
+
+## Portal de criadores e registro de direitos
+
+- Portal público de submissão: `GET /creators`.
+- Envio de uma proposta: `POST /v1/creators/submissions`. Exige dados do criador/titular, link HTTPS para evidência, território BR, modelos de negócio e declaração expressa.
+- Painel administrativo de análise: `GET /admin/rights`.
+- Lista administrativa: `GET /v1/admin/rights/submissions` (Bearer ADMIN_TOKEN).
+- Decisão administrativa: `POST /v1/admin/rights/{submissionId}/review` com `{"decision":"approved|needs_changes|rejected","note":"..." }` (Bearer ADMIN_TOKEN).
+- O cadastro de um ativo exige `rightsSubmissionId` de uma submissão aprovada e título/tipo idênticos. A declaração enviada pelo criador não aprova a licença automaticamente.
+- Depois da aprovação, a equipe cadastra o ativo em `POST /v1/admin/assets/{assetId}` com `rightsSubmissionId`, `tmdbId`, `title`, `kind` e metadados; em seguida envia o master em `PUT /v1/admin/assets/{assetId}/source`.
+- O catálogo e o playback local só aceitam ativos prontos vinculados a direitos aprovados para Brasil e AVOD/FVOD. SVOD/TVOD ainda exigem autenticação, entitlement e cobrança antes de habilitar playback.
+
+As submissões são armazenadas em `DATA_DIR/rights/submissions.json` no volume persistente. Configure um volume persistente em `/data` no Render. Esta primeira entrega registra declarações e evidências para revisão humana; ela não verifica autenticidade de contratos automaticamente, não substitui análise jurídica e não fornece upload de master no portal público. O acesso administrativo deve usar HTTPS e o token deve permanecer somente no servidor.
