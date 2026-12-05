@@ -26,8 +26,8 @@ class StreamSource extends Equatable {
         final value = entry.value;
         if (key.isNotEmpty &&
             value is String &&
-            !value.contains('\r') &&
-            !value.contains('\n')) {
+            !value.contains('\\r') &&
+            !value.contains('\\n')) {
           headers[key] = value;
         }
       }
@@ -68,7 +68,7 @@ String _validTemplate(Object? value) {
   if (value is! String) return '';
   final template = value.trim();
   final match = RegExp(
-    r'^([a-z][a-z0-9+.-]*)://\S+$',
+    r'^([a-z][a-z0-9+.-]*)://\\S+$',
     caseSensitive: false,
   ).firstMatch(template);
   if (match == null) return '';
@@ -83,9 +83,7 @@ String _validTemplate(Object? value) {
       : '';
 }
 
-/// Parses the TELAVIVA_SOURCES define once, at first use. Invalid entries are
-/// skipped individually so one malformed source cannot prevent the app from
-/// starting or hide other valid sources.
+/// Configured sources plus the first-party TelaViva media origin, if enabled.
 abstract final class StreamSources {
   static List<StreamSource>? _cache;
 
@@ -94,61 +92,30 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    final raw = AppConfig.streamSourcesJson.trim();
-    final configured = <StreamSource>[];
-    final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(RegExp(r'/+
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      final sources = <StreamSource>[...configured];
-      final ids = <String>{};
-      for (final item in decoded) {
-        if (item is! Map) continue;
-        final json = <String, dynamic>{
-          for (final entry in item.entries) entry.key.toString(): entry.value,
-        };
-        final id = json['id'];
-        final name = json['name'];
-        if (id is! String ||
-            name is! String ||
-            id.trim().isEmpty ||
-            name.trim().isEmpty) {
-          continue;
-        }
-        final source = StreamSource.fromJson(json);
-        if (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty) {
-          continue;
-        }
-        if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
-        sources.add(source);
-      }
-      return List.unmodifiable(sources);
-    } on Object {
-      // A bad build-time define must not crash the application.
-      return List.unmodifiable(configured);
-    }
-  }
-
-  static bool _isSafeHeaders(Map<String, String> headers) =>
-      headers.keys.every((key) =>
-          key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
-}
-), '');
+    final sources = <StreamSource>[];
+    final ids = <String>{};
+    final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
+      RegExp(r'/+$'),
+      '',
+    );
     final originUri = Uri.tryParse(origin);
-    if (originUri != null && (originUri.scheme == 'https' || originUri.scheme == 'http') && originUri.host.isNotEmpty) {
-      configured.add(StreamSource(
+    if (originUri != null &&
+        (originUri.scheme == 'https' || originUri.scheme == 'http') &&
+        originUri.host.isNotEmpty) {
+      sources.add(StreamSource(
         id: 'telaviva-origin',
         name: 'TelaViva · Catálogo próprio',
         movieTemplate: '$origin/v1/public/movie/{tmdbId}/master.m3u8',
         tvTemplate: '$origin/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8',
       ));
+      ids.add('telaviva-origin');
     }
-    if (raw.isEmpty) return List.unmodifiable(configured);
+
+    final raw = AppConfig.streamSourcesJson.trim();
+    if (raw.isEmpty) return List.unmodifiable(sources);
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      final sources = <StreamSource>[];
-      final ids = <String>{};
+      if (decoded is! List) return List.unmodifiable(sources);
       for (final item in decoded) {
         if (item is! Map) continue;
         final json = <String, dynamic>{
@@ -171,12 +138,11 @@ abstract final class StreamSources {
       }
       return List.unmodifiable(sources);
     } on Object {
-      // A bad build-time define must not crash the application.
-      return const [];
+      return List.unmodifiable(sources);
     }
   }
 
   static bool _isSafeHeaders(Map<String, String> headers) =>
       headers.keys.every((key) =>
-          key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
+          key.trim().isNotEmpty && !key.contains('\\r') && !key.contains('\\n'));
 }
