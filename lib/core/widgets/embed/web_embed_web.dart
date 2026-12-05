@@ -133,6 +133,12 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  const status=document.getElementById('status');
  const error=document.getElementById('error');
  let hls=null,dash=null,networkFailures=0,mediaRecoveries=0;
+ // A source can hang forever without firing a media error. Bound startup so
+ // Flutter can move on to the next candidate instead of showing 0:00 forever.
+ let startupTimer=setTimeout(()=>{
+   if(video.readyState<2)showError('A fonte não entregou dados de vídeo dentro do tempo limite.');
+ },25000);
+ const markMediaReady=()=>{if(startupTimer){clearTimeout(startupTimer);startupTimer=null;}};
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
  function showError(message){error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';try{parent.postMessage('TELAVIVA_PLAYBACK_ERROR:'+message,'*');}catch(_){}}
  function addOption(select,value,text){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.appendChild(o);}
@@ -165,7 +171,8 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
    if(document.fullscreenElement)document.exitFullscreen?.();
    else (p.requestFullscreen||p.webkitRequestFullscreen)?.call(p);
  });
- video.addEventListener('playing',()=>{status.textContent='Reproduzindo';error.style.display='none';});
+ video.addEventListener('loadeddata',markMediaReady,{once:true});
+ video.addEventListener('playing',()=>{markMediaReady();status.textContent='Reproduzindo';error.style.display='none';});
  video.addEventListener('waiting',()=>{status.textContent='Carregando…';});
  video.addEventListener('error',()=>{const code=video.error?.code;showError(code===4?'O navegador não suporta o formato ou o endereço do vídeo.':'O navegador não conseguiu carregar o vídeo.');});
  const isHls=/\.m3u8(?:\$|\?)/i.test(source);
@@ -176,7 +183,7 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
      fragLoadingMaxRetry:6});
    hls.attachMedia(video);
    hls.on(Hls.Events.MEDIA_ATTACHED,()=>hls.loadSource(source));
-   hls.on(Hls.Events.MANIFEST_PARSED,()=>{setupTracks();status.textContent='Transmissão pronta';video.play().catch(()=>{});});
+   hls.on(Hls.Events.MANIFEST_PARSED,()=>{setupTracks();status.textContent='Transmissão pronta';video.play().catch(()=>{status.textContent='Toque em reproduzir para iniciar';});});
    hls.on(Hls.Events.ERROR,(_,data)=>{
      if(!data.fatal)return;
      if(data.type===Hls.ErrorTypes.NETWORK_ERROR && networkFailures++<2)hls.startLoad();
