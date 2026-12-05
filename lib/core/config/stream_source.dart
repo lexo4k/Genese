@@ -26,8 +26,8 @@ class StreamSource extends Equatable {
         final value = entry.value;
         if (key.isNotEmpty &&
             value is String &&
-            !value.contains('\\r') &&
-            !value.contains('\\n')) {
+            !value.contains('\r') &&
+            !value.contains('\n')) {
           headers[key] = value;
         }
       }
@@ -68,7 +68,7 @@ String _validTemplate(Object? value) {
   if (value is! String) return '';
   final template = value.trim();
   final match = RegExp(
-    r'^([a-z][a-z0-9+.-]*)://\\S+$',
+    r'^([a-z][a-z0-9+.-]*)://\S+$',
     caseSensitive: false,
   ).firstMatch(template);
   if (match == null) return '';
@@ -144,5 +144,5 @@ abstract final class StreamSources {
 
   static bool _isSafeHeaders(Map<String, String> headers) =>
       headers.keys.every((key) =>
-          key.trim().isNotEmpty && !key.contains('\\r') && !key.contains('\\n'));
+          key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
 }
