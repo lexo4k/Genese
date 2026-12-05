@@ -5,11 +5,9 @@ import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/widgets/poster_card.dart';
 import 'package:telaviva/core/widgets/skeletons.dart';
-import 'package:telaviva/core/widgets/sprocket_rail.dart';
 import 'package:telaviva/data/models/media_item.dart';
 
-/// A length of film running through the gate: perforation rails top and
-/// bottom, titles between them, and a nudge control at each end.
+/// A clean editorial shelf of titles with compact navigation controls.
 class MediaRow extends HookWidget {
   const MediaRow({
     required this.title,
@@ -61,9 +59,7 @@ class MediaRow extends HookWidget {
             showControls: hovered.value && !isLoading,
             onNudge: nudge,
           ),
-          const SizedBox(height: Insets.sm),
-          SprocketRail(lit: hovered.value),
-          const SizedBox(height: Insets.sm),
+          const SizedBox(height: Insets.md),
           SizedBox(
             height: cardWidth * 1.5 + 46,
             child: isLoading
@@ -84,8 +80,7 @@ class MediaRow extends HookWidget {
                     ),
                   ),
           ),
-          const SizedBox(height: Insets.sm),
-          SprocketRail(lit: hovered.value),
+          const SizedBox(height: Insets.md),
         ],
       ),
     );
