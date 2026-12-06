@@ -9,6 +9,6 @@
   "scripts": {
     "start": "node server.mjs",
     "check": "node --check server.mjs && node --check audio-tracks.mjs && node --check audio-tracks.integration.test.mjs && node --check hls-validation.mjs && node --check hls-validation.test.mjs && node --check partner-catalog.mjs && node --check rights-registry.mjs && node --check partner-catalog.test.mjs && node --check rights-registry.test.mjs",
-    "test": "node --test audio-tracks.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs"
+    "test": "node --test audio-tracks.test.mjs audio-tracks.integration.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs"
   }
 }
