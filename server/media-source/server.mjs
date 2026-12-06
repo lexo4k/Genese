@@ -122,8 +122,8 @@ const rightsRegistry = await createRightsRegistry(DATA_DIR);
 
 const DEMO_DIR = path.resolve(process.env.DEMO_DIR || './demo');
 
-const json = (res, status, value) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+const json = (res, status, value, headers = {}) => {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
   res.end(JSON.stringify(value));
 };
 const safeId = value => /^[a-zA-Z0-9_-]{3,80}$/.test(value);
@@ -265,7 +265,13 @@ async function handle(req, res) {
         if (item.status === 'ready' && await rightsRegistry.isPublishable(item.rightsSubmissionId, 'PUBLIC_FREE')) entries.push({ id: item.id, tmdbId: item.tmdbId, seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber, title: item.title, kind: item.kind, synopsis: item.synopsis, posterUrl: item.posterUrl, audioLanguages: item.audioLanguages, audioTracks: item.audioTracks || [], subtitleLanguages: item.subtitleLanguages, durationSeconds: item.durationSeconds });
       } catch {}
     }
-    return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] });
+    // Flutter Web runs on GitHub Pages, separate from this media origin.
+    // Without CORS here, the browser hides the real playable catalogue from
+    // both the home shelf and the watch-source resolver.
+    return json(res, 200, { items: [...entries, ...await partnerCatalog.publicItems()] }, {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, OPTIONS',
+    });
   }
 
   const partnerConfigMatch = url.pathname.match(/^\/v1\/admin\/partners\/([a-z0-9][a-z0-9_-]{1,39})\/config$/);
