@@ -18,7 +18,7 @@ jobs:
           node-version: 22
       - name: Check server syntax
         working-directory: server/media-source
-        run: npm run check && npm test
+        run: npm run check && node --test audio-tracks.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs
       - name: Build container
         run: docker build -t telaviva-media-source server/media-source
       - name: Verify multi-audio HLS packaging with FFmpeg
