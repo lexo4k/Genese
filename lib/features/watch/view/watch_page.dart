@@ -406,14 +406,47 @@ class _NoPlayback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (state.isDiscoveringSources) {
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+                SizedBox(height: 14),
+                Text(
+                  'Procurando uma fonte de vídeo compatível…',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Verificando fontes autorizadas e versões com áudio em português.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     if (state.hasNoSourceConfigured) {
       return EmptyView(
         compact: true,
         icon: Icons.movie_outlined,
-        eyebrow: 'Ainda não disponível no TelaViva',
-        message: 'Não encontramos uma fonte de vídeo autorizada para este título. '
-            'Quando houver uma fonte compatível, a reprodução aparecerá aqui, '
-            'sem abrir outro aplicativo.',
+        eyebrow: 'Fonte de reprodução não encontrada',
+        message: 'Este título está no catálogo informativo, mas ainda não tem '
+            'uma fonte de vídeo autorizada e compatível vinculada. O TelaViva '
+            'não deve apresentar isso como filme pronto para assistir.',
         action: state.hasTrailer
             ? OutlinedButton.icon(
                 onPressed: context.read<WatchCubit>().selectTrailer,
