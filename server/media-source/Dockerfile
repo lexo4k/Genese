@@ -1,7 +1,9 @@
 FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY package.json server.mjs partner-catalog.mjs rights-registry.mjs audio-tracks.mjs ./
+COPY package.json server.mjs partner-catalog.mjs rights-registry.mjs audio-tracks.mjs hls-validation.mjs ./
+COPY audio-tracks.test.mjs audio-tracks.integration.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs ./
+RUN npm test
 RUN mkdir -p /data /app/demo
 RUN ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=854x480:rate=24:duration=12" \
