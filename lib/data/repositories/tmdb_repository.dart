@@ -137,10 +137,10 @@ class TmdbRepository {
         .toList();
   }
 
-  /// Partner-delivered titles (SoFast/O2 Play) exposed by the private media
-  /// origin. The origin returns only metadata; playback is resolved separately.
-  /// Checks the exact first-party movie/episode before offering the origin
-  /// as a playback source. A metadata title alone is not a playable asset.
+  /// Titles returned by TelaViva's own media origin. This endpoint includes
+  /// our processed first-party assets and eligible partner streams; it is the
+  /// playback catalogue, not TMDB discovery metadata. The watch resolver checks
+  /// the exact movie/episode against this same source before mounting the player.
   Future<bool> hasPlayableFirstPartyAsset({
     required MediaType type,
     required int tmdbId,
@@ -201,11 +201,12 @@ class TmdbRepository {
       for (final raw in entries.whereType<Map<String, dynamic>>()) {
         final tmdbId = raw['tmdbId'];
         final kind = raw['kind'];
-        if (tmdbId is! int || tmdbId <= 0 ||
-            (kind != 'movie' && kind != 'episode')) {
+        // This rail is a film shelf. Do not turn an individual episode into
+        // a fake series card: the watch route would otherwise open S01E01.
+        if (tmdbId is! int || tmdbId <= 0 || kind != 'movie') {
           continue;
         }
-        final type = kind == 'episode' ? MediaType.tv : MediaType.movie;
+        final type = MediaType.movie;
         final key = type.wire + '/' + tmdbId.toString();
         if (!seen.add(key)) continue;
         final title = raw['title'];
