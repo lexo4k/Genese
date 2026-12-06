@@ -28,6 +28,7 @@ class WatchState extends Equatable {
     this.error,
     this.requestedKind,
     this.sourcesExhausted = false,
+    this.isDiscoveringSources = false,
     this.failedSourceIds = const {},
     List<StreamSource>? sources,
   }) : sources = sources ?? StreamSources.all;
@@ -40,6 +41,7 @@ class WatchState extends Equatable {
   final String? error;
   final PlaybackKind? requestedKind;
   final bool sourcesExhausted;
+  final bool isDiscoveringSources;
   final Set<String> failedSourceIds;
   final List<StreamSource> sources;
 
@@ -91,6 +93,7 @@ class WatchState extends Equatable {
     PlaybackKind? Function()? requestedKind,
     List<StreamSource>? sources,
     bool? sourcesExhausted,
+    bool? isDiscoveringSources,
     Set<String>? failedSourceIds,
   }) => WatchState(
     sources: sources ?? this.sources,
@@ -102,12 +105,13 @@ class WatchState extends Equatable {
     error: error,
     requestedKind: requestedKind == null ? this.requestedKind : requestedKind(),
     sourcesExhausted: sourcesExhausted ?? this.sourcesExhausted,
+    isDiscoveringSources: isDiscoveringSources ?? this.isDiscoveringSources,
     failedSourceIds: failedSourceIds ?? this.failedSourceIds,
   );
 
   @override
   List<Object?> get props =>
-      [status, detail, sourceIndex, season, episode, error, requestedKind, sourcesExhausted, failedSourceIds, sources];
+      [status, detail, sourceIndex, season, episode, error, requestedKind, sourcesExhausted, isDiscoveringSources, failedSourceIds, sources];
 }
 
 class WatchCubit extends Cubit<WatchState> {
@@ -178,6 +182,7 @@ class WatchCubit extends Cubit<WatchState> {
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
         sourcesExhausted: false,
+        isDiscoveringSources: true,
       ));
 
       // Discovery results are merged into the active watch state as soon as
@@ -230,12 +235,15 @@ class WatchCubit extends Cubit<WatchState> {
       type: type,
       alternateTitles: aliases,
     );
-    if (discovered.isEmpty ||
-        isClosed ||
+    if (isClosed ||
         state.detail?.id != detail.id ||
         state.detail?.type != type ||
         state.season != season ||
         state.episode != episode) {
+      return;
+    }
+    if (discovered.isEmpty) {
+      emit(state.copyWith(isDiscoveringSources: false));
       return;
     }
 
@@ -256,6 +264,7 @@ class WatchCubit extends Cubit<WatchState> {
           ? discoveredIndex
           : (currentIndex >= 0 ? currentIndex : 0),
       sourcesExhausted: false,
+      isDiscoveringSources: false,
     ));
   }
 
