@@ -26,9 +26,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Test partner catalog ingestion and playback resolution
+      - name: Check media source and run unit tests
         working-directory: server/media-source
-        run: npm run check && npm test
-      - name: Build media source container
+        run: npm run check && node --test audio-tracks.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs
+      - name: Build media source container with FFmpeg
         run: docker build -t telaviva-media-source server/media-source
+      - name: Verify multi-audio HLS packaging with FFmpeg inside container
+        run: docker run --rm -v "$PWD/server/media-source:/test:ro" --entrypoint node telaviva-media-source --test /test/audio-tracks.integration.test.mjs
       - run: flutter build web --release --base-href "/Genese/"
