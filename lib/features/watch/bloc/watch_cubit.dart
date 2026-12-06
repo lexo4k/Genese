@@ -144,7 +144,7 @@ class WatchCubit extends Cubit<WatchState> {
 
   Future<void> load() async {
     _failedSourceIds.clear();
-    emit(state.copyWith(status: WatchStatus.loading, sourcesExhausted: false, failedSourceIds: const {}));
+    emit(state.copyWith(status: WatchStatus.loading, sourcesExhausted: false, isDiscoveringSources: false, failedSourceIds: const {}));
     try {
       final detail = await _repository.detail(type, id);
       if (isClosed) return;
@@ -423,6 +423,7 @@ class WatchCubit extends Cubit<WatchState> {
       sources: retainedSources,
       sourceIndex: retainedIndex < 0 ? 0 : retainedIndex,
       sourcesExhausted: false,
+      isDiscoveringSources: detail != null && type == MediaType.tv,
     ));
     if (detail == null || type != MediaType.tv) return;
     final episodeCode =
@@ -438,10 +439,14 @@ class WatchCubit extends Cubit<WatchState> {
         ...detail.alternateTitles.map((title) => '$title $episodeCode'),
       ],
     );
-    if (discovered.isEmpty || isClosed) return;
+    if (isClosed) return;
+    if (discovered.isEmpty) {
+      emit(state.copyWith(isDiscoveringSources: false));
+      return;
+    }
     final merged = _mergeSources(state.sources, discovered);
     final nextSource = discovered.first;
-    emit(state.copyWith(sources: merged));
+    emit(state.copyWith(sources: merged, isDiscoveringSources: false));
     final index = merged.indexWhere((source) => source.id == nextSource.id);
     if (index >= 0) selectSource(index);
   }
