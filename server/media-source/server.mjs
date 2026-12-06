@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { createPartnerCatalog } from './partner-catalog.mjs';
 import { buildHlsPackaging, inspectAudioTracks, rewriteHlsManifest } from './audio-tracks.mjs';
+import { validateHlsOutput } from './hls-validation.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -364,11 +365,13 @@ async function handle(req, res) {
         await mkdir(outputDir, { recursive: true });
         const audioTracks = inspectAudioTracks(probe.streams);
         await run(FFMPEG, buildHlsPackaging(tempFile, outputDir, probe.streams));
+        const hlsIntegrity = await validateHlsOutput(outputDir);
         metadata.status = 'ready';
         metadata.durationSeconds = Number(probe.format?.duration || 0);
         metadata.audioTracks = audioTracks;
         metadata.audioLanguages = [...new Set(audioTracks.map(track => track.language).filter(Boolean))];
         metadata.sourceBytes = bytes;
+        metadata.hlsIntegrity = hlsIntegrity;
         metadata.readyAt = new Date().toISOString();
         await writeFile(metadataPath(id), JSON.stringify(metadata, null, 2));
         return json(res, 201, { asset: { id, status: 'ready', durationSeconds: metadata.durationSeconds }, playback: '/v1/play/' + id + '/master.m3u8' });
