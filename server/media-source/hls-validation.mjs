@@ -59,6 +59,6 @@ export async function validateHlsOutput(outputDir) {
   }
 
   await inspect('master.m3u8', true);
-  if (playlistCount < 2 || segmentCount < 1) throw new Error('hls_output_has_no_playable_media');
+  if (playlistCount < 1 || segmentCount < 1) throw new Error('hls_output_has_no_playable_media');
   return { playlists: playlistCount, segments: segmentCount };
 }
