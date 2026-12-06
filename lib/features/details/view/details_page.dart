@@ -460,7 +460,7 @@ class _FreeWatchOptions extends HookWidget {
             const SizedBox(height: Insets.sm),
             Text(
               'A reprodução acontece no serviço oficial. A disponibilidade e a dublagem podem variar por título.',
-              style: AppTypography.bodyStyle(size: 11.5, color: AppColors.mist),
+              style: AppTypography.bodyStyle(size: 11.5, color: AppColors.screenDim),
             ),
             if (canOpen) ...[
               const SizedBox(height: Insets.sm),
@@ -468,7 +468,7 @@ class _FreeWatchOptions extends HookWidget {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: () => launchUrl(
-                    uri,
+                    uri!,
                     mode: LaunchMode.externalApplication,
                   ),
                   icon: const Icon(Icons.open_in_new_rounded, size: 17),
