@@ -118,6 +118,7 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
 <select id="quality" aria-label="Qualidade"><option value="-1">Qualidade automática</option></select>
 <select id="audio" aria-label="Faixa de áudio"><option value="-1">Áudio padrão</option></select>
 <select id="subs" aria-label="Legendas"><option value="-1">Sem legenda</option></select>
+<select id="ratio" aria-label="Proporção da tela"><option value="auto">Proporção automática</option><option value="contain">Ajustar à tela</option><option value="cover">Preencher tela</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="fill">Esticar imagem</option></select>
 <button id="fullscreen" type="button">Tela cheia</button>
 <span class="status" id="status">Preparando reprodução…</span>
 </div>
@@ -130,6 +131,7 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  const quality=document.getElementById('quality');
  const audio=document.getElementById('audio');
  const subs=document.getElementById('subs');
+ const ratio=document.getElementById('ratio');
  const status=document.getElementById('status');
  const error=document.getElementById('error');
  let hls=null,dash=null,networkFailures=0,mediaRecoveries=0;
@@ -177,6 +179,17 @@ button{cursor:pointer}.status{font-size:11px;color:#aaa;margin-left:auto}
  quality.addEventListener('change',()=>{if(hls)hls.currentLevel=Number(quality.value);});
  audio.addEventListener('change',()=>{if(hls&&Number(audio.value)>=0)hls.audioTrack=Number(audio.value);});
  subs.addEventListener('change',()=>{if(hls)hls.subtitleTrack=Number(subs.value);});
+ ratio.addEventListener('change',()=>{
+   const mode=ratio.value;
+   video.style.objectFit=(mode==='cover'||mode==='fill')?mode:'contain';
+   video.style.aspectRatio=(mode==='16:9')?'16 / 9':(mode==='4:3'?'4 / 3':'');
+   video.style.width='100%';
+   video.style.height='100%';
+   status.textContent=mode==='auto'?'Proporção automática':
+     (mode==='contain'?'Imagem ajustada sem cortes':
+     (mode==='cover'?'Tela preenchida · pode cortar as bordas':
+     (mode==='fill'?'Imagem esticada':('Proporção '+mode))));
+ });
  document.getElementById('fullscreen').addEventListener('click',()=>{
    const p=document.getElementById('player');
    if(document.fullscreenElement)document.exitFullscreen?.();
