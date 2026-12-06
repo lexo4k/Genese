@@ -386,9 +386,7 @@ class _FreeWatchOptions extends HookWidget {
     List<Map<String, dynamic>> providers(String key) {
       final raw = availability[key];
       if (raw is! List) return const [];
-      return raw.whereType<Map>().map(
-        (item) => Map<String, dynamic>.from(item),
-      ).toList(growable: false);
+      return raw.whereType<Map<String, dynamic>>().toList().toList(growable: false);
     }
 
     final free = providers('free');
@@ -468,7 +466,7 @@ class _FreeWatchOptions extends HookWidget {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: () => launchUrl(
-                    uri!,
+                    uri,
                     mode: LaunchMode.externalApplication,
                   ),
                   icon: const Icon(Icons.open_in_new_rounded, size: 17),
