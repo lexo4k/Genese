@@ -25,6 +25,7 @@ import 'package:telaviva/shell/view/app_footer.dart';
 import 'package:telaviva/shell/view/app_shell.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class DetailsPage extends StatelessWidget {
   const DetailsPage({required this.type, required this.id, super.key});
@@ -74,6 +75,7 @@ class DetailsView extends StatelessWidget {
           child: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _Banner(detail: detail)),
+              SliverToBoxAdapter(child: _FreeWatchOptions(detail: detail)),
               SliverToBoxAdapter(
                 child: PagePadding(
                   child: Column(
@@ -358,6 +360,124 @@ class _Headline extends StatelessWidget {
           const SizedBox(height: Insets.lg),
           SelectionContainer.disabled(child: _Actions(detail: detail)),
         ],
+      ),
+    );
+  }
+}
+
+/// Shows official Brazil availability for free/ad-supported services.
+/// TMDB supplies the provider page link; it does not supply the video stream.
+class _FreeWatchOptions extends HookWidget {
+  const _FreeWatchOptions({required this.detail});
+
+  final MediaDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final repository = context.read<TmdbRepository>();
+    final future = useMemoized(
+      () => repository.titleWatchAvailability(detail.type, detail.id),
+      [detail.type, detail.id],
+    );
+    final snapshot = useFuture(future);
+    final availability = snapshot.data;
+    if (availability == null) return const SizedBox.shrink();
+
+    List<Map<String, dynamic>> providers(String key) {
+      final raw = availability[key];
+      if (raw is! List) return const [];
+      return raw.whereType<Map>().map(
+        (item) => Map<String, dynamic>.from(item),
+      ).toList(growable: false);
+    }
+
+    final free = providers('free');
+    final ads = providers('ads');
+    if (free.isEmpty && ads.isEmpty) return const SizedBox.shrink();
+    final link = availability['link']?.toString() ?? '';
+    final uri = Uri.tryParse(link);
+    final canOpen = uri != null &&
+        uri.scheme == 'https' &&
+        (uri.host == 'www.themoviedb.org' || uri.host.endsWith('.justwatch.com') ||
+         uri.host == 'justwatch.com');
+
+    Widget providerLine(String label, List<Map<String, dynamic>> items) {
+      if (items.isEmpty) return const SizedBox.shrink();
+      final names = items
+          .map((item) => item['provider_name']?.toString() ?? '')
+          .where((name) => name.isNotEmpty)
+          .toSet()
+          .join(' · ');
+      if (names.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: Insets.xs),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 112,
+              child: Text(
+                label,
+                style: AppTypography.bodyStyle(
+                  size: 12,
+                  weight: 600,
+                  color: AppColors.lamp,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                names,
+                style: AppTypography.bodyStyle(size: 13),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return PagePadding(
+      vertical: Insets.md,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(Insets.md),
+        decoration: BoxDecoration(
+          color: AppColors.soot,
+          borderRadius: BorderRadius.circular(Radii.md),
+          border: Border.all(color: AppColors.ash),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Eyebrow('DISPONIBILIDADE NO BRASIL', color: AppColors.lamp),
+            const SizedBox(height: Insets.xs),
+            Text(
+              'Onde assistir grátis',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            providerLine('Grátis', free),
+            providerLine('Com anúncios', ads),
+            const SizedBox(height: Insets.sm),
+            Text(
+              'A reprodução acontece no serviço oficial. A disponibilidade e a dublagem podem variar por título.',
+              style: AppTypography.bodyStyle(size: 11.5, color: AppColors.mist),
+            ),
+            if (canOpen) ...[
+              const SizedBox(height: Insets.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    uri,
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                  label: const Text('Ver opções oficiais'),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
