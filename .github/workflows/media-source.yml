@@ -33,7 +33,7 @@ jobs:
             telaviva-media-source
           trap 'docker logs telaviva-media-source-test 2>&1 || true; docker rm -f telaviva-media-source-test >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; then break; fi
             sleep 1
           done
           curl -fsS http://127.0.0.1:8080/health
@@ -43,7 +43,8 @@ jobs:
           curl -fsS "http://127.0.0.1:8080/v1/demo/$segment" -o /tmp/telaviva-demo.ts
           test -s /tmp/telaviva-demo.ts
           echo "HLS manifest and first video segment are served successfully."
-          analysis="$(curl -fsS -X POST http://127.0.0.1:8080/v1/stream/analyze -H 'content-type: application/json' --data-binary '{"manifest":"#EXTM3U\\n#EXT-X-KEY:METHOD=AES-128,URI=key.bin\\n#EXTINF:4,\\na.ts"}')"
+          analysis="$(curl -fsS -X POST http://127.0.0.1:8080/v1/stream/analyze -H 'content-type: application/json' --data-binary '{"manifest":"#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=key.bin\n#EXTINF:4,\na.ts"}')"
+          echo "$analysis"
           echo "$analysis" | grep -q '"format":"HLS"'
           echo "$analysis" | grep -q '"encrypted":true'
           echo "Stream analysis endpoint detects HLS encryption signaling."
