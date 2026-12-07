@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10">
+<title>TelaViva · Conector SOFA DGTL</title>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#121722;--line:#263143;--muted:#9aa8bc;--text:#f3f6fb;--red:#e50920;--blue:#86aaff;--green:#56d6a0;--amber:#f2c46d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1b2540 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}.brand{font-weight:900;letter-spacing:.08em}.brand span{color:var(--red)}.tag{font-size:11px;border:1px solid #6c542b;color:var(--amber);padding:5px 9px;border-radius:30px;white-space:nowrap}
+h1{font-size:clamp(27px,5vw,40px);letter-spacing:-.04em;line-height:1.08;margin:0 0 10px}.lead{color:var(--muted);max-width:680px;margin:0 0 24px}.panel{background:linear-gradient(145deg,#151c29,#10151e);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 14px 40px #0003}.head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.logo{width:44px;height:44px;border-radius:12px;background:#202b3d;display:grid;place-items:center;font-size:13px;font-weight:900;letter-spacing:-.05em}.head h2{font-size:17px;margin:0}.sub{color:var(--muted);font-size:12px}.pill{margin-left:auto;font-size:11px;border:1px solid var(--line);border-radius:20px;padding:5px 8px;color:var(--amber)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:block;margin:12px 0}.field span{display:block;font-size:13px;font-weight:650;margin-bottom:6px}.field small{display:block;color:var(--muted);font-size:11px;margin-top:5px}input,select{width:100%;border:1px solid #344157;background:#0b1018;color:var(--text);padding:12px 13px;border-radius:10px;font:inherit;outline:none}input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #86aaff1c}input::placeholder{color:#647187}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:10px;padding:12px 16px;font:700 13px inherit;cursor:pointer}.primary{background:var(--red);color:white}.secondary{background:#263449;color:#eaf0fb}.result{margin-top:14px;border-radius:12px;background:#0b111a;border:1px solid var(--line);padding:14px;color:var(--muted);font-size:13px;white-space:pre-wrap;min-height:48px}.result.ok{border-color:#286b55;color:var(--green)}.result.warn{border-color:#6c542b;color:var(--amber)}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.step{background:#0b111a;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;color:var(--muted)}.step b{display:block;color:var(--text);font-size:12px;margin-bottom:4px}.dot{display:inline-block;width:7px;height:7px;background:#59677a;border-radius:50%;margin-right:6px}.note{font-size:12px;color:var(--muted);margin:14px 0 0}.foot{color:#65738a;text-align:center;font-size:11px;margin-top:28px}
+@media(max-width:650px){main{padding:18px 13px 40px}.grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.panel{padding:16px}.pill{display:none}}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">TELA<span>VIVA</span> <span style="color:#8b98aa;font-weight:500">/ PARCEIROS</span></div><div class="tag">AMBIENTE DE DEMONSTRAÇÃO</div></div>
+<h1>Conector de distribuidora</h1>
+<p class="lead">Prévia de cadastro da SOFA DGTL no motor de fontes do TelaViva. Os campos abaixo representam os dados técnicos que a distribuidora precisaria fornecer para uma integração real.</p>
+<section class="panel">
+<div class="head"><div class="logo">SOFA<br>DGTL</div><div><h2>SOFA DGTL</h2><div class="sub">Parceiro de catálogo · configuração de feed</div></div><div class="pill">NÃO CONECTADO</div></div>
+<div class="grid">
+<label class="field"><span>URL do feed de catálogo</span><input id="feed" type="url" placeholder="https://catalogo.distribuidora.example/feed.json"><small>Endpoint HTTPS entregue pela distribuidora</small></label>
+<label class="field"><span>Token / chave de API</span><input id="token" type="password" autocomplete="off" placeholder="Cole a credencial de teste"><small>Credencial sensível; esta demonstração não a envia nem armazena</small></label>
+<label class="field"><span>Hosts autorizados do feed</span><input id="feedHosts" placeholder="catalogo.distribuidora.example, api.distribuidora.example"><small>Domínios permitidos para consultar o catálogo</small></label>
+<label class="field"><span>Hosts de reprodução / CDN</span><input id="cdnHosts" placeholder="cdn.distribuidora.example, video.distribuidora.example"><small>Domínios permitidos para os endereços de vídeo</small></label>
+</div>
+<div class="grid">
+<label class="field"><span>Território</span><select id="territory"><option value="BR">Brasil (BR)</option></select></label>
+<label class="field"><span>Idioma prioritário</span><select id="language"><option>Português (Brasil)</option><option>Original + legendas PT-BR</option><option>Multilíngue</option></select></label>
+<label class="field"><span>Modelo comercial</span><select id="model"><option>AVOD / FVOD</option><option>SVOD</option><option>TVOD</option><option>Conforme contrato</option></select></label>
+<label class="field"><span>Formatos esperados</span><select id="format"><option>HLS / DASH / MP4</option><option>HLS</option><option>DASH</option><option>MP4</option></select></label>
+</div>
+<div class="actions"><button class="primary" id="test">Executar teste demonstrativo</button><button class="secondary" id="clear">Limpar campos</button></div>
+<div class="result" id="result" aria-live="polite">Aguardando teste. Nenhuma conexão externa será realizada nesta prévia.</div>
+<p class="note">Importante: use apenas endpoints e credenciais emitidos oficialmente pela SOFA DGTL. Os domínios .example são placeholders reservados e não representam infraestrutura real.</p>
+</section>
+<section class="panel">
+<h2 style="margin:0 0 14px;font-size:17px">Fluxo previsto após a integração real</h2>
+<div class="steps"><div class="step"><b><i class="dot"></i>1 · Autenticar</b>Token e endpoint do feed</div><div class="step"><b><i class="dot"></i>2 · Importar</b>Catálogo e IDs externos</div><div class="step"><b><i class="dot"></i>3 · Validar</b>Direitos, BR, idioma e CDN</div><div class="step"><b><i class="dot"></i>4 · Reproduzir</b>Player TelaViva com fallback</div></div>
+</section>
+<div class="foot">TELAVIVA · PROTÓTIPO DE INTEGRAÇÃO · NÃO REPRESENTA PARCERIA OU AUTORIZAÇÃO DA SOFA DGTL</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const hosts=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+$('test').addEventListener('click',()=>{
+ const result=$('result'),feed=$('feed').value.trim(),token=$('token').value.trim(),fh=hosts($('feedHosts').value),cdn=hosts($('cdnHosts').value);
+ const errors=[];
+ let u;try{u=new URL(feed)}catch{errors.push('Informe uma URL válida para o feed.')}
+ if(u&&u.protocol!=='https:')errors.push('O feed precisa usar HTTPS.');
+ if(u&&fh.length&&!fh.some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))errors.push('O host da URL não está na lista de hosts autorizados.');
+ if(!token)errors.push('Token/API não informado.');
+ if(!fh.length)errors.push('Informe ao menos um host do feed.');
+ if(!cdn.length)errors.push('Informe ao menos um host de reprodução/CDN.');
+ if(errors.length){result.className='result warn';result.textContent='Validação local: ajustes necessários\n• '+errors.join('\n• ');return}
+ result.className='result ok';
+ result.textContent='SIMULAÇÃO CONCLUÍDA — SEM CONEXÃO EXTERNA\n\n✓ URL HTTPS e host conferem\n✓ Campo de token preenchido (valor não transmitido)\n✓ '+fh.length+' host(s) de feed cadastrados\n✓ '+cdn.length+' host(s) de CDN cadastrados\n✓ Território: '+$('territory').value+'\n✓ Idioma: '+$('language').value+'\n✓ Modelo: '+$('model').value+'\n✓ Formatos: '+$('format').value+'\n\nPróxima etapa real: receber documentação técnica, credenciais e confirmação de direitos da distribuidora; então conectar o adaptador do TelaViva.';
+});
+$('clear').addEventListener('click',()=>{['feed','token','feedHosts','cdnHosts'].forEach(id=>$(id).value='');$('result').className='result';$('result').textContent='Campos limpos. Nenhuma conexão foi realizada.'});
+</script>
+</body></html>
