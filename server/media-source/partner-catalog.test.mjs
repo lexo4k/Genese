@@ -181,8 +181,8 @@ test('discovers the first healthy rights-cleared source and falls back across fa
   try {
     const catalog = await createPartnerCatalog(dataDir);
     await catalog.ingest('sofa_dgtl', { items: [
-      { id: 'discovery-down', tmdbId: 777, kind: 'movie', title: 'Discovery film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/down/master.m3u8', audioLanguages: ['en'], rightsConfirmed: true, rightsReference: 'rights-777-a' },
       { id: 'discovery-up', tmdbId: 777, kind: 'movie', title: 'Discovery film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/up/master.m3u8', audioLanguages: ['pt-BR'], rightsConfirmed: true, rightsReference: 'rights-777-b' },
+      { id: 'discovery-down', tmdbId: 777, kind: 'movie', title: 'Discovery film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/down/master.m3u8', audioLanguages: ['pt-BR'], rightsConfirmed: true, rightsReference: 'rights-777-a' },
     ] });
     const selected = await catalog.discoverPlayableSource({ tmdbId: 777, kind: 'movie', territory: 'BR' }, {
       fetchImpl: async url => new Response(null, {
