@@ -13,7 +13,7 @@ const ALLOWED_LICENSES = new Set([
 const MEDIA_EXTENSIONS = new Set(['.mp4', '.webm', '.ogv']);
 
 function cleanQuery(value) {
-  return String(value || '').trim().replace(/[\\x00-\\x1f]/g, ' ').slice(0, 120);
+  return String(value || '').trim().replace(/[^\\p{L}\\p{N}\\s'-]/gu, ' ').replace(/\\s+/g, ' ').slice(0, 120);
 }
 function isArchiveUrl(value) {
   try {
