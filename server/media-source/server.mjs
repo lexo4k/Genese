@@ -6,6 +6,7 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { createPartnerCatalog } from './partner-catalog.mjs';
+import { discoverPlayableSource } from './source-discovery.mjs';
 import { buildHlsPackaging, inspectAudioTracks, rewriteHlsManifest } from './audio-tracks.mjs';
 import { validateHlsOutput } from './hls-validation.mjs';
 
@@ -426,18 +427,21 @@ async function handle(req, res) {
     const relative = publicMatch[6];
     if (relative.includes('..') || relative.includes('\\') || relative.startsWith('/')) return json(res, 400, { error: 'invalid_media_path' });
     if (relative === 'master.m3u8') {
-      const partnerUrl = await partnerCatalog.resolvePlayback({
+      const candidates = await partnerCatalog.resolvePlaybackCandidates({
         tmdbId,
         kind: isMovie ? 'movie' : 'episode',
         seasonNumber,
         episodeNumber,
         territory: 'BR',
       });
-      if (partnerUrl) {
+      const discovered = await discoverPlayableSource(candidates);
+      if (discovered) {
         res.writeHead(302, {
-          location: partnerUrl,
+          location: discovered.playbackUrl,
           'cache-control': 'no-store',
           'access-control-allow-origin': '*',
+          'x-telaviva-source': discovered.provider,
+          'x-telaviva-format': discovered.format,
         });
         return res.end();
       }
