@@ -434,7 +434,7 @@ async function handle(req, res) {
         episodeNumber,
         territory: 'BR',
       });
-      const discovered = await discoverPlayableSource(candidates);
+      const discovered = await partnerCatalog.discoverPlayableSource({\n        tmdbId, kind: isMovie ? 'movie' : 'episode', seasonNumber, episodeNumber, territory: 'BR',\n      });
       if (discovered) {
         res.writeHead(302, {
           location: discovered.playbackUrl,
