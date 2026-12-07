@@ -1,7 +1,7 @@
 FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY package.json server.mjs partner-catalog.mjs rights-registry.mjs audio-tracks.mjs hls-validation.mjs open-library-discovery.mjs stream-analysis.mjs ./
+COPY package.json server.mjs partner-catalog.mjs rights-registry.mjs audio-tracks.mjs hls-validation.mjs source-discovery.mjs open-library-discovery.mjs stream-analysis.mjs ./
 COPY audio-tracks.test.mjs audio-tracks.integration.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs open-library-discovery.test.mjs stream-analysis.test.mjs source-discovery.test.mjs ./
 RUN npm test
 RUN mkdir -p /data /app/demo
