@@ -252,6 +252,16 @@ async function handle(req, res) {
     return json(res,404,{error:'not_found'});
   }
 
+  if (req.method === 'GET' && url.pathname === '/') {
+    return json(res, 200, {
+      service: 'TelaViva Media Source',
+      status: 'online',
+      health: '/health',
+      catalog: '/v1/catalog',
+      partners: '/v1/partners/status',
+      message: 'API ativa. Abra /health para verificar a disponibilidade do serviço.',
+    });
+  }
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, service: 'telaviva-media-source', version: 1 });
   if (req.method === 'GET' && url.pathname === '/v1/partners/status') {
     return json(res, 200, { providers: await partnerCatalog.status() });
