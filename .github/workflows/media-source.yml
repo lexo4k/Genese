@@ -18,7 +18,7 @@ jobs:
           node-version: 22
       - name: Check server syntax
         working-directory: server/media-source
-        run: npm run check && node --test audio-tracks.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs
+        run: npm run check && npm test
       - name: Build container
         run: docker build -t telaviva-media-source server/media-source
       - name: Verify multi-audio HLS packaging with FFmpeg
@@ -43,3 +43,7 @@ jobs:
           curl -fsS "http://127.0.0.1:8080/v1/demo/$segment" -o /tmp/telaviva-demo.ts
           test -s /tmp/telaviva-demo.ts
           echo "HLS manifest and first video segment are served successfully."
+          analysis="$(curl -fsS -X POST http://127.0.0.1:8080/v1/stream/analyze -H 'content-type: application/json' --data-binary '{"manifest":"#EXTM3U\\n#EXT-X-KEY:METHOD=AES-128,URI=key.bin\\n#EXTINF:4,\\na.ts"}')"
+          echo "$analysis" | grep -q '"format":"HLS"'
+          echo "$analysis" | grep -q '"encrypted":true'
+          echo "Stream analysis endpoint detects HLS encryption signaling."
