@@ -172,3 +172,49 @@ test('supports additional named licensed streaming partners through the generic 
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
+
+test('discovers the first healthy rights-cleared source and falls back across failures', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-discovery-'));
+  const previous = process.env.SOFA_DGTL_STREAM_HOSTS;
+  process.env.SOFA_DGTL_STREAM_HOSTS = 'cdn.sofa_dgtl.example';
+  try {
+    const catalog = await createPartnerCatalog(dataDir);
+    await catalog.ingest('sofa_dgtl', { items: [
+      { id: 'discovery-down', tmdbId: 777, kind: 'movie', title: 'Discovery film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/down/master.m3u8', audioLanguages: ['en'], rightsConfirmed: true, rightsReference: 'rights-777-a' },
+      { id: 'discovery-up', tmdbId: 777, kind: 'movie', title: 'Discovery film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/up/master.m3u8', audioLanguages: ['pt-BR'], rightsConfirmed: true, rightsReference: 'rights-777-b' },
+    ] });
+    const selected = await catalog.discoverPlayableSource({ tmdbId: 777, kind: 'movie', territory: 'BR' }, {
+      fetchImpl: async url => new Response(null, {
+        status: url.includes('/down/') ? 503 : 200,
+        headers: { 'content-type': 'application/vnd.apple.mpegurl' },
+      }),
+    });
+    assert.equal(selected.id, 'discovery-up');
+    assert.equal(selected.health.available, true);
+  } finally {
+    if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
+    else process.env.SOFA_DGTL_STREAM_HOSTS = previous;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('discovery rejects redirects and unavailable sources', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-discovery-'));
+  const previous = process.env.SOFA_DGTL_STREAM_HOSTS;
+  process.env.SOFA_DGTL_STREAM_HOSTS = 'cdn.sofa_dgtl.example';
+  try {
+    const catalog = await createPartnerCatalog(dataDir);
+    await catalog.ingest('sofa_dgtl', { items: [
+      { id: 'discovery-redirect', tmdbId: 778, kind: 'movie', title: 'Redirect film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/redirect/master.m3u8', rightsConfirmed: true, rightsReference: 'rights-778' },
+    ] });
+    const selected = await catalog.discoverPlayableSource({ tmdbId: 778, kind: 'movie', territory: 'BR' }, {
+      fetchImpl: async () => { throw new Error('redirect blocked'); },
+    });
+    assert.equal(selected, null);
+  } finally {
+    if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
+    else process.env.SOFA_DGTL_STREAM_HOSTS = previous;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
