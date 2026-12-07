@@ -9,6 +9,7 @@ import { createPartnerCatalog } from './partner-catalog.mjs';
 import { buildHlsPackaging, inspectAudioTracks, rewriteHlsManifest } from './audio-tracks.mjs';
 import { validateHlsOutput } from './hls-validation.mjs';
 import { searchOpenArchive } from './open-library-discovery.mjs';
+import { analyzeStreamManifest } from './stream-analysis.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -428,6 +429,25 @@ async function handle(req, res) {
     catch { return json(res, 404, { error: 'demo_file_not_found' }); }
   }
 
+
+
+  if (req.method === 'POST' && url.pathname === '/v1/stream/analyze') {
+    let body = '';
+    for await (const chunk of req) {
+      body += chunk.toString('utf8');
+      if (body.length > 2_100_000) return json(res, 413, { error: 'request_too_large' });
+    }
+    try {
+      const input = JSON.parse(body || '{}');
+      const result = analyzeStreamManifest(input.manifest, input.contentType || '');
+      return json(res, 200, result, { 'cache-control': 'no-store' });
+    } catch (error) {
+      const message = String(error.message || error);
+      const status = message === 'manifest_required' || message === 'unsupported_manifest_format' ? 400 :
+        message === 'manifest_too_large' ? 413 : 400;
+      return json(res, status, { error: message });
+    }
+  }
 
   if (req.method === 'GET' && url.pathname === '/v1/open-library/search') {
     const query = url.searchParams.get('q') || '';
