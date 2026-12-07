@@ -6,7 +6,6 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { createPartnerCatalog } from './partner-catalog.mjs';
-import { discoverPlayableSource } from './source-discovery.mjs';
 import { buildHlsPackaging, inspectAudioTracks, rewriteHlsManifest } from './audio-tracks.mjs';
 import { validateHlsOutput } from './hls-validation.mjs';
 
@@ -434,7 +433,9 @@ async function handle(req, res) {
         episodeNumber,
         territory: 'BR',
       });
-      const discovered = await partnerCatalog.discoverPlayableSource({\n        tmdbId, kind: isMovie ? 'movie' : 'episode', seasonNumber, episodeNumber, territory: 'BR',\n      });
+      const discovered = await partnerCatalog.discoverPlayableSource({
+        tmdbId, kind: isMovie ? 'movie' : 'episode', seasonNumber, episodeNumber, territory: 'BR',
+      });
       if (discovered) {
         res.writeHead(302, {
           location: discovered.playbackUrl,
