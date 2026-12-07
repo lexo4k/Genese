@@ -226,7 +226,7 @@ export async function createPartnerCatalog(dataDir) {
     }));
   }
 
-  async function resolvePlayback({ tmdbId, kind, seasonNumber, episodeNumber, territory = 'BR' }) {
+  async function resolvePlaybackCandidates({ tmdbId, kind, seasonNumber, episodeNumber, territory = 'BR' }) {
     const candidates = (await all()).filter(item =>
       !RETIRED_PARTNERS.has(item.provider) && item.tmdbId === Number(tmdbId) &&
       item.kind === kind &&
@@ -235,9 +235,21 @@ export async function createPartnerCatalog(dataDir) {
       ['AVOD', 'FVOD'].includes(item.businessModel) &&
       isWithinRightsWindow(item)
     );
-    candidates.sort((a, b) => Date.parse(b.importedAt || 0) - Date.parse(a.importedAt || 0));
-    return candidates[0]?.playbackUrl || null;
+    candidates.sort((a, b) => {
+      const ptA = a.audioLanguages?.some(x => /^pt-BR$/i.test(String(x))) ? 1 : 0;
+      const ptB = b.audioLanguages?.some(x => /^pt-BR$/i.test(String(x))) ? 1 : 0;
+      return ptB - ptA || Date.parse(b.importedAt || 0) - Date.parse(a.importedAt || 0);
+    });
+    return candidates.map(item => ({
+      id: item.id, provider: item.provider, title: item.title, format: item.format,
+      audioLanguages: item.audioLanguages || [], subtitleLanguages: item.subtitleLanguages || [],
+      playbackUrl: item.playbackUrl, importedAt: item.importedAt,
+    }));
   }
 
-  return { configure, adminItems, ingest, sync, status, publicItems, resolvePlayback };
+  async function resolvePlayback(input) {
+    return (await resolvePlaybackCandidates(input))[0]?.playbackUrl || null;
+  }
+
+  return { configure, adminItems, ingest, sync, status, publicItems, resolvePlayback, resolvePlaybackCandidates };
 }
