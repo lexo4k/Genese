@@ -2,9 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/data/models/media_type.dart';
 
-/// Searches public PeerTube instances for openly licensed, exact-title videos.
-/// Instances are independent and may be temporarily unavailable; failures
-/// are isolated so one server cannot block other playback sources.
+/// Searches independent public PeerTube instances for openly licensed videos.
+/// Instances are queried concurrently so a slow community server cannot delay
+/// every other source. Only CC BY, CC BY-SA and CC0/Public Domain entries pass.
 class PeerTubeVideoSource {
   PeerTubeVideoSource._();
 
@@ -41,10 +41,62 @@ class PeerTubeVideoSource {
     );
     return wantedTitles.any((wanted) {
       if (normalized == wanted || withoutYear == wanted) return true;
-      // Accept a complete requested title followed by release metadata,
-      // while avoiding unrelated results that merely contain the title.
       return normalized.startsWith('$wanted ');
     });
+  }
+
+  static StreamSource? _sourceFrom(
+    Map<String, dynamic> raw,
+    String fallbackTitle,
+    MediaType type,
+  ) {
+    final license = raw['licence'] is Map
+        ? (raw['licence'] as Map)['id']
+        : raw['licence'];
+    // PeerTube: 1=CC BY, 2=CC BY-SA, 7=CC0/Public Domain.
+    if (license is! num || !const [1, 2, 7].contains(license.toInt())) {
+      return null;
+    }
+
+    final playlists = raw['streamingPlaylists'];
+    final files = raw['files'];
+    String? playback;
+    if (playlists is List) {
+      for (final playlist in playlists.whereType<Map<String, dynamic>>()) {
+        final candidate = playlist['playlistUrl']?.toString() ?? '';
+        if (candidate.startsWith('https://') &&
+            candidate.toLowerCase().contains('.m3u8')) {
+          playback = candidate;
+          break;
+        }
+      }
+    }
+    if (playback == null && files is List) {
+      for (final file in files.whereType<Map<String, dynamic>>()) {
+        final candidate = file['fileUrl']?.toString() ?? '';
+        final uri = Uri.tryParse(candidate);
+        if (uri != null &&
+            uri.scheme == 'https' &&
+            const ['.mp4', '.webm', '.m4v', '.ogv']
+                .any(uri.path.toLowerCase().endsWith)) {
+          playback = candidate;
+          break;
+        }
+      }
+    }
+    if (playback == null) return null;
+
+    final uuid = raw['uuid']?.toString() ?? playback;
+    final account = raw['account'] is Map
+        ? (raw['account'] as Map)['displayName']?.toString() ?? ''
+        : '';
+    final name = raw['name']?.toString() ?? fallbackTitle;
+    return StreamSource(
+      id: 'peertube-$uuid',
+      name: 'PeerTube · $name${account.isEmpty ? '' : ' · $account'}',
+      movieTemplate: type == MediaType.movie ? playback : '',
+      tvTemplate: type == MediaType.tv ? playback : '',
+    );
   }
 
   static Future<List<StreamSource>> findAll({
@@ -57,84 +109,57 @@ class PeerTubeVideoSource {
       title.trim(),
       ...alternateTitles.map((value) => value.trim()).where((value) => value.isNotEmpty),
     }.where((value) => value.isNotEmpty).take(4).toList(growable: false);
-    final wanted = searchTitles.map(_normalize).toSet();
-    if (wanted.isEmpty || limit < 1) return const [];
+    if (searchTitles.isEmpty || limit < 1) return const [];
+    final wanted = searchTitles.map(_normalize).where((value) => value.isNotEmpty).toSet();
     final dio = Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 5),
       receiveTimeout: const Duration(seconds: 8),
       headers: const {'accept': 'application/json'},
     ));
-    final sources = <StreamSource>[];
-    final seen = <String>{};
-    for (final instance in _instances) {
-      if (sources.length >= limit) break;
-      for (final searchTitle in searchTitles) {
-        if (sources.length >= limit) break;
-        try {
-          final response = await dio.get<Map<String, dynamic>>(
-            '$instance/api/v1/search/videos',
-            queryParameters: {
-              'search': searchTitle,
-              'count': 10,
-              'sort': '-match',
-              'nsfw': 'false',
-            },
-          );
-          final videos = response.data?['data'];
-          if (videos is! List) continue;
-          for (final raw in videos.whereType<Map<String, dynamic>>()) {
-            if (!_matchesTitle(raw['name']?.toString() ?? '', wanted)) continue;
-          final license = raw['licence'] is Map
-              ? (raw['licence'] as Map)['id']
-              : raw['licence'];
-          // PeerTube: 1=CC BY, 2=CC BY-SA, 7=CC0/Public Domain.
-          if (license is! num || !const [1, 2, 7].contains(license.toInt())) {
+
+    try {
+      // Each instance is independent: query all in parallel, then merge in
+      // stable instance order. A down instance no longer blocks the rest.
+      final batches = await Future.wait(_instances.map((instance) async {
+        final found = <StreamSource>[];
+        for (final searchTitle in searchTitles) {
+          try {
+            final response = await dio.get<Map<String, dynamic>>(
+              '$instance/api/v1/search/videos',
+              queryParameters: {
+                'search': searchTitle,
+                'count': 10,
+                'sort': '-match',
+                'nsfw': 'false',
+              },
+            );
+            final videos = response.data?['data'];
+            if (videos is! List) continue;
+            for (final raw in videos.whereType<Map<String, dynamic>>()) {
+              if (!_matchesTitle(raw['name']?.toString() ?? '', wanted)) continue;
+              final source = _sourceFrom(raw, searchTitle, type);
+              if (source != null) found.add(source);
+            }
+          } on DioException {
+            continue;
+          } on FormatException {
             continue;
           }
-          final playlists = raw['streamingPlaylists'];
-          final files = raw['files'];
-          String? playback;
-          if (playlists is List) {
-            for (final playlist in playlists.whereType<Map<String, dynamic>>()) {
-              final candidate = playlist['playlistUrl']?.toString() ?? '';
-              if (candidate.startsWith('https://') &&
-                  candidate.toLowerCase().contains('.m3u8')) {
-                playback = candidate;
-                break;
-              }
-            }
-          }
-          if (playback == null && files is List) {
-            for (final file in files.whereType<Map<String, dynamic>>()) {
-              final candidate = file['fileUrl']?.toString() ?? '';
-              if (candidate.startsWith('https://')) {
-                playback = candidate;
-                break;
-              }
-            }
-          }
-          if (playback == null || !seen.add(playback)) continue;
-          final uuid = raw['uuid']?.toString() ?? playback.hashCode.toString();
-          final account = raw['account'] is Map
-              ? (raw['account'] as Map)['displayName']?.toString() ?? ''
-              : '';
-          sources.add(StreamSource(
-            id: 'peertube-$uuid',
-            name: 'PeerTube · ${raw['name'] ?? title}'
-                '${account.isEmpty ? '' : ' · $account'}',
-            movieTemplate: type == MediaType.movie ? playback : '',
-            tvTemplate: type == MediaType.tv ? playback : '',
-          ));
-          if (sources.length >= limit) break;
+          if (found.length >= limit) break;
         }
-        } on DioException {
-          continue;
-        } on FormatException {
-          continue;
+        return found;
+      }));
+
+      final unique = <String, StreamSource>{};
+      for (final batch in batches) {
+        for (final source in batch) {
+          unique.putIfAbsent(source.id, () => source);
+          if (unique.length >= limit) return unique.values.toList(growable: false);
         }
       }
+      return unique.values.toList(growable: false);
+    } finally {
+      dio.close(force: true);
     }
-    dio.close();
-    return sources;
   }
 }
