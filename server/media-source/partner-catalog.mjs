@@ -258,12 +258,11 @@ export async function createPartnerCatalog(dataDir) {
     const timeoutMs = options.timeoutMs || 5000;
     const maxCandidates = Math.min(Number(options.maxCandidates || 5), 10);
     const accepted = {
-      hls: /mpegurl|vnd\\.apple\\.mpegurl|application\\/octet-stream/i,
-      dash: /dash\\+xml|application\\/xml|text\\/xml|application\\/octet-stream/i,
-      mp4: /video\\/mp4|application\\/octet-stream/i,
-      webm: /video\\/webm|application\\/octet-stream/i,
-    };
-    for (const candidate of candidates.slice(0, maxCandidates)) {
+      hls: /mpegurl|apple|octet-stream/i,
+      dash: /dash|xml|octet-stream/i,
+      mp4: /video.*mp4|octet-stream/i,
+      webm: /video.*webm|octet-stream/i,
+    };    for (const candidate of candidates.slice(0, maxCandidates)) {
       const contentTypePattern = accepted[candidate.format];
       if (!contentTypePattern) continue;
       let response;
