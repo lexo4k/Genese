@@ -251,5 +251,45 @@ export async function createPartnerCatalog(dataDir) {
     return (await resolvePlaybackCandidates(input))[0]?.playbackUrl || null;
   }
 
-  return { configure, adminItems, ingest, sync, status, publicItems, resolvePlayback, resolvePlaybackCandidates };
+
+  async function discoverPlayableSource(input, options = {}) {
+    const candidates = await resolvePlaybackCandidates(input);
+    const fetchImpl = options.fetchImpl || globalThis.fetch;
+    const timeoutMs = options.timeoutMs || 5000;
+    const maxCandidates = Math.min(Number(options.maxCandidates || 5), 10);
+    const accepted = {
+      hls: /mpegurl|vnd\\.apple\\.mpegurl|application\\/octet-stream/i,
+      dash: /dash\\+xml|application\\/xml|text\\/xml|application\\/octet-stream/i,
+      mp4: /video\\/mp4|application\\/octet-stream/i,
+      webm: /video\\/webm|application\\/octet-stream/i,
+    };
+    for (const candidate of candidates.slice(0, maxCandidates)) {
+      const contentTypePattern = accepted[candidate.format];
+      if (!contentTypePattern) continue;
+      let response;
+      try {
+        response = await fetchImpl(candidate.playbackUrl, {
+          method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+        });
+      } catch {
+        try {
+          response = await fetchImpl(candidate.playbackUrl, {
+            method: 'GET', headers: { range: 'bytes=0-0' }, redirect: 'error',
+            signal: AbortSignal.timeout(timeoutMs),
+          });
+        } catch { continue; }
+      }
+      if (!response.ok) {
+        try { await response.body?.cancel(); } catch {}
+        continue;
+      }
+      const contentType = response.headers.get('content-type') || '';
+      try { await response.body?.cancel(); } catch {}
+      if (contentType && !contentTypePattern.test(contentType)) continue;
+      return { ...candidate, health: { available: true, status: response.status, contentType } };
+    }
+    return null;
+  }
+
+  return { configure, adminItems, ingest, sync, status, publicItems, resolvePlayback, resolvePlaybackCandidates, discoverPlayableSource };
 }
