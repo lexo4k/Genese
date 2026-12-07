@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createPartnerCatalog } from './partner-catalog.mjs';
 import { buildHlsPackaging, inspectAudioTracks, rewriteHlsManifest } from './audio-tracks.mjs';
 import { validateHlsOutput } from './hls-validation.mjs';
+import { searchOpenArchive } from './open-library-discovery.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -425,6 +426,17 @@ async function handle(req, res) {
     if (!/^segment_\d+\.ts$/.test(relative)) return json(res, 404, { error: 'demo_file_not_found' });
     try { return await sendFile(res, file, 'video/mp2t'); }
     catch { return json(res, 404, { error: 'demo_file_not_found' }); }
+  }
+
+
+  if (req.method === 'GET' && url.pathname === '/v1/open-library/search') {
+    const query = url.searchParams.get('q') || '';
+    try {
+      const result = await searchOpenArchive(query, { limit: Number(url.searchParams.get('limit') || 8) });
+      return json(res, 200, result, { 'cache-control': 'public, max-age=300' });
+    } catch (error) {
+      return json(res, 502, { error: String(error.message || error), provider: 'internet_archive' });
+    }
   }
 
   const publicMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/(.+)$/);
