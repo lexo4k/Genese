@@ -81,7 +81,7 @@ export async function searchOpenArchive(query, options = {}) {
         probe = await fetchImpl(playbackUrl, {
           method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
         });
-        if (!probe.ok || !/^video\\/(mp4|webm|ogg)|application\\/octet-stream/i.test(probe.headers.get('content-type') || '')) {
+        if (!probe.ok || !/^video\/(mp4|webm|ogg)|application\/octet-stream/i.test(probe.headers.get('content-type') || '')) {
           try { await probe.body?.cancel(); } catch {}
           continue;
         }
