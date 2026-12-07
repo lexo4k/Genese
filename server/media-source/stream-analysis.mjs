@@ -1,7 +1,7 @@
 const DRM_SYSTEMS = [
   { id: 'widevine', pattern: /edef8ba9-79d6-4ace-a3c8-27dcd51d21ed|widevine/i },
   { id: 'playready', pattern: /9a04f079-9840-4286-ab92-e65be0885f95|playready/i },
-  { id: 'fairplay', pattern: /com\\.apple\\.streamingkeydelivery|skd:\/\/|fairplay/i },
+  { id: 'fairplay', pattern: /com\.apple\.streamingkeydelivery|skd:\/\/|fairplay/i },
   { id: 'clearkey', pattern: /e2719d58-a985-b3c9-781a-b030af78d30e|clearkey/i },
 ];
 
@@ -18,7 +18,7 @@ export function analyzeStreamManifest(manifest, contentType = '') {
   if (manifest.length > 2_000_000) throw new Error('manifest_too_large');
   const source = manifest.trim();
   const isHls = source.startsWith('#EXTM3U') || /mpegurl/i.test(contentType);
-  const isDash = /<MPD(?:\\s|>)/i.test(source) || /dash\\+xml/i.test(contentType);
+  const isDash = /<MPD(?:\s|>)/i.test(source) || /dash\+xml/i.test(contentType);
   if (!isHls && !isDash) throw new Error('unsupported_manifest_format');
 
   const systems = detectSystems(source);
@@ -48,10 +48,10 @@ export function analyzeStreamManifest(manifest, contentType = '') {
       for (const codec of match[1].split(',')) codecs.add(codec.trim());
     }
     for (const match of source.matchAll(/lang="([^"]+)"/gi)) languages.add(match[1]);
-    segmentCount = (source.match(/<SegmentURL\\b/g) || []).length;
-    variantCount = (source.match(/<Representation\\b/g) || []).length;
-    subtitleCount = (source.match(/contentType="text"|mimeType="text\\/vtt"|application\\/ttml\\+xml/gi) || []).length;
-    encrypted = /<ContentProtection\\b/i.test(source);
+    segmentCount = (source.match(/<SegmentURL\b/g) || []).length;
+    variantCount = (source.match(/<Representation\b/g) || []).length;
+    subtitleCount = (source.match(/contentType="text"|mimeType="text\/vtt"|application\/ttml\+xml/gi) || []).length;
+    encrypted = /<ContentProtection\b/i.test(source);
     if (encrypted) warnings.push('dash_content_protection_detected');
     if (systems.length) warnings.push('drm_system_signaling_detected');
   }
