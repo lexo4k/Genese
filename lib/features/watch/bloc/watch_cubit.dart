@@ -440,16 +440,13 @@ class WatchCubit extends Cubit<WatchState> {
   Future<void> selectEpisode(Episode episode) async {
     final detail = state.detail;
     final previousSourceId = state.activeSource?.id;
-    final ownAssetAvailable = await _repository.hasPlayableFirstPartyAsset(
-      type: MediaType.tv,
-      tmdbId: id,
-      season: episode.seasonNumber,
-      episode: episode.episodeNumber,
-    );
     if (isClosed || state.detail?.id != detail?.id) return;
+    // Switch the episode immediately. Availability checks for the optional
+    // origin happen in the background so a sleeping server cannot stall the
+    // episode selector.
     final retainedSources = state.sources
         .where((source) =>
-            (source.id != 'telaviva-origin' || ownAssetAvailable) &&
+            source.id != 'telaviva-origin' &&
             !source.id.startsWith('internet-archive-') &&
             !source.id.startsWith('wikimedia-commons-') &&
             !source.id.startsWith('loc-national-screening-room-'))
@@ -467,6 +464,12 @@ class WatchCubit extends Cubit<WatchState> {
       isDiscoveringSources: detail != null && type == MediaType.tv,
     ));
     if (detail == null || type != MediaType.tv) return;
+    unawaited(_addFirstPartySourceIfAvailable(
+      detail: detail,
+      season: episode.seasonNumber,
+      episode: episode.episodeNumber,
+      preferredSourceId: previousSourceId,
+    ));
     final episodeCode =
         'S${episode.seasonNumber.toString().padLeft(2, '0')}'
         'E${episode.episodeNumber.toString().padLeft(2, '0')}';
