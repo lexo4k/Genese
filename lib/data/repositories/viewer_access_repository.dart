@@ -211,16 +211,37 @@ class ViewerAccessRepository extends ChangeNotifier {
   Future<void> _loadViewer() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta.');
-    final response = await _media.get<Map<String, dynamic>>(
-      '/v1/viewer/me',
-      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    final authOptions = Options(headers: {'Authorization': 'Bearer $token'});
+    final userResponse = await _auth.get<Map<String, dynamic>>(
+      '/auth/v1/user',
+      options: authOptions,
     );
-    final data = response.data ?? const <String, dynamic>{};
-    _user = Map<String, dynamic>.from(data['user'] as Map);
-    final entitlement = data['entitlement'];
-    _entitlement = entitlement is Map
-        ? Map<String, dynamic>.from(entitlement)
-        : null;
+    final authUser = userResponse.data;
+    if (authUser == null || authUser['id'] is! String) {
+      throw StateError('Não foi possível validar sua conta.');
+    }
+
+    final entitlementResponse = await _auth.get<List<dynamic>>(
+      '/rest/v1/viewer_entitlements',
+      queryParameters: {
+        'select': 'trial_started_at,vip_expires_at,last_payment_at',
+        'user_id': 'eq.${authUser['id']}',
+      },
+      options: authOptions,
+    );
+    final rows = entitlementResponse.data ?? const [];
+    if (rows.isEmpty || rows.first is! Map) {
+      throw StateError('A validade VIP desta conta ainda não foi criada.');
+    }
+
+    final metadata = authUser['user_metadata'];
+    _user = {
+      'id': authUser['id'],
+      'email': authUser['email'],
+      'phone': authUser['phone'],
+      'displayName': metadata is Map ? (metadata['full_name'] ?? '') : '',
+    };
+    _entitlement = Map<String, dynamic>.from(rows.first as Map);
   }
 
   Future<String> createCheckout() async {
