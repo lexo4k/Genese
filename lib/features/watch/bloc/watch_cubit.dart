@@ -123,6 +123,7 @@ class WatchCubit extends Cubit<WatchState> {
     int? episode,
     bool trailer = false,
     String? preferredSourceId,
+    this.discoverExternalSources = true,
   }) : super(WatchState(
           season: season,
           episode: episode,
@@ -141,6 +142,7 @@ class WatchCubit extends Cubit<WatchState> {
   final TmdbRepository _repository;
   final MediaType type;
   final int id;
+  final bool discoverExternalSources;
 
   Future<void> load() async {
     _failedSourceIds.clear();
@@ -190,11 +192,13 @@ class WatchCubit extends Cubit<WatchState> {
         episode: type == MediaType.tv ? selectedEpisode : null,
         preferredSourceId: preferredSourceId,
       ));
-      unawaited(_discoverForCurrentTitle(
-        detail: detail,
-        season: type == MediaType.tv ? selectedSeason : null,
-        episode: type == MediaType.tv ? selectedEpisode : null,
-      ));
+      if (discoverExternalSources) {
+        unawaited(_discoverForCurrentTitle(
+          detail: detail,
+          season: type == MediaType.tv ? selectedSeason : null,
+          episode: type == MediaType.tv ? selectedEpisode : null,
+        ));
+      }
     } on Object catch (error) {
       if (isClosed) return;
       emit(state.copyWith(status: WatchStatus.failure, error: ApiException.from(error).message));
