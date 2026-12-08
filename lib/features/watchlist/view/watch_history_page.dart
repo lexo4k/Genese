@@ -16,6 +16,30 @@ import 'package:go_router/go_router.dart';
 class WatchHistoryPage extends StatelessWidget {
   const WatchHistoryPage({super.key});
 
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Limpar histórico?'),
+        content: const Text('Os títulos recentes serão removidos deste dispositivo.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Limpar histórico'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await context.read<ContinueWatchingCubit>().clear();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.compact;
@@ -45,8 +69,7 @@ class WatchHistoryPage extends StatelessWidget {
                         ),
                         if (state.entries.isNotEmpty)
                           TextButton(
-                            onPressed: () =>
-                                context.read<ContinueWatchingCubit>().clear(),
+                            onPressed: () => _confirmClear(context),
                             child: const Text('Limpar histórico'),
                           ),
                       ],
