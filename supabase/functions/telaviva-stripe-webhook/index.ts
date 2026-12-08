@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 function toHex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((v) => v.toString(16).padStart(2, "0")).join("");
