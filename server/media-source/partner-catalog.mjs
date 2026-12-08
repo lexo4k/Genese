@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const SAFE_ID = /^[a-zA-Z0-9_-]{3,100}$/;
 const MODELS = new Set(['AVOD', 'SVOD', 'TVOD', 'FVOD']);
-const DEFAULT_PARTNERS = ['sofa_dgtl', 'encripta', 'box_brazil', 'sato_company', 'synapse_distribution'];
+const DEFAULT_PARTNERS = [];
 const RETIRED_PARTNERS = new Set(['sofast', 'o2play']);
 const assertActiveProvider = provider => {
   if (RETIRED_PARTNERS.has(provider)) throw new Error('partner_replaced_in_tela_viva');
