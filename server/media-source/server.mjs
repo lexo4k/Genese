@@ -459,7 +459,7 @@ async function handle(req, res) {
     }
   }
 
-  const partnerSourcesMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/sources(?:\/([a-zA-Z0-9_-]{3,100})\/master\\.m3u8)?$/);
+  const partnerSourcesMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/sources(?:\/([a-zA-Z0-9_-]{3,100})\/master\.m3u8)?$/);
   if (req.method === 'GET' && partnerSourcesMatch) {
     const isMovie = partnerSourcesMatch[2] !== undefined;
     const tmdbId = Number(isMovie ? partnerSourcesMatch[2] : partnerSourcesMatch[3]);
