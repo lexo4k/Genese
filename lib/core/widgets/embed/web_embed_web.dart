@@ -106,10 +106,18 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050607;col
 .player{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 42%,#151719 0%,#050607 72%);isolation:isolate}
 video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;flex:1;accent-color:#d7b66b}
 .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:11px 13px;background:linear-gradient(180deg,#151719 0%,#0b0c0e 100%);border-top:1px solid rgba(255,255,255,.1);box-shadow:0 -10px 30px rgba(0,0,0,.24)}
-select,button{max-width:100%;min-height:36px;background:#202326;color:#f5f4f0;border:1px solid #34383b;border-radius:9px;padding:8px 11px;font:600 11px Inter,system-ui,sans-serif;letter-spacing:.01em;outline:none}
-select:focus-visible,button:focus-visible{border-color:#d7b66b;box-shadow:0 0 0 2px rgba(215,182,107,.2)}
-button{cursor:pointer;background:linear-gradient(180deg,#e5c982,#c7a65b);border-color:#d7b66b;color:#171512;font-weight:750}
+select,button{max-width:100%;min-height:42px;background:#202326;color:#f5f4f0;border:1px solid #34383b;border-radius:9px;padding:9px 13px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.01em;outline:none}
+select:focus-visible,button:focus-visible{border-color:#f1d58f;box-shadow:0 0 0 3px rgba(215,182,107,.38);outline:2px solid #f1d58f;outline-offset:2px}
+button{cursor:pointer;background:linear-gradient(180deg,#e5c982,#c7a65b);border-color:#d7b66b;color:#171512;font-weight:800}
 button:hover{filter:brightness(1.07)}
+.transport{display:flex;gap:6px;align-items:center}
+.transport button{min-width:48px}
+.player:fullscreen{width:100vw;height:100vh;background:#000}
+.player:fullscreen video{flex:1;min-height:0}
+.player:fullscreen .controls{padding:14px 20px;gap:12px}
+@media(min-width:1100px) and (min-height:600px){.controls{gap:12px;padding:14px 20px}select,button{min-height:50px;padding:12px 17px;font-size:14px}.transport button{min-width:62px}.status{font-size:12px;padding:9px 13px}}
+@media(orientation:landscape) and (min-width:800px){.player{background:#000}.controls{padding:12px 18px}}
+
 .status{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 10px;border:1px solid #303438;border-radius:999px;background:#171a1c;color:#b8b9b6;font-size:10px;font-weight:600;letter-spacing:.02em}
 .status:before{content:"";width:6px;height:6px;border-radius:50%;background:#d7b66b;box-shadow:0 0 10px rgba(215,182,107,.45)}
 .error{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#17191b 0%,#050607 76%);color:#eee;font-size:14px;line-height:1.55}
@@ -120,6 +128,12 @@ button:hover{filter:brightness(1.07)}
 <div class="player" id="player">
 <video id="video" controls playsinline autoplay crossorigin="anonymous"></video>
 <div class="controls">
+<div class="transport" aria-label="Controles de reprodução">
+<button id="playPause" type="button" aria-label="Reproduzir ou pausar">Pausar</button>
+<button id="back10" type="button" aria-label="Voltar 10 segundos">−10 s</button>
+<button id="forward10" type="button" aria-label="Avançar 10 segundos">+10 s</button>
+<button id="mute" type="button" aria-label="Ativar ou desativar som">Som</button>
+</div>
 <select id="quality" aria-label="Qualidade"><option value="-1">Qualidade automática</option></select>
 <select id="audio" aria-label="Faixa de áudio"><option value="-1">Áudio padrão</option></select>
 <select id="subs" aria-label="Legendas"><option value="-1">Sem legenda</option></select>
@@ -195,10 +209,46 @@ button:hover{filter:brightness(1.07)}
      (mode==='cover'?'Tela preenchida · pode cortar as bordas':
      (mode==='fill'?'Imagem esticada':('Proporção '+mode))));
  });
+ const player=document.getElementById('player');
+ const playPause=document.getElementById('playPause');
+ const mute=document.getElementById('mute');
+ function syncPlayButton(){playPause.textContent=video.paused?'Reproduzir':'Pausar';}
+ video.addEventListener('play',syncPlayButton);
+ video.addEventListener('pause',syncPlayButton);
+ playPause.addEventListener('click',()=>{if(video.paused)video.play().catch(()=>{});else video.pause();});
+ document.getElementById('back10').addEventListener('click',()=>{video.currentTime=Math.max(0,(video.currentTime||0)-10);});
+ document.getElementById('forward10').addEventListener('click',()=>{if(Number.isFinite(video.duration))video.currentTime=Math.min(video.duration,video.currentTime+10);else video.currentTime+=10;});
+ mute.addEventListener('click',()=>{video.muted=!video.muted;mute.textContent=video.muted?'Sem som':'Som';});
+ video.addEventListener('volumechange',()=>{mute.textContent=video.muted?'Sem som':'Som';});
  document.getElementById('fullscreen').addEventListener('click',()=>{
-   const p=document.getElementById('player');
    if(document.fullscreenElement)document.exitFullscreen?.();
-   else (p.requestFullscreen||p.webkitRequestFullscreen)?.call(p);
+   else (player.requestFullscreen||player.webkitRequestFullscreen)?.call(player);
+ });
+ document.addEventListener('fullscreenchange',()=>{
+   document.getElementById('fullscreen').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';
+ });
+ // TV remotes commonly send media keys or arrows to the focused video surface.
+ document.addEventListener('keydown',(event)=>{
+   const target=event.target;
+   const editing=target instanceof HTMLInputElement||target instanceof HTMLSelectElement||target instanceof HTMLTextAreaElement;
+   if(editing)return;
+   const key=event.key.toLowerCase();
+   if(key===' '||key==='k'||key==='media play pause'){
+     event.preventDefault();if(video.paused)video.play().catch(()=>{});else video.pause();
+   }else if(key==='arrowleft'){
+     event.preventDefault();video.currentTime=Math.max(0,(video.currentTime||0)-10);
+   }else if(key==='arrowright'){
+     event.preventDefault();video.currentTime=Number.isFinite(video.duration)?Math.min(video.duration,video.currentTime+10):video.currentTime+10;
+   }else if(key==='arrowup'){
+     event.preventDefault();video.volume=Math.min(1,video.volume+0.05);
+   }else if(key==='arrowdown'){
+     event.preventDefault();video.volume=Math.max(0,video.volume-0.05);
+   }else if(key==='f'){
+     event.preventDefault();if(document.fullscreenElement)document.exitFullscreen?.();
+     else (player.requestFullscreen||player.webkitRequestFullscreen)?.call(player);
+   }else if(key==='m'){
+     event.preventDefault();video.muted=!video.muted;
+   }
  });
  video.addEventListener('loadeddata',markMediaReady,{once:true});
  video.addEventListener('playing',()=>{markMediaReady();status.textContent='Reproduzindo';error.style.display='none';});
