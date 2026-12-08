@@ -200,6 +200,14 @@ class TmdbRepository {
       final seen = <String>{};
       final items = <MediaItem>[];
       for (final raw in entries.whereType<Map<String, dynamic>>()) {
+        // The public catalogue endpoint also reports SVOD/TVOD partner
+        // metadata for internal administration. Only AVOD/FVOD assets are
+        // actually cleared for the public player; first-party items omit the
+        // businessModel field and are checked by the origin's rights registry.
+        if (raw['businessModel'] != null &&
+            raw['playableInPublicPlayer'] != true) {
+          continue;
+        }
         final tmdbId = raw['tmdbId'];
         final kind = raw['kind'];
         // This rail is a film shelf. Do not turn an individual episode into
