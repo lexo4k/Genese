@@ -1,10 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/data/models/media_detail.dart';
 import 'package:telaviva/data/models/media_type.dart';
+import 'package:telaviva/data/repositories/tmdb_repository.dart';
 import 'package:telaviva/features/watch/bloc/watch_cubit.dart';
 
+class _MockTmdbRepository extends Mock implements TmdbRepository {}
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(MediaType.movie);
+  });
+
   const library = StreamSource(
     id: 'library',
     name: 'Library',
@@ -31,6 +41,33 @@ void main() {
       ],
     },
   }, type: type);
+
+  test('mounts MyEmbed without waiting for optional origin availability', () async {
+    final repository = _MockTmdbRepository();
+    final originCheck = Completer<bool>();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) => originCheck.future);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+    );
+
+    await cubit.load();
+
+    expect(cubit.state.status, WatchStatus.ready);
+    expect(cubit.state.activeSource?.id, 'myembed');
+
+    await cubit.close();
+    originCheck.complete(false);
+  });
 
   group('WatchState playback selection', () {
     test('plays the configured source when one is available', () {
