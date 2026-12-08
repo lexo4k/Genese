@@ -209,24 +209,16 @@ class WatchCubit extends Cubit<WatchState> {
     int? season,
     int? episode,
   }) async {
+    // Only TelaViva's own origin may be added automatically here.
+    // Third-party providers are hidden until a verified partnership is configured.
     try {
-      final results = await Future.wait([
-        _repository.hasPlayableFirstPartyAsset(
-          type: type,
-          tmdbId: detail.id,
-          season: season,
-          episode: episode,
-        ),
-        _repository.partnerPlaybackSources(
-          type: type,
-          tmdbId: detail.id,
-          season: season,
-          episode: episode,
-        ),
-      ]);
-      final available = results[0] as bool;
-      final partnerSources = results[1] as List<StreamSource>;
-      if ((!available && partnerSources.isEmpty) ||
+      final available = await _repository.hasPlayableFirstPartyAsset(
+        type: type,
+        tmdbId: detail.id,
+        season: season,
+        episode: episode,
+      );
+      if (!available ||
           isClosed ||
           state.detail?.id != detail.id ||
           state.detail?.type != type ||
@@ -237,35 +229,22 @@ class WatchCubit extends Cubit<WatchState> {
       final originSource = StreamSources.all
           .where((item) => item.id == 'telaviva-origin')
           .firstOrNull;
-      final sources = [...state.sources];
-      if (available &&
-          originSource != null &&
-          !sources.any((item) => item.id == originSource.id)) {
-        sources.add(originSource);
+      if (originSource == null ||
+          state.sources.any((item) => item.id == originSource.id)) {
+        return;
       }
-      sources.addAll(partnerSources.where(
-        (candidate) => !sources.any((item) => item.id == candidate.id),
-      ));
-      if (sources.length == state.sources.length) return;
+      final sources = [...state.sources, originSource];
       final current = state.activeSource;
-      // A remembered origin preference must not silently replace the
-      // known-working MyEmbed route. The first-party HLS source is an
-      // alternative and is selected automatically only when the current
-      // source is absent, failed, or all configured sources were exhausted.
       final shouldSelect = state.sourcesExhausted ||
           current == null ||
           _failedSourceIds.contains(current.id);
-      final alternativeIndex = sources.indexWhere((item) =>
-          item.id == originSource?.id || item.id.startsWith('partner-'));
       emit(state.copyWith(
         sources: sources,
-        sourceIndex: shouldSelect && alternativeIndex >= 0
-            ? alternativeIndex
-            : state.sourceIndex,
+        sourceIndex: shouldSelect ? sources.length - 1 : state.sourceIndex,
         sourcesExhausted: false,
       ));
     } on Object {
-      // The optional first-party origin must never interrupt an active source.
+      // The optional first-party origin must never interrupt MyEmbed.
     }
   }
 
@@ -353,66 +332,8 @@ class WatchCubit extends Cubit<WatchState> {
     required MediaType type,
     List<String> alternateTitles = const [],
   }) async {
-    // Public archives may contain independently licensed TV episodes as
-    // well as films. Wikimedia and LOC are film-only adapters; Internet
-    // Archive is queried for the exact episode title when watching a series.
-    // A single offline or rate-limited archive must never prevent other
-    // eligible providers from returning a playable source.
-    final results = await Future.wait<Object?>([
-      if (type == MediaType.movie) ...[
-        _ignoreSourceFailure<StreamSource?>(
-          () => WikimediaCommonsSource.find(title: title, type: type),
-          null,
-        ),
-        _ignoreSourceFailure<StreamSource?>(
-          () => LibraryOfCongressSource.find(title: title, type: type),
-          null,
-        ),
-        _ignoreSourceFailure<StreamSource?>(
-          () => NasaVideoSource.find(title: title, type: type),
-          null,
-        ),
-      ],
-      _ignoreSourceFailure<List<StreamSource>>(
-        () => OpenverseVideoSource.findAll(
-          title: title,
-          type: type,
-          alternateTitles: alternateTitles,
-        ),
-        const [],
-      ),
-      _ignoreSourceFailure<List<StreamSource>>(
-        () => PeerTubeVideoSource.findAll(
-          title: title,
-          type: type,
-          alternateTitles: alternateTitles,
-        ),
-        const [],
-      ),
-      _ignoreSourceFailure<List<StreamSource>>(
-        () => InternetArchiveSource.findAll(
-          title: title,
-          type: type,
-          alternateTitles: alternateTitles,
-        ),
-        const [],
-      ),
-    ]);
-    final offset = type == MediaType.movie ? 3 : 0;
-    return [
-      if (type == MediaType.movie && results[0] is StreamSource)
-        results[0]! as StreamSource,
-      if (type == MediaType.movie && results[1] is StreamSource)
-        results[1]! as StreamSource,
-      if (type == MediaType.movie && results[2] is StreamSource)
-        results[2]! as StreamSource,
-      if (results[offset] is List<StreamSource>)
-        ...results[offset]! as List<StreamSource>,
-      if (results[offset + 1] is List<StreamSource>)
-        ...results[offset + 1]! as List<StreamSource>,
-      if (results[offset + 2] is List<StreamSource>)
-        ...results[offset + 2]! as List<StreamSource>,
-    ];
+    // Unaffiliated public archives are not playback partners of TelaViva.
+    return const [];
   }
 
   List<StreamSource> _mergeSources(
