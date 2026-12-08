@@ -153,8 +153,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     icon: Icons.history_rounded,
                     label: 'Histórico',
                     onTap: () {
+                      final router = GoRouter.of(context);
                       Navigator.of(context).pop();
-                      context.push('/history');
+                      router.push('/history');
                     },
                   ),
                 ),
@@ -164,8 +165,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     icon: Icons.bookmark_rounded,
                     label: 'Minha lista',
                     onTap: () {
+                      final router = GoRouter.of(context);
                       Navigator.of(context).pop();
-                      context.push('/list');
+                      router.push('/list');
                     },
                   ),
                 ),
