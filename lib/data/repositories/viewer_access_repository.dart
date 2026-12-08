@@ -30,6 +30,7 @@ class ViewerAccessRepository extends ChangeNotifier {
 
   String? _accessToken;
   String? _refreshToken;
+  String? _pendingPhone;
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _entitlement;
   bool _loading = true;
@@ -37,6 +38,7 @@ class ViewerAccessRepository extends ChangeNotifier {
 
   bool get loading => _loading;
   bool get authenticated => _accessToken != null && _user != null;
+  bool get pendingPhone => _pendingPhone != null;
   String? get message => _message;
   String get displayName => (_user?['displayName'] as String?)?.trim() ?? '';
   String? get email => _user?['email'] as String?;
@@ -92,6 +94,7 @@ class ViewerAccessRepository extends ChangeNotifier {
     try {
       final value = identifier.trim();
       final phoneMode = _looksLikePhone(value);
+      _pendingPhone = phoneMode ? value.replaceAll(RegExp(r'[^+0-9]'), '') : null;
       final body = <String, dynamic>{
         if (phoneMode) 'phone': value.replaceAll(RegExp(r'[^+0-9]'), ''),
         if (!phoneMode) 'email': value.toLowerCase(),
@@ -106,6 +109,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       if (data['access_token'] is String &&
           data['refresh_token'] is String) {
         await _saveSession(data);
+        _pendingPhone = null;
         await _loadViewer();
         _message = 'Conta criada. Seu teste grátis de 30 dias já começou.';
       } else {
@@ -113,6 +117,27 @@ class ViewerAccessRepository extends ChangeNotifier {
             ? 'Cadastro enviado. Confirme o código SMS para ativar sua conta.'
             : 'Cadastro enviado. Confirme o link recebido por e-mail e depois entre na conta.';
       }
+    } on DioException catch (error) {
+      _message = _errorMessage(error);
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> verifyPhoneOtp(String code) async {
+    final phone = _pendingPhone;
+    if (phone == null) throw StateError('Não há confirmação de telefone pendente.');
+    _setLoading(true);
+    try {
+      final response = await _auth.post<Map<String, dynamic>>(
+        '/auth/v1/verify',
+        data: {'phone': phone, 'token': code.trim(), 'type': 'sms'},
+      );
+      await _saveSession(response.data ?? const <String, dynamic>{});
+      _pendingPhone = null;
+      await _loadViewer();
+      _message = 'Telefone confirmado. Seu teste grátis de 30 dias começou.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
       rethrow;
@@ -267,6 +292,7 @@ class ViewerAccessRepository extends ChangeNotifier {
     _refreshToken = null;
     _user = null;
     _entitlement = null;
+    _pendingPhone = null;
     await _preferences.remove(_accessKey);
     await _preferences.remove(_refreshKey);
   }
