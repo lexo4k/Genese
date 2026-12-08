@@ -92,7 +92,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       appBar: AppBar(
         backgroundColor: AppColors.ink,
         foregroundColor: AppColors.emulsion,
-        title: Text('Minha conta', style: AppTypography.headingStyle(size: 19)),
+        title: Text('Minha conta', style: AppTypography.displayStyle(size: 19)),
         actions: [IconButton(tooltip: 'Voltar ao início', onPressed: () => context.go('/'), icon: const Icon(Icons.home_rounded))],
       ),
       body: AnimatedBuilder(
@@ -129,7 +129,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       children: [
         Text('TELAVIVA', style: AppTypography.monoStyle(size: 12, letterSpacing: 3, color: AppColors.lamp)),
         const SizedBox(height: Insets.md),
-        Text(_register ? 'Crie sua conta' : 'Entre para assistir', style: AppTypography.headingStyle(size: 27)),
+        Text(_register ? 'Crie sua conta' : 'Entre para assistir', style: AppTypography.displayStyle(size: 27)),
         const SizedBox(height: Insets.xs),
         Text(
           _register ? 'Cada conta recebe 30 dias de acesso grátis, sem cartão.' : 'Entre com seu e-mail ou telefone e continue de onde parou.',
@@ -198,7 +198,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       children: [
         Text('SUA CONTA', style: AppTypography.monoStyle(size: 11, letterSpacing: 2.5, color: AppColors.lamp)),
         const SizedBox(height: Insets.md),
-        Text(access.displayName.isEmpty ? 'Bem-vindo ao TelaViva' : access.displayName, style: AppTypography.headingStyle(size: 25)),
+        Text(access.displayName.isEmpty ? 'Bem-vindo ao TelaViva' : access.displayName, style: AppTypography.displayStyle(size: 25)),
         const SizedBox(height: Insets.xs),
         Text(access.email ?? access.phone ?? '', style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim)),
         Align(
@@ -216,7 +216,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(status, style: AppTypography.headingStyle(size: 18, color: access.active ? AppColors.lamp : AppColors.screen)),
+              Text(status, style: AppTypography.displayStyle(size: 18, color: access.active ? AppColors.lamp : AppColors.screen)),
               const SizedBox(height: Insets.xs),
               Text(access.active ? '${access.daysRemaining} dia(s) restante(s)' : 'Seu período de acesso terminou.', style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim)),
               const SizedBox(height: Insets.xs),
