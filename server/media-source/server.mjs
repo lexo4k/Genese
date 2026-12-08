@@ -459,6 +459,43 @@ async function handle(req, res) {
     }
   }
 
+  const partnerSourcesMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/sources(?:\/([a-zA-Z0-9_-]{3,100})\/master\\.m3u8)?$/);
+  if (req.method === 'GET' && partnerSourcesMatch) {
+    const isMovie = partnerSourcesMatch[2] !== undefined;
+    const tmdbId = Number(isMovie ? partnerSourcesMatch[2] : partnerSourcesMatch[3]);
+    const seasonNumber = isMovie ? null : Number(partnerSourcesMatch[4]);
+    const episodeNumber = isMovie ? null : Number(partnerSourcesMatch[5]);
+    const candidateId = partnerSourcesMatch[6] || null;
+    const input = {
+      tmdbId, kind: isMovie ? 'movie' : 'episode',
+      seasonNumber, episodeNumber, territory: 'BR',
+    };
+    try {
+      const sources = await partnerCatalog.discoverPlayableSources(input);
+      if (!candidateId) {
+        return json(res, 200, { items: sources }, {
+          'cache-control': 'no-store',
+          'access-control-allow-origin': '*',
+        });
+      }
+      const selected = sources.find(item => item.id === candidateId);
+      if (!selected) return json(res, 404, { error: 'authorized_partner_source_unavailable' });
+      const candidate = (await partnerCatalog.resolvePlaybackCandidates(input))
+        .find(item => item.id === candidateId);
+      if (!candidate) return json(res, 404, { error: 'authorized_partner_source_not_found' });
+      res.writeHead(302, {
+        location: candidate.playbackUrl,
+        'cache-control': 'no-store',
+        'access-control-allow-origin': '*',
+        'x-telaviva-source': candidate.provider,
+        'x-telaviva-format': candidate.format,
+      });
+      return res.end();
+    } catch (error) {
+      return json(res, 502, { error: String(error.message || error) });
+    }
+  }
+
   const publicMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/(.+)$/);
   if (req.method === 'GET' && publicMatch) {
     const isMovie = publicMatch[2] !== undefined;
