@@ -47,6 +47,11 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
     return date == null ? '—' : DateFormat('dd/MM/yyyy').format(date.toLocal());
   }
 
+  String _money(Object? value) {
+    if (value is! num) return '—';
+    return 'R\$ ${(value / 100).toStringAsFixed(2).replaceAll('.', ',')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final access = context.read<ViewerAccessRepository>();
@@ -99,6 +104,18 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
                         Text('Pagamentos: $payments'),
                       ],
                     ),
+                    if (user['payments'] is List && (user['payments'] as List).isNotEmpty) ...[
+                      const SizedBox(height: Insets.sm),
+                      Text('Histórico de pagamentos', style: AppTypography.monoStyle(size: 10, color: AppColors.lamp)),
+                      const SizedBox(height: 4),
+                      ...(user['payments'] as List).whereType<Map>().map((payment) => Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '${_money(payment['amount_minor'])} · ${_date(payment['paid_at'])} · ${payment['status']}',
+                          style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim),
+                        ),
+                      )),
+                    ],
                     const SizedBox(height: Insets.sm),
                     Align(
                       alignment: Alignment.centerRight,
