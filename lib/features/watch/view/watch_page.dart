@@ -487,9 +487,58 @@ class _BelowStage extends StatelessWidget {
     // Only worth a switcher when there is more than one thing to switch to.
     final hasChoice = state.sources.isNotEmpty || state.hasTrailer;
 
+    final selectedUrl = state.playbackUrl;
+    final isExternalPlayer = state.kind == PlaybackKind.source &&
+        selectedUrl != null &&
+        WebEmbed.classify(selectedUrl) == PlaybackAddressKind.providerPage;
+    final hasNextSource = state.sources.length > 1 &&
+        state.sources.any((source) => source.id != state.activeSource?.id);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (isExternalPlayer) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(Insets.sm),
+            decoration: BoxDecoration(
+              color: AppColors.soot,
+              borderRadius: BorderRadius.circular(Radii.sm),
+              border: Border.all(color: AppColors.ash),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PLAYER EXTERNO',
+                  style: AppTypography.bodyStyle(
+                    size: 10,
+                    weight: 700,
+                    color: AppColors.screenDim,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Escolha uma opção dentro do reprodutor. Se nenhuma iniciar o vídeo, tente outra fonte abaixo.',
+                  style: AppTypography.bodyStyle(
+                    size: 12,
+                    weight: 500,
+                    color: AppColors.screen,
+                  ),
+                ),
+                if (hasNextSource) ...[
+                  const SizedBox(height: Insets.xs),
+                  OutlinedButton.icon(
+                    onPressed: context.read<WatchCubit>().tryNextSource,
+                    icon: const Icon(Icons.skip_next_rounded, size: 18),
+                    label: const Text('Não iniciou? Tentar próxima fonte'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: Insets.sm),
+        ],
         if (hasChoice) ...[
           const Eyebrow('Fontes encontradas'),
           const SizedBox(height: Insets.xs),
