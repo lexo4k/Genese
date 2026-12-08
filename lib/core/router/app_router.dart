@@ -3,7 +3,6 @@ import 'package:telaviva/data/models/media_filter.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/features/browse/view/browse_page.dart';
 import 'package:telaviva/features/details/view/details_page.dart';
-import 'package:telaviva/features/free_streaming/view/free_streaming_page.dart';
 import 'package:telaviva/features/home/view/home_page.dart';
 import 'package:telaviva/features/live/view/live_page.dart';
 import 'package:telaviva/features/providers/view/vod_platforms_page.dart';
@@ -32,11 +31,6 @@ GoRouter createRouter() {
           GoRoute(
             path: '/',
             pageBuilder: (context, state) => _fade(state, const HomePage()),
-          ),
-          GoRoute(
-            path: '/free',
-            pageBuilder: (context, state) =>
-                _fade(state, const FreeStreamingPage()),
           ),
           GoRoute(
             path: '/platforms',
