@@ -247,48 +247,21 @@ export async function createPartnerCatalog(dataDir) {
     }));
   }
 
-  async function discoverPlayableSources(input, options = {}) {
+  // Do not preflight partner URLs with HEAD/Range requests. Several valid
+  // providers reject HEAD, require signed redirects, or return non-standard
+  // content types even though their playback URL works in the player. A
+  // transport probe incorrectly hid working sources from the title screen.
+  // Rights, territory and validity are checked by resolvePlaybackCandidates.
+  async function discoverPlayableSources(input) {
     const candidates = await resolvePlaybackCandidates(input);
-    const fetchImpl = options.fetchImpl || globalThis.fetch;
-    const timeoutMs = options.timeoutMs || 5000;
-    const maxCandidates = Math.min(Number(options.maxCandidates || 10), 20);
-    const accepted = {
-      hls: /mpegurl|apple|octet-stream/i,
-      dash: /dash|xml|octet-stream/i,
-      mp4: /video.*mp4|octet-stream/i,
-      webm: /video.*webm|octet-stream/i,
-    };
-    const available = [];
-    for (const candidate of candidates.slice(0, maxCandidates)) {
-      const pattern = accepted[candidate.format];
-      if (!pattern) continue;
-      let response;
-      try {
-        response = await fetchImpl(candidate.playbackUrl, {
-          method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
-        });
-      } catch {
-        try {
-          response = await fetchImpl(candidate.playbackUrl, {
-            method: 'GET', headers: { range: 'bytes=0-0' }, redirect: 'error',
-            signal: AbortSignal.timeout(timeoutMs),
-          });
-        } catch { continue; }
-      }
-      if (!response.ok) {
-        try { await response.body?.cancel(); } catch {}
-        continue;
-      }
-      const contentType = response.headers.get('content-type') || '';
-      try { await response.body?.cancel(); } catch {}
-      if (contentType && !pattern.test(contentType)) continue;
-      available.push({
-        id: candidate.id, provider: candidate.provider, title: candidate.title,
-        format: candidate.format, audioLanguages: candidate.audioLanguages,
-        subtitleLanguages: candidate.subtitleLanguages,
-      });
-    }
-    return available;
+    return candidates.map(candidate => ({
+      id: candidate.id,
+      provider: candidate.provider,
+      title: candidate.title,
+      format: candidate.format,
+      audioLanguages: candidate.audioLanguages,
+      subtitleLanguages: candidate.subtitleLanguages,
+    }));
   }
 
   async function resolvePlayback(input) {
@@ -296,42 +269,12 @@ export async function createPartnerCatalog(dataDir) {
   }
 
 
-  async function discoverPlayableSource(input, options = {}) {
-    const candidates = await resolvePlaybackCandidates(input);
-    const fetchImpl = options.fetchImpl || globalThis.fetch;
-    const timeoutMs = options.timeoutMs || 5000;
-    const maxCandidates = Math.min(Number(options.maxCandidates || 5), 10);
-    const accepted = {
-      hls: /mpegurl|apple|octet-stream/i,
-      dash: /dash|xml|octet-stream/i,
-      mp4: /video.*mp4|octet-stream/i,
-      webm: /video.*webm|octet-stream/i,
-    };    for (const candidate of candidates.slice(0, maxCandidates)) {
-      const contentTypePattern = accepted[candidate.format];
-      if (!contentTypePattern) continue;
-      let response;
-      try {
-        response = await fetchImpl(candidate.playbackUrl, {
-          method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
-        });
-      } catch {
-        try {
-          response = await fetchImpl(candidate.playbackUrl, {
-            method: 'GET', headers: { range: 'bytes=0-0' }, redirect: 'error',
-            signal: AbortSignal.timeout(timeoutMs),
-          });
-        } catch { continue; }
-      }
-      if (!response.ok) {
-        try { await response.body?.cancel(); } catch {}
-        continue;
-      }
-      const contentType = response.headers.get('content-type') || '';
-      try { await response.body?.cancel(); } catch {}
-      if (contentType && !contentTypePattern.test(contentType)) continue;
-      return { ...candidate, health: { available: true, status: response.status, contentType } };
-    }
-    return null;
+  // Keep the legacy single-source resolver compatible with providers that
+  // do not support HEAD or unauthenticated range probes. The catalog has
+  // already enforced rights, territory, format and the validity window.
+  async function discoverPlayableSource(input) {
+    const candidate = (await resolvePlaybackCandidates(input))[0];
+    return candidate ? { ...candidate, health: { available: true, status: null, contentType: null, checked: false } } : null;
   }
 
   return { configure, adminItems, ingest, sync, status, publicItems, resolvePlayback, resolvePlaybackCandidates, discoverPlayableSource, discoverPlayableSources };
