@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
 import 'package:telaviva/core/config/app_config.dart';
 
@@ -130,8 +132,36 @@ abstract final class StreamSources {
       ids.add('telaviva-origin');
     }
 
-    // Only MyEmbed and TelaViva's own origin are enabled.
-    return List.unmodifiable(sources);
+    final raw = AppConfig.streamSourcesJson.trim();
+    if (raw.isEmpty) return List.unmodifiable(sources);
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return List.unmodifiable(sources);
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final json = <String, dynamic>{
+          for (final entry in item.entries) entry.key.toString(): entry.value,
+        };
+        final id = json['id'];
+        final name = json['name'];
+        if (id is! String ||
+            name is! String ||
+            id.trim().isEmpty ||
+            name.trim().isEmpty) {
+          continue;
+        }
+        final source = StreamSource.fromJson(json);
+        if (source.isPromotional ||
+            (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty)) {
+          continue;
+        }
+        if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
+        sources.add(source);
+      }
+      return List.unmodifiable(sources);
+    } on Object {
+      return List.unmodifiable(sources);
+    }
   }
 
   static bool _isSafeHeaders(Map<String, String> headers) =>
