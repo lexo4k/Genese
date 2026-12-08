@@ -234,8 +234,11 @@ class WatchCubit extends Cubit<WatchState> {
       if (sources.any((item) => item.id == source.id)) return;
       sources.add(source);
       final current = state.activeSource;
-      final shouldSelect = preferredSourceId == source.id ||
-          state.sourcesExhausted ||
+      // A remembered origin preference must not silently replace the
+      // known-working MyEmbed route. The first-party HLS source is an
+      // alternative and is selected automatically only when the current
+      // source is absent, failed, or all configured sources were exhausted.
+      final shouldSelect = state.sourcesExhausted ||
           current == null ||
           _failedSourceIds.contains(current.id);
       final originIndex = sources.indexWhere((item) => item.id == source.id);
