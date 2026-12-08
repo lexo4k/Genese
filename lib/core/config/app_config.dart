@@ -39,7 +39,7 @@ abstract final class AppConfig {
       effectiveTmdbReadToken.isNotEmpty || effectiveTmdbApiKey.isNotEmpty;
 
   static const tmdbAttribution =
-      'This product uses the TMDB API but is not endorsed or certified by TMDB.';
+      'Este produto utiliza a API do TMDB, mas não é endossado nem certificado pelo TMDB.';
 
   static const purposeNotice =
       'O TelaViva é um aplicativo multiplataforma de descoberta de filmes e séries, desenvolvido com Flutter para web, iOS e Android.';
