@@ -49,12 +49,15 @@ class StreamSource extends Equatable {
 
   String? movieUrl(int tmdbId) {
     if (movieTemplate.isEmpty) return null;
-    return movieTemplate.replaceAll('{tmdbId}', tmdbId.toString());
+    return movieTemplate
+        .replaceAll('{id}', tmdbId.toString())
+        .replaceAll('{tmdbId}', tmdbId.toString());
   }
 
   String? episodeUrl(int tmdbId, int season, int episode) {
     if (tvTemplate.isEmpty) return null;
     return tvTemplate
+        .replaceAll('{id}', tmdbId.toString())
         .replaceAll('{tmdbId}', tmdbId.toString())
         .replaceAll('{season}', season.toString())
         .replaceAll('{episode}', episode.toString());
