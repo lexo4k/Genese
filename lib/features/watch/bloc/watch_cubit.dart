@@ -2,13 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:telaviva/core/config/internet_archive_source.dart';
-import 'package:telaviva/core/config/library_of_congress_source.dart';
-import 'package:telaviva/core/config/nasa_video_source.dart';
-import 'package:telaviva/core/config/openverse_video_source.dart';
-import 'package:telaviva/core/config/peertube_video_source.dart';
 import 'package:telaviva/core/config/stream_source.dart';
-import 'package:telaviva/core/config/wikimedia_commons_source.dart';
 import 'package:telaviva/core/network/api_exception.dart';
 import 'package:telaviva/data/models/media_detail.dart';
 import 'package:telaviva/data/models/media_type.dart';
@@ -123,7 +117,7 @@ class WatchCubit extends Cubit<WatchState> {
     int? episode,
     bool trailer = false,
     String? preferredSourceId,
-    this.discoverExternalSources = true,
+    this.discoverExternalSources = false,
   }) : super(WatchState(
           season: season,
           episode: episode,
