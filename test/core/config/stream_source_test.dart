@@ -137,8 +137,13 @@ void main() {
   });
 
   group('StreamSources', () {
-    test('does not advertise a provider landing page as a playable source', () {
-      expect(StreamSources.all.any((item) => item.id == 'myembed'), isFalse);
+    test('keeps MyEmbed movie and episode routes available', () {
+      final source = StreamSources.all.firstWhere((item) => item.id == 'myembed');
+      expect(source.movieUrl(1487864), 'https://myembed.biz/filme/1487864');
+      expect(
+        source.episodeUrl(1399, 2, 4),
+        'https://myembed.biz/serie/1399/2/4',
+      );
     });
   });
 }
