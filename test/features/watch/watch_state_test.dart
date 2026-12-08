@@ -53,6 +53,12 @@ void main() {
           season: null,
           episode: null,
         )).thenAnswer((_) => originCheck.future);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
 
     final cubit = WatchCubit(
       repository: repository,
@@ -70,6 +76,44 @@ void main() {
     originCheck.complete(false);
   });
 
+  test('adds each healthy partner source while keeping MyEmbed active', () async {
+    final repository = _MockTmdbRepository();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => true);
+    const partner = StreamSource(
+      id: 'partner-vip-play-asset-1',
+      name: 'VIP Play',
+      movieTemplate: 'https://media.example/sources/asset-1/master.m3u8',
+      tvTemplate: '',
+    );
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const [partner]);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      discoverExternalSources: false,
+    );
+    await cubit.load();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(cubit.state.sources.map((source) => source.id),
+        contains('partner-vip-play-asset-1'));
+    expect(cubit.state.activeSource?.id, 'myembed');
+    await cubit.close();
+  });
+
   test('does not replace MyEmbed with a remembered origin source', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
@@ -81,6 +125,12 @@ void main() {
           season: null,
           episode: null,
         )).thenAnswer((_) => originCheck.future);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
 
     final cubit = WatchCubit(
       repository: repository,
