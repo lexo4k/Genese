@@ -211,7 +211,7 @@ class _AvatarButton extends StatelessWidget {
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
-            onTap: () => openSettingsSheet(context),
+            onTap: () => context.go('/account'),
             child: UserAvatar(size: size),
           ),
         ),
