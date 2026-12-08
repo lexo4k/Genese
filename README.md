@@ -43,6 +43,23 @@ Headers are forwarded by the native player to the configured stream server. Do n
 
 The movie discovery layer searches Wikimedia Commons (Public Domain/CC0), the Library of Congress National Screening Room (records with explicit no-known-restrictions/public-domain/free-use advisories), and Internet Archive (Public Domain/CC0 metadata). Internet Archive discovery retains up to five matching items and now searches a TV episode by its individual episode title; an episode is never reused as every episode of a series. Other archive adapters remain film-only. This does not create access to commercial catalogues or guarantee that every title has an authorized public copy. If a source fails during playback, TelaViva automatically attempts the next source that has not yet failed for that title/episode. These records are candidate sources, not a blanket legal guarantee: the uploader-supplied rights statement and the specific asset's terms must still be checked. The player attempts extensionless HTTP(S) media URLs before falling back to an in-app provider embed. Provider pages remain subject to the provider's own embedding policy.
 
+### Optional provider-page embeds
+
+TelaViva recognizes the EmbedMovies-style provider pages on `myembed.biz` as external iframe players (rather than treating the page URL as a direct MP4/HLS stream). Configure the provider as an explicit source in `TELAVIVA_SOURCES` only after verifying that the provider and each linked title are authorized for your service:
+
+```json
+[
+  {
+    "id": "myembed",
+    "name": "MyEmbed · player externo",
+    "movie": "https://myembed.biz/filme/{tmdbId}",
+    "tv": "https://myembed.biz/serie/{tmdbId}/{season}/{episode}"
+  }
+]
+```
+
+The movie example for TMDB 550 resolves to `https://myembed.biz/filme/550`. A series episode needs all three identifiers: TMDB series ID, season and episode; Breaking Bad S01E01 (TMDB 1396) resolves to `https://myembed.biz/serie/1396/1/1`. The shorter `/serie/1396` URL is not an episode-specific route in the documented integration. Provider embeds load content from a third party; availability, playback controls, cookies, ads, CORS and embedding permissions remain controlled by that provider. This adapter does not extract media URLs, bypass DRM, or grant distribution rights.
+
 ## Features
 
 Home spotlight and trending rails; movie/series catalogue; advanced filters; multi-search; detail pages with cast, crew, seasons and episodes; recommendations; watchlist; watched history; continue watching; upcoming episodes; profile settings; random discovery; shareable deep links; configurable playback sources; responsive web, Android and iOS UI.
