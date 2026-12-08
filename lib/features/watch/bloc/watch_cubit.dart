@@ -190,7 +190,6 @@ class WatchCubit extends Cubit<WatchState> {
         detail: detail,
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
-        preferredSourceId: preferredSourceId,
       ));
       if (discoverExternalSources) {
         unawaited(_discoverForCurrentTitle(
@@ -209,7 +208,6 @@ class WatchCubit extends Cubit<WatchState> {
     required MediaDetail detail,
     int? season,
     int? episode,
-    String? preferredSourceId,
   }) async {
     try {
       final available = await _repository.hasPlayableFirstPartyAsset(
