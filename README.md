@@ -22,7 +22,7 @@ On the web, playback is handled by browser media capabilities. Browser codec sup
 
 ## Configure authorized playback sources
 
-TelaViva intentionally ships without third-party stream URLs. Configure licensed or self-hosted sources at build time using `TELAVIVA_SOURCES`:
+TelaViva includes the MyEmbed provider-page routes by default. Additional licensed or self-hosted sources can be configured at build time using `TELAVIVA_SOURCES`:
 
 ```json
 [
@@ -43,9 +43,9 @@ Headers are forwarded by the native player to the configured stream server. Do n
 
 The movie discovery layer searches Wikimedia Commons (Public Domain/CC0), the Library of Congress National Screening Room (records with explicit no-known-restrictions/public-domain/free-use advisories), and Internet Archive (Public Domain/CC0 metadata). Internet Archive discovery retains up to five matching items and now searches a TV episode by its individual episode title; an episode is never reused as every episode of a series. Other archive adapters remain film-only. This does not create access to commercial catalogues or guarantee that every title has an authorized public copy. If a source fails during playback, TelaViva automatically attempts the next source that has not yet failed for that title/episode. These records are candidate sources, not a blanket legal guarantee: the uploader-supplied rights statement and the specific asset's terms must still be checked. The player attempts extensionless HTTP(S) media URLs before falling back to an in-app provider embed. Provider pages remain subject to the provider's own embedding policy.
 
-### Optional provider-page embeds
+### MyEmbed movie and series routes
 
-TelaViva recognizes the EmbedMovies-style provider pages on `myembed.biz` as external iframe players (rather than treating the page URL as a direct MP4/HLS stream). Configure the provider as an explicit source in `TELAVIVA_SOURCES` only after verifying that the provider and each linked title are authorized for your service:
+TelaViva registers `myembed.biz` as a built-in provider-page source. Movie and episode URLs are opened in the provider's embedded player, rather than being misclassified as direct MP4/HLS streams:
 
 ```json
 [
@@ -58,7 +58,7 @@ TelaViva recognizes the EmbedMovies-style provider pages on `myembed.biz` as ext
 ]
 ```
 
-The `{id}` placeholder is populated with the catalogue item's TMDB ID: TMDB 550 resolves to `https://myembed.biz/filme/550`. A series episode needs all three identifiers: series ID, season and episode; Breaking Bad S01E01 (TMDB 1396) resolves to `https://myembed.biz/serie/1396/1/1`. Although the provider documents IMDb IDs as accepted too, this TelaViva adapter currently supplies TMDB IDs; IMDb-ID lookup/mapping is not yet implemented. Provider embeds load content from a third party; availability, playback controls, cookies, ads, CORS and embedding permissions remain controlled by that provider. This adapter does not extract media URLs, bypass DRM, or grant distribution rights.
+The `{id}` placeholder is populated with the catalogue item's TMDB ID, which the provider accepts: TMDB 550 resolves to `https://myembed.biz/filme/550`. A series episode needs all three identifiers: series ID, season and episode; Breaking Bad S01E01 (TMDB 1396) resolves to `https://myembed.biz/serie/1396/1/1`. The provider also accepts IMDb IDs; this app's catalogue currently supplies TMDB IDs. Provider embeds load content from a third party, so playback behavior and availability are controlled by that provider. TelaViva opens the provider page as supplied and does not extract protected media or bypass access controls.
 
 ## Features
 
