@@ -247,7 +247,7 @@ class ViewerAccessRepository extends ChangeNotifier {
     final users = response.data?['users'];
     if (users is! List) return const [];
     return users
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList(growable: false);
   }
