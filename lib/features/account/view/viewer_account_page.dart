@@ -5,6 +5,7 @@ import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/data/repositories/viewer_access_repository.dart';
+import 'package:telaviva/features/settings/view/settings_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -168,6 +169,14 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         Text(access.displayName.isEmpty ? 'Bem-vindo ao TelaViva' : access.displayName, style: AppTypography.headingStyle(size: 25)),
         const SizedBox(height: Insets.xs),
         Text(access.email ?? access.phone ?? '', style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => openSettingsSheet(context),
+            icon: const Icon(Icons.tune_rounded, size: 17),
+            label: const Text('Configurações do aplicativo'),
+          ),
+        ),
         const SizedBox(height: Insets.lg),
         Container(
           padding: const EdgeInsets.all(Insets.md),
