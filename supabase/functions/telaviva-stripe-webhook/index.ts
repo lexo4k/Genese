@@ -57,7 +57,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const session = event.data?.object;
-  if (!session || session.mode !== "payment" || session.payment_status !== "paid") {
+  if (!session || session.metadata?.application !== "telaviva") {
+    return Response.json({ received: true });
+  }
+  if (session.mode !== "payment" || session.payment_status !== "paid") {
     return Response.json({ received: true });
   }
 
