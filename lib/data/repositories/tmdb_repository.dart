@@ -224,15 +224,22 @@ class TmdbRepository {
         final playbackPath = type == MediaType.movie
             ? '/v1/public/movie/$tmdbId/sources/$encodedId/master.m3u8'
             : '/v1/public/tv/$tmdbId/$season/$episode/sources/$encodedId/master.m3u8';
-        final label = provider
-            .replaceAll('_', ' ')
-            .replaceAll('-', ' ')
-            .split(' ')
-            .where((part) => part.isNotEmpty)
-            .map((part) => part.length <= 2
-                ? part.toUpperCase()
-                : part[0].toUpperCase() + part.substring(1))
-            .join(' ');
+        const knownLabels = {
+          'vip_play': 'VIP Play',
+          'vipplay': 'VIP Play',
+          'embed_play': 'Embed Play',
+          'embedplay': 'Embed Play',
+        };
+        final label = knownLabels[provider.toLowerCase()] ??
+            provider
+                .replaceAll('_', ' ')
+                .replaceAll('-', ' ')
+                .split(' ')
+                .where((part) => part.isNotEmpty)
+                .map((part) => part.length <= 2
+                    ? part.toUpperCase()
+                    : part[0].toUpperCase() + part.substring(1))
+                .join(' ');
         sources.add(StreamSource(
           id: sourceId,
           name: label,
