@@ -40,11 +40,10 @@ class NavDestination {
 
 const navDestinations = [
   NavDestination('Início', '/', Icons.home_rounded),
-  NavDestination('Grátis', '/free', Icons.play_circle_outline_rounded),
-  NavDestination('Fontes', '/platforms', Icons.travel_explore_rounded),
   NavDestination('Filmes', '/movies', Icons.movie_rounded),
   NavDestination('Séries', '/series', Icons.live_tv_rounded),
   NavDestination('Ao vivo', '/live', Icons.live_tv_rounded),
+  NavDestination('Fontes', '/platforms', Icons.travel_explore_rounded),
   NavDestination('Minha lista', '/list', Icons.bookmark_rounded),
 ];
 
@@ -351,10 +350,9 @@ class _BottomBar extends StatelessWidget {
     // into a phone-sized navigation bar.
     final primaryDestinations = [
       navDestinations[0], // Início
-      navDestinations[3], // Filmes
-      navDestinations[4], // Séries
-      navDestinations[1], // Grátis
-      navDestinations[6], // Minha lista
+      navDestinations[1], // Filmes
+      navDestinations[2], // Séries
+      navDestinations[5], // Minha lista
     ];
     final moreActive =
         _isActive('/live', location) || _isActive('/platforms', location);
