@@ -132,8 +132,9 @@ abstract final class StreamSources {
       ids.add('telaviva-origin');
     }
 
-    final raw = AppConfig.streamSourcesJson.trim();
-    if (raw.isEmpty) return List.unmodifiable(sources);
+    // Only the known working MyEmbed source and TelaViva's own origin are enabled.
+    return List.unmodifiable(sources);
+
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return List.unmodifiable(sources);
