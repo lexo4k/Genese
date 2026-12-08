@@ -153,16 +153,12 @@ class WatchCubit extends Cubit<WatchState> {
           1;
       final selectedEpisode = state.episode ?? 1;
       final preferredSourceId = state.activeSource?.id;
-      final ownAssetAvailable = await _repository.hasPlayableFirstPartyAsset(
-        type: type,
-        tmdbId: detail.id,
-        season: type == MediaType.tv ? selectedSeason : null,
-        episode: type == MediaType.tv ? selectedEpisode : null,
-      );
-      if (isClosed) return;
-      var sources = state.sources.where((source) {
-        if (source.isPromotional) return false;
-        if (source.id == 'telaviva-origin' && !ownAssetAvailable) return false;
+      // Never wait for the optional first-party origin before mounting the
+      // configured provider. A sleeping media server used to delay MyEmbed
+      // playback by up to nine seconds on every title.
+      final preferredSourceId = state.activeSource?.id;
+      final sources = state.sources.where((source) {
+        if (source.isPromotional || source.id == 'telaviva-origin') return false;
         return type == MediaType.movie
             ? source.movieUrl(detail.id) != null
             : source.episodeUrl(detail.id, selectedSeason, selectedEpisode) != null;
@@ -189,6 +185,12 @@ class WatchCubit extends Cubit<WatchState> {
       // each provider group finishes. A late result can recover from an
       // initial empty-origin 404 without requiring the viewer to reopen the
       // title.
+      unawaited(_addFirstPartySourceIfAvailable(
+        detail: detail,
+        season: type == MediaType.tv ? selectedSeason : null,
+        episode: type == MediaType.tv ? selectedEpisode : null,
+        preferredSourceId: preferredSourceId,
+      ));
       unawaited(_discoverForCurrentTitle(
         detail: detail,
         season: type == MediaType.tv ? selectedSeason : null,
@@ -197,6 +199,46 @@ class WatchCubit extends Cubit<WatchState> {
     } on Object catch (error) {
       if (isClosed) return;
       emit(state.copyWith(status: WatchStatus.failure, error: ApiException.from(error).message));
+    }
+  }
+
+  Future<void> _addFirstPartySourceIfAvailable({
+    required MediaDetail detail,
+    int? season,
+    int? episode,
+    String? preferredSourceId,
+  }) async {
+    try {
+      final available = await _repository.hasPlayableFirstPartyAsset(
+        type: type,
+        tmdbId: detail.id,
+        season: season,
+        episode: episode,
+      );
+      if (!available ||
+          isClosed ||
+          state.detail?.id != detail.id ||
+          state.detail?.type != type ||
+          state.season != season ||
+          state.episode != episode) {
+        return;
+      }
+      final source = StreamSources.all
+          .where((item) => item.id == 'telaviva-origin')
+          .firstOrNull;
+      if (source == null) return;
+      final sources = [...state.sources];
+      if (sources.any((item) => item.id == source.id)) return;
+      sources.add(source);
+      final preferredIndex = preferredSourceId == source.id
+          ? sources.indexWhere((item) => item.id == source.id)
+          : -1;
+      emit(state.copyWith(
+        sources: sources,
+        sourceIndex: preferredIndex >= 0 ? preferredIndex : state.sourceIndex,
+      ));
+    } on Object {
+      // The optional first-party origin must never interrupt an active source.
     }
   }
 
