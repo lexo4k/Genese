@@ -10,6 +10,7 @@ import { buildHlsPackaging, inspectAudioTracks, rewriteHlsManifest } from './aud
 import { validateHlsOutput } from './hls-validation.mjs';
 import { searchOpenArchive } from './open-library-discovery.mjs';
 import { analyzeStreamManifest } from './stream-analysis.mjs';
+import { resolveViewer } from './viewer-access.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -124,8 +125,18 @@ const rightsRegistry = await createRightsRegistry(DATA_DIR);
 
 const DEMO_DIR = path.resolve(process.env.DEMO_DIR || './demo');
 
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, apikey, content-type',
+  'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+};
 const json = (res, status, value, headers = {}) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    ...CORS_HEADERS,
+    ...headers,
+  });
   res.end(JSON.stringify(value));
 };
 const safeId = value => /^[a-zA-Z0-9_-]{3,80}$/.test(value);
@@ -167,6 +178,10 @@ const sendFile = async (res, file, contentType) => {
 
 async function handle(req, res) {
   const url = new URL(req.url, PUBLIC_BASE_URL);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, CORS_HEADERS);
+    return res.end();
+  }
   if (req.method === 'GET' && url.pathname === '/admin/media') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Ingestão de mídia</title><style>
@@ -265,6 +280,15 @@ async function handle(req, res) {
     });
   }
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, service: 'telaviva-media-source', version: 1 });
+  if (req.method === 'GET' && url.pathname === '/v1/viewer/me') {
+    const viewer = await resolveViewer(req);
+    if (!viewer.ok) return json(res, viewer.status, { error: viewer.error });
+    return json(res, 200, {
+      user: viewer.user,
+      entitlement: viewer.entitlement,
+      active: viewer.active,
+    });
+  }
   if (req.method === 'GET' && url.pathname === '/v1/partners/status') {
     return json(res, 200, { providers: await partnerCatalog.status() });
   }
