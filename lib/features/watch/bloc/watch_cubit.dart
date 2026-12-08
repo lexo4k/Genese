@@ -453,7 +453,10 @@ class WatchCubit extends Cubit<WatchState> {
             source.id != 'telaviva-origin' &&
             !source.id.startsWith('internet-archive-') &&
             !source.id.startsWith('wikimedia-commons-') &&
-            !source.id.startsWith('loc-national-screening-room-'))
+            !source.id.startsWith('loc-national-screening-room-') &&
+            !source.id.startsWith('nasa-video-') &&
+            !source.id.startsWith('openverse-video-') &&
+            !source.id.startsWith('peertube-'))
         .toList();
     final retainedIndex = retainedSources.indexWhere(
       (source) => source.id == previousSourceId,
