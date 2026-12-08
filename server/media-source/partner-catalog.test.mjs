@@ -174,7 +174,7 @@ test('supports additional named licensed streaming partners through the generic 
 });
 
 
-test('discovers the first healthy rights-cleared source and falls back across failures', async () => {
+test('keeps rights-cleared partner playback available without HEAD preflight', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-discovery-'));
   const previous = process.env.SOFA_DGTL_STREAM_HOSTS;
   process.env.SOFA_DGTL_STREAM_HOSTS = 'cdn.sofa_dgtl.example';
@@ -184,14 +184,13 @@ test('discovers the first healthy rights-cleared source and falls back across fa
       { id: 'discovery-up', tmdbId: 777, kind: 'movie', title: 'Discovery film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/up/master.m3u8', audioLanguages: ['pt-BR'], rightsConfirmed: true, rightsReference: 'rights-777-b' },
       { id: 'discovery-down', tmdbId: 777, kind: 'movie', title: 'Discovery film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/down/master.m3u8', audioLanguages: ['pt-BR'], rightsConfirmed: true, rightsReference: 'rights-777-a' },
     ] });
+    let preflightCalled = false;
     const selected = await catalog.discoverPlayableSource({ tmdbId: 777, kind: 'movie', territory: 'BR' }, {
-      fetchImpl: async url => new Response(null, {
-        status: url.includes('/down/') ? 503 : 200,
-        headers: { 'content-type': 'application/vnd.apple.mpegurl' },
-      }),
+      fetchImpl: async () => { preflightCalled = true; throw new Error('must not preflight'); },
     });
-    assert.equal(selected.id, 'discovery-up');
-    assert.equal(selected.health.available, true);
+    assert.ok(['discovery-up', 'discovery-down'].includes(selected.id));
+    assert.match(selected.playbackUrl, /^https:\/\/cdn\.sofa_dgtl\.example\//);
+    assert.equal(preflightCalled, false);
   } finally {
     if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
     else process.env.SOFA_DGTL_STREAM_HOSTS = previous;
@@ -199,7 +198,7 @@ test('discovers the first healthy rights-cleared source and falls back across fa
   }
 });
 
-test('lists every healthy rights-cleared partner source for a title', async () => {
+test('lists every rights-cleared partner source without fragile network probes', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-multi-source-'));
   const previous = {
     SOFA_DGTL_STREAM_HOSTS: process.env.SOFA_DGTL_STREAM_HOSTS,
@@ -240,7 +239,7 @@ test('lists every healthy rights-cleared partner source for a title', async () =
   }
 });
 
-test('discovery rejects redirects and unavailable sources', async () => {
+test('partner source discovery does not hide valid signed-redirect playback URLs', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-discovery-'));
   const previous = process.env.SOFA_DGTL_STREAM_HOSTS;
   process.env.SOFA_DGTL_STREAM_HOSTS = 'cdn.sofa_dgtl.example';
@@ -250,9 +249,10 @@ test('discovery rejects redirects and unavailable sources', async () => {
       { id: 'discovery-redirect', tmdbId: 778, kind: 'movie', title: 'Redirect film', businessModel: 'AVOD', territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/redirect/master.m3u8', rightsConfirmed: true, rightsReference: 'rights-778' },
     ] });
     const selected = await catalog.discoverPlayableSource({ tmdbId: 778, kind: 'movie', territory: 'BR' }, {
-      fetchImpl: async () => { throw new Error('redirect blocked'); },
+      fetchImpl: async () => { throw new Error('preflight must not run'); },
     });
-    assert.equal(selected, null);
+    assert.equal(selected.id, 'discovery-redirect');
+    assert.equal(selected.playbackUrl, 'https://cdn.sofa_dgtl.example/redirect/master.m3u8');
   } finally {
     if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
     else process.env.SOFA_DGTL_STREAM_HOSTS = previous;
