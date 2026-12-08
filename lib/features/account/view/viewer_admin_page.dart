@@ -115,7 +115,7 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
                       const SizedBox(height: Insets.sm),
                       Text('Histórico de pagamentos', style: AppTypography.monoStyle(size: 10, color: AppColors.lamp)),
                       const SizedBox(height: 4),
-                      ...(user['payments'] as List).whereType<Map>().map((payment) => Padding(
+                      ...(user['payments'] as List).whereType<Map<dynamic, dynamic>>().map((payment) => Padding(
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text(
                           '${_money(payment['amount_minor'])} · ${_date(payment['paid_at'])} · ${payment['status']}',
