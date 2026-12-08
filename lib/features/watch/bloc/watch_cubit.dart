@@ -480,7 +480,6 @@ class WatchCubit extends Cubit<WatchState> {
       detail: detail,
       season: episode.seasonNumber,
       episode: episode.episodeNumber,
-      preferredSourceId: previousSourceId,
     ));
     final episodeCode =
         'S${episode.seasonNumber.toString().padLeft(2, '0')}'
