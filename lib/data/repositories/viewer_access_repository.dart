@@ -13,17 +13,10 @@ class ViewerAccessRepository extends ChangeNotifier {
           },
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 12),
-        )),
-        _media = Dio(BaseOptions(
-          baseUrl: AppConfig.mediaSourceBaseUrl,
-          headers: const {'accept': 'application/json'},
-          connectTimeout: const Duration(seconds: 8),
-          receiveTimeout: const Duration(seconds: 10),
         ));
 
   final SharedPreferences _preferences;
   final Dio _auth;
-  final Dio _media;
 
   static const _accessKey = 'telaviva.viewer.access';
   static const _refreshKey = 'telaviva.viewer.refresh';
