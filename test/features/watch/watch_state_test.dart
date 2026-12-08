@@ -58,6 +58,7 @@ void main() {
       repository: repository,
       type: MediaType.movie,
       id: 603,
+      discoverExternalSources: false,
     );
 
     await cubit.load();
