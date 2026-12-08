@@ -42,8 +42,6 @@ const navDestinations = [
   NavDestination('Início', '/', Icons.home_rounded),
   NavDestination('Filmes', '/movies', Icons.movie_rounded),
   NavDestination('Séries', '/series', Icons.live_tv_rounded),
-  NavDestination('Ao vivo', '/live', Icons.live_tv_rounded),
-  NavDestination('Fontes', '/platforms', Icons.travel_explore_rounded),
   NavDestination('Minha lista', '/list', Icons.bookmark_rounded),
 ];
 
@@ -345,17 +343,8 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Keep the five most-used destinations visible and move secondary
-    // destinations into a proper menu instead of squeezing seven labels
-    // into a phone-sized navigation bar.
-    final primaryDestinations = [
-      navDestinations[0], // Início
-      navDestinations[1], // Filmes
-      navDestinations[2], // Séries
-      navDestinations[5], // Minha lista
-    ];
-    final moreActive =
-        _isActive('/live', location) || _isActive('/platforms', location);
+    // Keep the four core destinations visible on compact screens.
+    final primaryDestinations = navDestinations;
 
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -375,85 +364,8 @@ class _BottomBar extends StatelessWidget {
                     active: _isActive(destination.path, location),
                   ),
                 ),
-              Expanded(child: _MoreBottomItem(active: moreActive)),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MoreBottomItem extends StatelessWidget {
-  const _MoreBottomItem({required this.active});
-
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? AppColors.lamp : AppColors.screenDim;
-
-    return Semantics(
-      button: true,
-      selected: active,
-      label: 'Mais opções',
-      child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          backgroundColor: AppColors.soot,
-          showDragHandle: true,
-          builder: (sheetContext) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Insets.md,
-                Insets.xs,
-                Insets.md,
-                Insets.lg,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    leading: const Icon(
-                      Icons.live_tv_rounded,
-                      color: AppColors.screen,
-                    ),
-                    title: const Text('Ao vivo'),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      context.go('/live');
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.travel_explore_rounded,
-                      color: AppColors.screen,
-                    ),
-                    title: const Text('Plataformas e fontes'),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      context.go('/platforms');
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.more_horiz_rounded, size: 23, color: color),
-            const SizedBox(height: 3),
-            Text(
-              'Mais',
-              style: AppTypography.monoStyle(
-                size: 9.5,
-                letterSpacing: 0.45,
-                color: color,
-              ),
-            ),
-          ],
         ),
       ),
     );
