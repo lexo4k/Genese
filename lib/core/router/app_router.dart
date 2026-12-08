@@ -9,6 +9,7 @@ import 'package:telaviva/features/providers/view/vod_platforms_page.dart';
 import 'package:telaviva/features/search/view/search_page.dart';
 import 'package:telaviva/features/watch/view/watch_page.dart';
 import 'package:telaviva/features/watchlist/view/watchlist_page.dart';
+import 'package:telaviva/features/watchlist/view/watch_history_page.dart';
 import 'package:telaviva/shell/view/app_shell.dart';
 import 'package:telaviva/shell/view/not_found_page.dart';
 import 'package:go_router/go_router.dart';
@@ -69,6 +70,11 @@ GoRouter createRouter() {
               state,
               SearchPage(initialQuery: state.uri.queryParameters['q'] ?? ''),
             ),
+          ),
+          GoRoute(
+            path: '/history',
+            pageBuilder: (context, state) =>
+                _fade(state, const WatchHistoryPage()),
           ),
           GoRoute(
             path: '/list',
