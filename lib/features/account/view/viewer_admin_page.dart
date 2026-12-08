@@ -6,6 +6,7 @@ import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/data/repositories/viewer_access_repository.dart';
 
+/// Owner-only panel for account status, payments and 30-day access grants.
 class ViewerAdminPage extends StatefulWidget {
   const ViewerAdminPage({super.key});
   @override
