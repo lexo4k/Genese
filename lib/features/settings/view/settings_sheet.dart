@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
@@ -145,6 +146,33 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
             const SizedBox(height: Insets.lg),
 
+            Row(
+              children: [
+                Expanded(
+                  child: _ProfileShortcut(
+                    icon: Icons.history_rounded,
+                    label: 'Histórico',
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push('/history');
+                    },
+                  ),
+                ),
+                const SizedBox(width: Insets.sm),
+                Expanded(
+                  child: _ProfileShortcut(
+                    icon: Icons.bookmark_rounded,
+                    label: 'Minha lista',
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push('/list');
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Insets.xl),
+
             const _Label('Nome de exibição'),
             const SizedBox(height: Insets.xs),
             TextField(
@@ -274,6 +302,33 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileShortcut extends StatelessWidget {
+  const _ProfileShortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.screen,
+        side: const BorderSide(color: AppColors.ash),
+        padding: const EdgeInsets.symmetric(vertical: Insets.md),
+        alignment: Alignment.center,
       ),
     );
   }
