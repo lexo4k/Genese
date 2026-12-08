@@ -255,10 +255,13 @@ class WatchCubit extends Cubit<WatchState> {
       final shouldSelect = state.sourcesExhausted ||
           current == null ||
           _failedSourceIds.contains(current.id);
-      final originIndex = sources.indexWhere((item) => item.id == source.id);
+      final alternativeIndex = sources.indexWhere((item) =>
+          item.id == originSource?.id || item.id.startsWith('partner-'));
       emit(state.copyWith(
         sources: sources,
-        sourceIndex: shouldSelect ? originIndex : state.sourceIndex,
+        sourceIndex: shouldSelect && alternativeIndex >= 0
+            ? alternativeIndex
+            : state.sourceIndex,
         sourcesExhausted: false,
       ));
     } on Object {
