@@ -58,7 +58,7 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
       appBar: AppBar(
         backgroundColor: AppColors.ink,
         foregroundColor: AppColors.emulsion,
-        title: Text('Administração VIP', style: AppTypography.headingStyle(size: 19)),
+        title: Text('Administração VIP', style: AppTypography.displayStyle(size: 19)),
         actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh_rounded))],
       ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
@@ -85,7 +85,7 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text((user['name'] as String?)?.isNotEmpty == true ? user['name'] as String : 'Conta TelaViva', style: AppTypography.headingStyle(size: 17)),
+                    Text((user['name'] as String?)?.isNotEmpty == true ? user['name'] as String : 'Conta TelaViva', style: AppTypography.displayStyle(size: 17)),
                     const SizedBox(height: 4),
                     Text('$contact · ${user['id']}', style: AppTypography.monoStyle(size: 10, color: AppColors.screenDim)),
                     const SizedBox(height: Insets.sm),
