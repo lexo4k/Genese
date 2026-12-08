@@ -483,7 +483,13 @@ class WatchCubit extends Cubit<WatchState> {
         ...detail.alternateTitles.map((title) => '$title $episodeCode'),
       ],
     );
-    if (isClosed) return;
+    // Ignore late results from an episode the viewer has already left.
+    if (isClosed ||
+        state.detail?.id != detail.id ||
+        state.season != episode.seasonNumber ||
+        state.episode != episode.episodeNumber) {
+      return;
+    }
     if (discovered.isEmpty) {
       emit(state.copyWith(isDiscoveringSources: false));
       return;
