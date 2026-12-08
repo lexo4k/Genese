@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:telaviva/core/theme/app_colors.dart';
+import 'package:telaviva/core/theme/app_spacing.dart';
+import 'package:telaviva/core/theme/app_typography.dart';
+import 'package:telaviva/data/repositories/viewer_access_repository.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class ViewerAccountPage extends StatefulWidget {
+  const ViewerAccountPage({super.key});
+  @override
+  State<ViewerAccountPage> createState() => _ViewerAccountPageState();
+}
+
+class _ViewerAccountPageState extends State<ViewerAccountPage> {
+  final _name = TextEditingController();
+  final _identifier = TextEditingController();
+  final _password = TextEditingController();
+  bool _register = false;
+  bool _busy = false;
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _identifier.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(ViewerAccessRepository access) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      if (_register) {
+        await access.signUp(name: _name.text, identifier: _identifier.text, password: _password.text);
+      } else {
+        await access.signIn(identifier: _identifier.text, password: _password.text);
+      }
+      if (mounted && access.message != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message!)));
+      }
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _checkout(ViewerAccessRepository access) async {
+    setState(() => _busy = true);
+    try {
+      final url = await access.createCheckout();
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final access = context.read<ViewerAccessRepository>();
+    return Scaffold(
+      backgroundColor: AppColors.ink,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        foregroundColor: AppColors.emulsion,
+        title: Text('Minha conta', style: AppTypography.headingStyle(size: 19)),
+        actions: [IconButton(tooltip: 'Voltar ao início', onPressed: () => context.go('/'), icon: const Icon(Icons.home_rounded))],
+      ),
+      body: AnimatedBuilder(
+        animation: access,
+        builder: (context, _) {
+          if (access.loading) return const Center(child: CircularProgressIndicator());
+          return Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(Insets.lg),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.soot,
+                    border: Border.all(color: AppColors.ash),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(Insets.lg),
+                    child: access.authenticated ? _accountContent(access) : _authContent(access),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _authContent(ViewerAccessRepository access) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('TELAVIVA', style: AppTypography.monoStyle(size: 12, letterSpacing: 3, color: AppColors.lamp)),
+        const SizedBox(height: Insets.md),
+        Text(_register ? 'Crie sua conta' : 'Entre para assistir', style: AppTypography.headingStyle(size: 27)),
+        const SizedBox(height: Insets.xs),
+        Text(
+          _register ? 'Cada conta recebe 30 dias de acesso grátis, sem cartão.' : 'Entre com seu e-mail ou telefone e continue de onde parou.',
+          style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
+        ),
+        const SizedBox(height: Insets.lg),
+        if (_register) ...[
+          _field(_name, 'Seu nome', textInputAction: TextInputAction.next),
+          const SizedBox(height: Insets.sm),
+        ],
+        _field(_identifier, 'E-mail ou telefone com código do país', keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next),
+        const SizedBox(height: Insets.sm),
+        TextField(
+          controller: _password,
+          obscureText: _obscure,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(access),
+          decoration: _decoration('Senha').copyWith(
+            suffixIcon: IconButton(
+              onPressed: () => setState(() => _obscure = !_obscure),
+              icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+            ),
+          ),
+        ),
+        const SizedBox(height: Insets.lg),
+        FilledButton(
+          onPressed: _busy ? null : () => _submit(access),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink, padding: const EdgeInsets.symmetric(vertical: 15)),
+          child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_register ? 'Criar conta e iniciar teste grátis' : 'Entrar'),
+        ),
+        const SizedBox(height: Insets.md),
+        TextButton(
+          onPressed: _busy ? null : () => setState(() => _register = !_register),
+          child: Text(_register ? 'Já tenho conta · Entrar' : 'Ainda não tenho conta · Criar conta', style: const TextStyle(color: AppColors.screen)),
+        ),
+        const SizedBox(height: Insets.sm),
+        Text(
+          'O acesso é individual. Compartilhar o link do TelaViva não transfere o período VIP.',
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
+        ),
+      ],
+    );
+  }
+
+  Widget _accountContent(ViewerAccessRepository access) {
+    final expiry = access.expiryDate;
+    final expiryText = expiry == null ? 'Não disponível' : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
+    final status = access.active ? (access.isTrial ? 'Teste grátis ativo' : 'VIP ativo') : 'Acesso expirado';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('SUA CONTA', style: AppTypography.monoStyle(size: 11, letterSpacing: 2.5, color: AppColors.lamp)),
+        const SizedBox(height: Insets.md),
+        Text(access.displayName.isEmpty ? 'Bem-vindo ao TelaViva' : access.displayName, style: AppTypography.headingStyle(size: 25)),
+        const SizedBox(height: Insets.xs),
+        Text(access.email ?? access.phone ?? '', style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim)),
+        const SizedBox(height: Insets.lg),
+        Container(
+          padding: const EdgeInsets.all(Insets.md),
+          decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.ash)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(status, style: AppTypography.headingStyle(size: 18, color: access.active ? AppColors.lamp : AppColors.screen)),
+              const SizedBox(height: Insets.xs),
+              Text(access.active ? '${access.daysRemaining} dia(s) restante(s)' : 'Seu período de acesso terminou.', style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim)),
+              const SizedBox(height: Insets.xs),
+              Text('Validade: $expiryText', style: AppTypography.monoStyle(size: 11, color: AppColors.screenDim)),
+            ],
+          ),
+        ),
+        const SizedBox(height: Insets.lg),
+        if (!access.active)
+          FilledButton(
+            onPressed: _busy ? null : () => _checkout(access),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink, padding: const EdgeInsets.symmetric(vertical: 15)),
+            child: _busy ? const CircularProgressIndicator(strokeWidth: 2) : const Text('Continuar por R\$ 17,90 · 30 dias'),
+          )
+        else
+          OutlinedButton.icon(onPressed: access.refreshViewer, icon: const Icon(Icons.refresh_rounded), label: const Text('Atualizar validade')),
+        if (access.isAdmin) ...[
+          const SizedBox(height: Insets.md),
+          OutlinedButton.icon(onPressed: () => context.push('/admin/vip'), icon: const Icon(Icons.admin_panel_settings_outlined), label: const Text('Administração VIP')),
+        ],
+        const SizedBox(height: Insets.md),
+        TextButton(
+          onPressed: () async { await access.signOut(); if (mounted) setState(() {}); },
+          child: const Text('Sair da conta'),
+        ),
+      ],
+    );
+  }
+
+  Widget _field(TextEditingController controller, String label, {TextInputType? keyboardType, TextInputAction? textInputAction}) => TextField(
+    controller: controller,
+    keyboardType: keyboardType,
+    textInputAction: textInputAction,
+    decoration: _decoration(label),
+  );
+
+  InputDecoration _decoration(String label) => InputDecoration(
+    labelText: label,
+    labelStyle: const TextStyle(color: AppColors.screenDim),
+    filled: true,
+    fillColor: AppColors.ink,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: AppColors.ash)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: AppColors.ash)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(11), borderSide: const BorderSide(color: AppColors.lamp)),
+  );
+}
