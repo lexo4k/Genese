@@ -24,6 +24,30 @@ class WatchlistPage extends StatefulWidget {
 class _WatchlistPageState extends State<WatchlistPage> {
   _ListFilter _filter = _ListFilter.all;
 
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Limpar sua lista?'),
+        content: const Text('Todos os filmes e séries salvos serão removidos deste dispositivo.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Limpar lista'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await context.read<WatchlistCubit>().clear();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isCompact = MediaQuery.sizeOf(context).width < Breakpoints.compact;
@@ -65,7 +89,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
                         ),
                         if (state.items.isNotEmpty)
                           TextButton(
-                            onPressed: () => context.read<WatchlistCubit>().clear(),
+                            onPressed: () => _confirmClear(context),
                             child: const Text('Limpar lista'),
                           ),
                       ],
