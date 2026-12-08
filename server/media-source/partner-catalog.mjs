@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const SAFE_ID = /^[a-zA-Z0-9_-]{3,100}$/;
 const MODELS = new Set(['AVOD', 'SVOD', 'TVOD', 'FVOD']);
-const DEFAULT_PARTNERS = [];
+const DEFAULT_PARTNERS = ['sofa_dgtl', 'encripta', 'box_brazil', 'sato_company', 'synapse_distribution'];
 const RETIRED_PARTNERS = new Set(['sofast', 'o2play']);
 const assertActiveProvider = provider => {
   if (RETIRED_PARTNERS.has(provider)) throw new Error('partner_replaced_in_tela_viva');
@@ -57,7 +57,7 @@ export async function createPartnerCatalog(dataDir) {
   async function status() {
     const entries = await all();
     const configured = Object.keys(await savedConfig()).filter(provider => isValidProvider(provider) && !RETIRED_PARTNERS.has(provider));
-    const providers = [...new Set([...configured, ...entries.map(item => item.provider)])].sort();
+    const providers = [...new Set([...DEFAULT_PARTNERS, ...configured])].sort();
     return Promise.all(providers.map(async provider => {
       const config = await providerConfig(provider);
       const providerItems = entries.filter(item => item.provider === provider);
