@@ -152,7 +152,6 @@ class WatchCubit extends Cubit<WatchState> {
           detail.seasons.where((s) => s.seasonNumber > 0).firstOrNull?.seasonNumber ??
           1;
       final selectedEpisode = state.episode ?? 1;
-      final preferredSourceId = state.activeSource?.id;
       // Never wait for the optional first-party origin before mounting the
       // configured provider. A sleeping media server used to delay MyEmbed
       // playback by up to nine seconds on every title.
