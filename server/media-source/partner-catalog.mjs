@@ -57,7 +57,7 @@ export async function createPartnerCatalog(dataDir) {
   async function status() {
     const entries = await all();
     const configured = Object.keys(await savedConfig()).filter(provider => isValidProvider(provider) && !RETIRED_PARTNERS.has(provider));
-    const providers = [...new Set([...DEFAULT_PARTNERS, ...configured])].sort();
+    const providers = [...new Set([...configured, ...entries.map(item => item.provider)])].sort();
     return Promise.all(providers.map(async provider => {
       const config = await providerConfig(provider);
       const providerItems = entries.filter(item => item.provider === provider);
