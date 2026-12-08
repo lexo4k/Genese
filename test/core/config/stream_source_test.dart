@@ -137,11 +137,15 @@ void main() {
   });
 
   group('StreamSources', () {
-    test('a build with no TELAVIVA_SOURCES define ships no sources', () {
-      // The default build must never carry a playback source it was not
-      // explicitly given.
-      expect(StreamSources.all, isEmpty);
-      expect(StreamSources.isEmpty, isTrue);
+    test('ships the built-in MyEmbed movie and series routes by default', () {
+      final source = StreamSources.all.singleWhere((item) => item.id == 'myembed');
+      expect(source.name, 'MyEmbed · player externo');
+      expect(source.movieUrl(550), 'https://myembed.biz/filme/550');
+      expect(
+        source.episodeUrl(1396, 1, 1),
+        'https://myembed.biz/serie/1396/1/1',
+      );
+      expect(StreamSources.isEmpty, isFalse);
     });
   });
 }
