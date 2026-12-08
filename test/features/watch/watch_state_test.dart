@@ -70,6 +70,36 @@ void main() {
     originCheck.complete(false);
   });
 
+  test('does not replace MyEmbed with a remembered origin source', () async {
+    final repository = _MockTmdbRepository();
+    final originCheck = Completer<bool>();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) => originCheck.future);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      preferredSourceId: 'telaviva-origin',
+      discoverExternalSources: false,
+    );
+
+    await cubit.load();
+    expect(cubit.state.activeSource?.id, 'myembed');
+
+    originCheck.complete(true);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.activeSource?.id, 'myembed');
+
+    await cubit.close();
+  });
+
   group('WatchState playback selection', () {
     test('plays the configured source when one is available', () {
       final state = WatchState(
