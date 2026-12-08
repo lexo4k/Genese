@@ -137,15 +137,8 @@ void main() {
   });
 
   group('StreamSources', () {
-    test('ships the built-in MyEmbed movie and series routes by default', () {
-      final source = StreamSources.all.singleWhere((item) => item.id == 'myembed');
-      expect(source.name, 'MyEmbed · player externo');
-      expect(source.movieUrl(550), 'https://myembed.biz/filme/550');
-      expect(
-        source.episodeUrl(1396, 1, 1),
-        'https://myembed.biz/serie/1396/1/1',
-      );
-      expect(StreamSources.isEmpty, isFalse);
+    test('does not advertise a provider landing page as a playable source', () {
+      expect(StreamSources.all.any((item) => item.id == 'myembed'), isFalse);
     });
   });
 }
