@@ -86,8 +86,6 @@ jobs:
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
         run: flutter build web --release --base-href "/Genese/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" --dart-define=OMDB_API_KEY="$OMDB_API_KEY" --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
-      - name: Include SOFA DGTL demo page
-        run: cp web/sofa-dgtl-demo.html build/web/sofa-dgtl-demo.html
       - uses: actions/configure-pages@v5
         with:
           enablement: true
