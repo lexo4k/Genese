@@ -52,6 +52,13 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
     return 'R\$ ${(value / 100).toStringAsFixed(2).replaceAll('.', ',')}';
   }
 
+  String _statusLabel(Object? value) => switch (value) {
+    'trial' => 'Teste grátis',
+    'vip' => 'VIP pago',
+    'expired' => 'Expirado',
+    _ => 'Indefinido',
+  };
+
   @override
   Widget build(BuildContext context) {
     final access = context.read<ViewerAccessRepository>();
@@ -98,7 +105,7 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
                       spacing: 12,
                       runSpacing: 6,
                       children: [
-                        Text('Status: ${user['status']}', style: const TextStyle(color: AppColors.lamp)),
+                        Text('Status: ${_statusLabel(user['status'])}', style: const TextStyle(color: AppColors.lamp)),
                         Text('Cadastro: ${_date(user['createdAt'])}'),
                         Text('Validade: ${_date(user['vipExpiresAt'])}'),
                         Text('Pagamentos: $payments'),
