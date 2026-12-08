@@ -40,11 +40,12 @@ class MediaPage {
 /// Everything TelaViva asks of TMDB.
 class TmdbRepository {
   TmdbRepository({TmdbClient? client})
-      : _client = client ?? TmdbClient(),
-        _externalCatalog = ExternalCatalogRepository(tmdb: client ?? TmdbClient());
+      : _client = client ?? TmdbClient() {
+    _externalCatalog = ExternalCatalogRepository(tmdb: _client);
+  }
 
   final TmdbClient _client;
-  final ExternalCatalogRepository _externalCatalog;
+  late final ExternalCatalogRepository _externalCatalog;
   final _detailCache = <String, MediaDetail>{};
   final _genreCache = <MediaType, List<Genre>>{};
   final _providerCache = <String, List<WatchProviderRef>>{};
