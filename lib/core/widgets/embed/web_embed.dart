@@ -47,9 +47,10 @@ class WebEmbed extends StatelessWidget {
       return PlaybackAddressKind.progressive;
     }
     final host = uri.host.toLowerCase();
-    final knownPlayerPath = path.contains('/embed/') || path.contains('/player/');
+    final knownPlayerPath = path.contains('/embed/') || path.contains('/player/') ||
+      path.startsWith('/filme/') || path.startsWith('/serie/');
     final knownVideoSite = host == 'youtube.com' || host.endsWith('.youtube.com') || host == 'youtu.be';
-    const providerHosts = {'pluto.tv','plex.tv','play.mercadolivre.com.br',
+    const providerHosts = {'myembed.biz','pluto.tv','plex.tv','play.mercadolivre.com.br',
       'globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
     final knownProviderHost = providerHosts.any((domain)=>host==domain||host.endsWith('.$domain'));
     if (knownPlayerPath || knownVideoSite || knownProviderHost) return PlaybackAddressKind.providerPage;
