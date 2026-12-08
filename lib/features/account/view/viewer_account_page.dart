@@ -19,6 +19,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   final _name = TextEditingController();
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _otp = TextEditingController();
   bool _register = false;
   bool _busy = false;
   bool _obscure = true;
@@ -28,6 +29,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     _name.dispose();
     _identifier.dispose();
     _password.dispose();
+    _otp.dispose();
     super.dispose();
   }
 
@@ -43,6 +45,22 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       if (mounted && access.message != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message!)));
       }
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verifyPhone(ViewerAccessRepository access) async {
+    setState(() => _busy = true);
+    try {
+      await access.verifyPhoneOtp(_otp.text);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(access.message ?? 'Telefone confirmado.')),
+      );
     } on Object catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
@@ -136,6 +154,20 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             ),
           ),
         ),
+        if (access.pendingPhone) ...[
+          const SizedBox(height: Insets.md),
+          Text(
+            'Digite o código enviado por SMS para confirmar seu telefone.',
+            style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim),
+          ),
+          const SizedBox(height: Insets.sm),
+          _field(_otp, 'Código SMS', keyboardType: TextInputType.number, textInputAction: TextInputAction.done),
+          const SizedBox(height: Insets.sm),
+          OutlinedButton(
+            onPressed: _busy ? null : () => _verifyPhone(access),
+            child: const Text('Confirmar telefone'),
+          ),
+        ],
         const SizedBox(height: Insets.lg),
         FilledButton(
           onPressed: _busy ? null : () => _submit(access),
