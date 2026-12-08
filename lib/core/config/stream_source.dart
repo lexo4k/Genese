@@ -104,8 +104,15 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    final sources = <StreamSource>[];
-    final ids = <String>{};
+    final sources = <StreamSource>[
+      const StreamSource(
+        id: 'myembed',
+        name: 'MyEmbed · player externo',
+        movieTemplate: 'https://myembed.biz/filme/{id}',
+        tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
+      ),
+    ];
+    final ids = <String>{'myembed'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
