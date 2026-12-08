@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:telaviva/data/models/media_filter.dart';
 import 'package:telaviva/data/models/media_type.dart';
+import 'package:telaviva/features/account/view/viewer_account_page.dart';
+import 'package:telaviva/features/account/view/viewer_admin_page.dart';
 import 'package:telaviva/features/browse/view/browse_page.dart';
 import 'package:telaviva/features/details/view/details_page.dart';
 import 'package:telaviva/features/home/view/home_page.dart';
@@ -32,6 +34,10 @@ GoRouter createRouter() {
           GoRoute(
             path: '/',
             pageBuilder: (context, state) => _fade(state, const HomePage()),
+          ),
+          GoRoute(
+            path: '/account',
+            pageBuilder: (context, state) => _fade(state, const ViewerAccountPage()),
           ),
           GoRoute(
             path: '/platforms',
@@ -99,6 +105,11 @@ GoRouter createRouter() {
             },
           ),
         ],
+      ),
+      // The VIP administration URL is separate and is never included in viewer navigation.
+      GoRoute(
+        path: '/admin/vip',
+        pageBuilder: (context, state) => _fade(state, const ViewerAdminPage()),
       ),
       // The player takes the whole window — no shell chrome over the picture.
       GoRoute(
