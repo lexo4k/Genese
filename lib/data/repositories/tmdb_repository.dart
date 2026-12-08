@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/app_config.dart';
+import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/data/repositories/external_catalog_repository.dart';
 
 import 'package:telaviva/core/network/tmdb_client.dart';
@@ -180,6 +181,71 @@ class TmdbRepository {
       return false;
     }
   }
+  /// Returns each healthy, rights-cleared partner source for this exact title.
+  /// The API exposes provider labels and opaque source IDs, never raw CDN URLs.
+  Future<List<StreamSource>> partnerPlaybackSources({
+    required MediaType type,
+    required int tmdbId,
+    int? season,
+    int? episode,
+  }) async {
+    var origin = AppConfig.mediaSourceBaseUrl.trim();
+    while (origin.endsWith('/')) {
+      origin = origin.substring(0, origin.length - 1);
+    }
+    if (origin.isEmpty || tmdbId <= 0) return const [];
+    if (type == MediaType.tv && (season == null || episode == null)) {
+      return const [];
+    }
+    final path = type == MediaType.movie
+        ? '/v1/public/movie/$tmdbId/sources'
+        : '/v1/public/tv/$tmdbId/$season/$episode/sources';
+    try {
+      final response = await Dio(BaseOptions(
+        baseUrl: origin,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 12),
+        headers: const {'accept': 'application/json'},
+      )).get<Map<String, dynamic>>(path);
+      final entries = response.data?['items'];
+      if (entries is! List) return const [];
+      final sources = <StreamSource>[];
+      final seen = <String>{};
+      for (final raw in entries.whereType<Map<String, dynamic>>()) {
+        final id = raw['id'];
+        final provider = raw['provider'];
+        if (id is! String || provider is! String ||
+            id.trim().isEmpty || provider.trim().isEmpty) {
+          continue;
+        }
+        final sourceId = 'partner-$provider-$id';
+        if (!seen.add(sourceId)) continue;
+        final encodedId = Uri.encodeComponent(id);
+        final playbackPath = type == MediaType.movie
+            ? '/v1/public/movie/$tmdbId/sources/$encodedId/master.m3u8'
+            : '/v1/public/tv/$tmdbId/$season/$episode/sources/$encodedId/master.m3u8';
+        final label = provider
+            .replaceAll('_', ' ')
+            .replaceAll('-', ' ')
+            .split(' ')
+            .where((part) => part.isNotEmpty)
+            .map((part) => part.length <= 2
+                ? part.toUpperCase()
+                : part[0].toUpperCase() + part.substring(1))
+            .join(' ');
+        sources.add(StreamSource(
+          id: sourceId,
+          name: label,
+          movieTemplate: type == MediaType.movie ? '$origin$playbackPath' : '',
+          tvTemplate: type == MediaType.tv ? '$origin$playbackPath' : '',
+        ));
+      }
+      return sources;
+    } on Object {
+      return const [];
+    }
+  }
+
   Future<List<MediaItem>> partnerCatalog({int limit = 60}) async {
     var origin = AppConfig.mediaSourceBaseUrl.trim();
     while (origin.endsWith('/')) {
