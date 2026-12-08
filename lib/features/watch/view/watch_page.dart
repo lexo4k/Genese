@@ -14,6 +14,7 @@ import 'package:telaviva/core/widgets/state_views.dart';
 import 'package:telaviva/core/widgets/wordmark.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/data/repositories/tmdb_repository.dart';
+import 'package:telaviva/data/repositories/viewer_access_repository.dart';
 import 'package:telaviva/features/details/bloc/details_cubit.dart';
 import 'package:telaviva/features/details/widgets/episode_list.dart';
 import 'package:telaviva/features/settings/bloc/settings_cubit.dart';
@@ -42,56 +43,108 @@ class WatchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = context.read<TmdbRepository>();
+    final access = context.read<ViewerAccessRepository>();
+    return AnimatedBuilder(
+      animation: access,
+      builder: (context, _) {
+        if (!trailer && access.loading) {
+          return const Scaffold(
+            backgroundColor: AppColors.ink,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (!trailer && !access.active) {
+          return Scaffold(
+            backgroundColor: AppColors.ink,
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 430),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_outline_rounded, size: 42, color: AppColors.lamp),
+                      const SizedBox(height: 18),
+                      Text(
+                        access.authenticated ? 'Seu acesso VIP expirou' : 'Entre para assistir',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.headingStyle(size: 25),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        access.authenticated
+                            ? 'Continue com mais 30 dias por R\$ 17,90.'
+                            : 'Crie sua conta e comece com 30 dias grátis.',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
+                      ),
+                      const SizedBox(height: 22),
+                      FilledButton(
+                        onPressed: () => context.go('/account'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.lamp,
+                          foregroundColor: AppColors.ink,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                        ),
+                        child: const Text('Acessar minha conta'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
 
-    // Resume where the viewer left off: the last-watched season/episode for a
-    // series, and the source they were on. An explicit episode in the URL
-    // always wins; a saved source falls back to the viewer's default.
-    final resume = trailer
-        ? null
-        : context
-              .read<ContinueWatchingCubit>()
-              .state
-              .entries
-              .where((e) => e.type == type && e.id == id)
-              .firstOrNull;
-    final startSeason = season ?? resume?.season;
-    final startEpisode = episode ?? resume?.episode;
-    final startSourceId =
-        resume?.sourceId ?? context.read<SettingsCubit>().state.defaultSourceId;
+        final repository = context.read<TmdbRepository>();
+        final resume = trailer
+            ? null
+            : context
+                .read<ContinueWatchingCubit>()
+                .state
+                .entries
+                .where((e) => e.type == type && e.id == id)
+                .firstOrNull;
+        final startSeason = season ?? resume?.season;
+        final startEpisode = episode ?? resume?.episode;
+        final startSourceId =
+            resume?.sourceId ?? context.read<SettingsCubit>().state.defaultSourceId;
 
-    return MultiBlocProvider(
-      key: ValueKey('watch-${type.wire}-$id-$trailer'),
-      providers: [
-        BlocProvider(
-          create: (_) {
-            final cubit = WatchCubit(
-              repository: repository,
-              type: type,
-              id: id,
-              season: startSeason,
-              episode: startEpisode,
-              trailer: trailer,
-              preferredSourceId: startSourceId,
-            );
-            unawaited(cubit.load());
-            return cubit;
-          },
-        ),
-        BlocProvider(
-          create: (_) {
-            final cubit = DetailsCubit(
-              repository: repository,
-              type: type,
-              id: id,
-              initialSeason: startSeason,
-            );
-            unawaited(cubit.load());
-            return cubit;
-          },
-        ),
-      ],
-      child: const WatchView(),
+        return MultiBlocProvider(
+          key: ValueKey('watch-${type.wire}-$id-$trailer'),
+          providers: [
+            BlocProvider(
+              create: (_) {
+                final cubit = WatchCubit(
+                  repository: repository,
+                  type: type,
+                  id: id,
+                  season: startSeason,
+                  episode: startEpisode,
+                  trailer: trailer,
+                  preferredSourceId: startSourceId,
+                );
+                unawaited(cubit.load());
+                return cubit;
+              },
+            ),
+            BlocProvider(
+              create: (_) {
+                final cubit = DetailsCubit(
+                  repository: repository,
+                  type: type,
+                  id: id,
+                  initialSeason: startSeason,
+                );
+                unawaited(cubit.load());
+                return cubit;
+              },
+            ),
+          ],
+          child: const WatchView(),
+        );
+      },
     );
   }
 }
