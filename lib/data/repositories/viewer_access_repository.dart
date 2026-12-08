@@ -58,9 +58,18 @@ class ViewerAccessRepository extends ChangeNotifier {
   }
 
   Future<void> initialize() async {
-    _accessToken = _preferences.getString(_accessKey);
-    _refreshToken = _preferences.getString(_refreshKey);
     try {
+      final callback = Uri.splitQueryString(Uri.base.fragment);
+      if (callback['access_token'] is String &&
+          callback['refresh_token'] is String) {
+        await _saveSession({
+          'access_token': callback['access_token'],
+          'refresh_token': callback['refresh_token'],
+        });
+      } else {
+        _accessToken = _preferences.getString(_accessKey);
+        _refreshToken = _preferences.getString(_refreshKey);
+      }
       if (_accessToken != null) {
         await _loadViewer();
       }
@@ -103,6 +112,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       };
       final response = await _auth.post<Map<String, dynamic>>(
         '/auth/v1/signup',
+        queryParameters: {'redirect_to': 'https://lexo4k.github.io/Genese/account'},
         data: body,
       );
       final data = response.data ?? const <String, dynamic>{};
