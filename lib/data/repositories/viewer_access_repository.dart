@@ -26,6 +26,7 @@ class ViewerAccessRepository extends ChangeNotifier {
   String? _pendingPhone;
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _entitlement;
+  bool _serverActive = false;
   bool _loading = true;
   String? _message;
 
@@ -40,7 +41,7 @@ class ViewerAccessRepository extends ChangeNotifier {
   String? get expiresAt => _entitlement?['vip_expires_at'] as String?;
   DateTime? get expiryDate =>
       expiresAt == null ? null : DateTime.tryParse(expiresAt!);
-  bool get active => expiryDate?.isAfter(DateTime.now().toUtc()) ?? false;
+  bool get active => _serverActive && (expiryDate?.isAfter(DateTime.now().toUtc()) ?? false);
   bool get isTrial => _entitlement?['last_payment_at'] == null;
   bool get isAdmin => email?.toLowerCase() == 'telaviva09@gmail.com';
   int get daysRemaining {
@@ -204,37 +205,19 @@ class ViewerAccessRepository extends ChangeNotifier {
   Future<void> _loadViewer() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta.');
-    final authOptions = Options(headers: {'Authorization': 'Bearer $token'});
-    final userResponse = await _auth.get<Map<String, dynamic>>(
-      '/auth/v1/user',
-      options: authOptions,
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-status',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
-    final authUser = userResponse.data;
-    if (authUser == null || authUser['id'] is! String) {
-      throw StateError('Não foi possível validar sua conta.');
+    final data = response.data ?? const <String, dynamic>{};
+    final user = data['user'];
+    final entitlement = data['entitlement'];
+    if (user is! Map || entitlement is! Map) {
+      throw StateError('Não foi possível carregar a validade VIP.');
     }
-
-    final entitlementResponse = await _auth.get<List<dynamic>>(
-      '/rest/v1/viewer_entitlements',
-      queryParameters: {
-        'select': 'trial_started_at,vip_expires_at,last_payment_at',
-        'user_id': 'eq.${authUser['id']}',
-      },
-      options: authOptions,
-    );
-    final rows = entitlementResponse.data ?? const [];
-    if (rows.isEmpty || rows.first is! Map) {
-      throw StateError('A validade VIP desta conta ainda não foi criada.');
-    }
-
-    final metadata = authUser['user_metadata'];
-    _user = {
-      'id': authUser['id'],
-      'email': authUser['email'],
-      'phone': authUser['phone'],
-      'displayName': metadata is Map ? (metadata['full_name'] ?? '') : '',
-    };
-    _entitlement = Map<String, dynamic>.from(rows.first as Map);
+    _user = Map<String, dynamic>.from(user);
+    _entitlement = Map<String, dynamic>.from(entitlement);
+    _serverActive = data['active'] == true;
   }
 
   Future<String> createCheckout() async {
@@ -316,6 +299,7 @@ class ViewerAccessRepository extends ChangeNotifier {
     _refreshToken = null;
     _user = null;
     _entitlement = null;
+    _serverActive = false;
     _pendingPhone = null;
     await _preferences.remove(_accessKey);
     await _preferences.remove(_refreshKey);
