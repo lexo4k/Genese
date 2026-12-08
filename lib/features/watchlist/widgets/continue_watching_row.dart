@@ -43,6 +43,10 @@ class ContinueWatchingRow extends HookWidget {
                     ),
                     const Spacer(),
                     TextButton(
+                      onPressed: () => context.push('/history'),
+                      child: const Text('Ver histórico'),
+                    ),
+                    TextButton(
                       onPressed: context.read<ContinueWatchingCubit>().clear,
                       child: const Text('Limpar'),
                     ),
