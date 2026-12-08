@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:telaviva/core/config/app_config.dart';
 
+/// Maintains the viewer's Supabase session and server-authoritative VIP status.
 class ViewerAccessRepository extends ChangeNotifier {
   ViewerAccessRepository(this._preferences)
       : _auth = Dio(BaseOptions(
