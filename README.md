@@ -29,8 +29,8 @@ TelaViva intentionally ships without third-party stream URLs. Configure licensed
   {
     "id": "my-library",
     "name": "My Library",
-    "movie": "https://media.example.com/movie/{tmdbId}/master.m3u8",
-    "tv": "https://media.example.com/tv/{tmdbId}/{season}/{episode}/master.m3u8",
+    "movie": "https://media.example.com/movie/{id}/master.m3u8",
+    "tv": "https://media.example.com/tv/{id}/{season}/{episode}/master.m3u8",
     "headers": {
       "Authorization": "Bearer SHORT_LIVED_TOKEN",
       "Referer": "https://media.example.com/"
@@ -52,13 +52,13 @@ TelaViva recognizes the EmbedMovies-style provider pages on `myembed.biz` as ext
   {
     "id": "myembed",
     "name": "MyEmbed · player externo",
-    "movie": "https://myembed.biz/filme/{tmdbId}",
-    "tv": "https://myembed.biz/serie/{tmdbId}/{season}/{episode}"
+    "movie": "https://myembed.biz/filme/{id}",
+    "tv": "https://myembed.biz/serie/{id}/{season}/{episode}"
   }
 ]
 ```
 
-The movie example for TMDB 550 resolves to `https://myembed.biz/filme/550`. A series episode needs all three identifiers: TMDB series ID, season and episode; Breaking Bad S01E01 (TMDB 1396) resolves to `https://myembed.biz/serie/1396/1/1`. The shorter `/serie/1396` URL is not an episode-specific route in the documented integration. Provider embeds load content from a third party; availability, playback controls, cookies, ads, CORS and embedding permissions remain controlled by that provider. This adapter does not extract media URLs, bypass DRM, or grant distribution rights.
+The `{id}` placeholder is populated with the catalogue item's TMDB ID: TMDB 550 resolves to `https://myembed.biz/filme/550`. A series episode needs all three identifiers: series ID, season and episode; Breaking Bad S01E01 (TMDB 1396) resolves to `https://myembed.biz/serie/1396/1/1`. Although the provider documents IMDb IDs as accepted too, this TelaViva adapter currently supplies TMDB IDs; IMDb-ID lookup/mapping is not yet implemented. Provider embeds load content from a third party; availability, playback controls, cookies, ads, CORS and embedding permissions remain controlled by that provider. This adapter does not extract media URLs, bypass DRM, or grant distribution rights.
 
 ## Features
 
