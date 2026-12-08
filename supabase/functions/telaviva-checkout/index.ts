@@ -49,6 +49,7 @@ Deno.serve(async (req: Request) => {
   form.set("line_items[0][quantity]", "1");
   form.set("client_reference_id", user.id);
   form.set("metadata[user_id]", user.id);
+  form.set("metadata[application]", "telaviva");
   form.set("success_url", "https://lexo4k.github.io/Genese/account?payment=success&session_id={CHECKOUT_SESSION_ID}");
   form.set("cancel_url", "https://lexo4k.github.io/Genese/account?payment=cancelled");
   if (user.email) form.set("customer_email", user.email);
