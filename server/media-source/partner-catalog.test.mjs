@@ -199,6 +199,47 @@ test('discovers the first healthy rights-cleared source and falls back across fa
   }
 });
 
+test('lists every healthy rights-cleared partner source for a title', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-multi-source-'));
+  const previous = {
+    SOFA_DGTL_STREAM_HOSTS: process.env.SOFA_DGTL_STREAM_HOSTS,
+    ENCRIPTA_STREAM_HOSTS: process.env.ENCRIPTA_STREAM_HOSTS,
+  };
+  process.env.SOFA_DGTL_STREAM_HOSTS = 'cdn.sofa_dgtl.example';
+  process.env.ENCRIPTA_STREAM_HOSTS = 'cdn.encripta.example';
+  try {
+    const catalog = await createPartnerCatalog(dataDir);
+    await catalog.ingest('sofa_dgtl', { items: [{
+      id: 'multi-sofa', tmdbId: 779, kind: 'movie', title: 'Multi-source film',
+      businessModel: 'AVOD', territories: ['BR'],
+      playbackUrl: 'https://cdn.sofa_dgtl.example/movie/master.m3u8',
+      rightsConfirmed: true, rightsReference: 'rights-sofa',
+    }] });
+    await catalog.ingest('encripta', { items: [{
+      id: 'multi-encripta', tmdbId: 779, kind: 'movie', title: 'Multi-source film',
+      businessModel: 'FVOD', territories: ['BR'],
+      playbackUrl: 'https://cdn.encripta.example/movie/master.m3u8',
+      rightsConfirmed: true, rightsReference: 'rights-encripta',
+    }] });
+    const sources = await catalog.discoverPlayableSources(
+      { tmdbId: 779, kind: 'movie', territory: 'BR' },
+      { fetchImpl: async () => new Response(null, {
+        status: 200,
+        headers: { 'content-type': 'application/vnd.apple.mpegurl' },
+      }) },
+    );
+    assert.deepEqual(sources.map(item => item.provider).sort(), ['encripta', 'sofa_dgtl']);
+    assert.equal(JSON.stringify(sources).includes('playbackUrl'), false);
+    assert.equal(JSON.stringify(sources).includes('cdn.'), false);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
 test('discovery rejects redirects and unavailable sources', async () => {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-discovery-'));
   const previous = process.env.SOFA_DGTL_STREAM_HOSTS;
