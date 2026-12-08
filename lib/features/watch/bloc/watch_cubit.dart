@@ -229,12 +229,16 @@ class WatchCubit extends Cubit<WatchState> {
       final sources = [...state.sources];
       if (sources.any((item) => item.id == source.id)) return;
       sources.add(source);
-      final preferredIndex = preferredSourceId == source.id
-          ? sources.indexWhere((item) => item.id == source.id)
-          : -1;
+      final current = state.activeSource;
+      final shouldSelect = preferredSourceId == source.id ||
+          state.sourcesExhausted ||
+          current == null ||
+          _failedSourceIds.contains(current.id);
+      final originIndex = sources.indexWhere((item) => item.id == source.id);
       emit(state.copyWith(
         sources: sources,
-        sourceIndex: preferredIndex >= 0 ? preferredIndex : state.sourceIndex,
+        sourceIndex: shouldSelect ? originIndex : state.sourceIndex,
+        sourcesExhausted: false,
       ));
     } on Object {
       // The optional first-party origin must never interrupt an active source.
