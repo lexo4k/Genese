@@ -104,12 +104,17 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // Only advertise sources that return an actual media asset or a
-    // first-party signed manifest. Provider landing pages (for example,
-    // MyEmbed's /filme/{id} page) are not media URLs and cannot be treated
-    // as a reliable in-app playback source.
-    final sources = <StreamSource>[];
-    final ids = <String>{};
+    // MyEmbed was the working playback provider configured for TelaViva.
+    // Keep its movie and episode routes available to the embedded player.
+    final sources = <StreamSource>[
+      const StreamSource(
+        id: 'myembed',
+        name: 'MyEmbed · player externo',
+        movieTemplate: 'https://myembed.biz/filme/{id}',
+        tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
+      ),
+    ];
+    final ids = <String>{'myembed'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
