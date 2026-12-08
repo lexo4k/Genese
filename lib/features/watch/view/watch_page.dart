@@ -69,7 +69,7 @@ class WatchPage extends StatelessWidget {
                       Text(
                         access.authenticated ? 'Seu acesso VIP expirou' : 'Entre para assistir',
                         textAlign: TextAlign.center,
-                        style: AppTypography.headingStyle(size: 25),
+                        style: AppTypography.displayStyle(size: 25),
                       ),
                       const SizedBox(height: 10),
                       Text(
