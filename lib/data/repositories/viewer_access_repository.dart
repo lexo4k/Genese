@@ -108,7 +108,7 @@ class ViewerAccessRepository extends ChangeNotifier {
         if (phoneMode) 'phone': value.replaceAll(RegExp(r'[^+0-9]'), ''),
         if (!phoneMode) 'email': value.toLowerCase(),
         'password': password,
-        'data': {'full_name': name.trim()},
+        'data': {'full_name': name.trim(), 'application': 'telaviva'},
       };
       final response = await _auth.post<Map<String, dynamic>>(
         '/auth/v1/signup',
