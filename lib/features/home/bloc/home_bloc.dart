@@ -34,28 +34,33 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     );
 
     try {
-      // One round trip per rail, all in flight together.
-      final results = await Future.wait([
-        _repository.trending(),
-        _repository.movies(MovieFeed.nowPlaying),
-        _repository.series(SeriesFeed.popular),
-        _repository.movies(MovieFeed.topRated),
-        _repository.series(SeriesFeed.onTheAir),
-        _repository.movies(MovieFeed.upcoming),
-        _repository.discover(MediaType.movie, filter: latestBrazilian),
-        _repository.discover(MediaType.tv, filter: latestBrazilian),
+      // Keep the primary feed authoritative, but isolate every secondary
+      // rail. A single failed "upcoming" or regional request must not blank
+      // the entire home screen.
+      final trendingFuture = _repository.trending();
+      final secondaryFuture = Future.wait([
+        _safePage(_repository.movies(MovieFeed.nowPlaying)),
+        _safePage(_repository.series(SeriesFeed.popular)),
+        _safePage(_repository.movies(MovieFeed.topRated)),
+        _safePage(_repository.series(SeriesFeed.onTheAir)),
+        _safePage(_repository.movies(MovieFeed.upcoming)),
+        _safePage(_repository.discover(MediaType.movie, filter: latestBrazilian)),
+        _safePage(_repository.discover(MediaType.tv, filter: latestBrazilian)),
       ]);
+      final trending = (await trendingFuture).items;
+      final results = await secondaryFuture;
 
       var partnerItems = <MediaItem>[];
       try {
         // Partner entries are shown only when the backend actually returns
         // them. A market listing or TMDB metadata is not proof of playback.
-        partnerItems = await _repository.partnerCatalog();
+        partnerItems = await _repository
+            .partnerCatalog()
+            .timeout(const Duration(seconds: 8));
       } on Object {
-        // Missing or offline partner catalog must not break the home page.
+        // Missing, slow or offline partner catalog must not break the home page.
       }
       if (emit.isDone) return;
-      final trending = results[0].items;
 
       emit(
         state.copyWith(
@@ -70,33 +75,33 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
             HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
               'Cinema brasileiro recente',
-              results[6].items,
+              results[5].items,
               seeAll: latestBrazilian.browseLocation(MediaType.movie),
             ),
             ..._railIfAny(
               'Séries brasileiras recentes',
-              results[7].items,
+              results[6].items,
               seeAll: latestBrazilian.browseLocation(MediaType.tv),
             ),
             HomeRail(
               title: 'Em cartaz nos cinemas',
-              items: results[1].items,
+              items: results[0].items,
               seeAll: '/movies',
             ),
             HomeRail(
               title: 'Séries populares',
-              items: results[2].items,
+              items: results[1].items,
               seeAll: '/series',
             ),
             HomeRail(
               title: 'Filmes mais bem avaliados',
-              items: results[3].items,
+              items: results[2].items,
               seeAll: const MediaFilter(
                 sort: SortOption.rated,
               ).browseLocation(MediaType.movie),
             ),
-            HomeRail(title: 'No ar', items: results[4].items),
-            HomeRail(title: 'Em breve', items: results[5].items),
+            HomeRail(title: 'No ar', items: results[3].items),
+            HomeRail(title: 'Em breve', items: results[4].items),
           ],
         ),
       );
@@ -112,6 +117,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   ) {
     if (state.spotlight.isEmpty) return;
     emit(state.copyWith(spotlightIndex: state.spotlightIndex + 1));
+  }
+
+  static Future<MediaPage> _safePage(Future<MediaPage> request) async {
+    try {
+      return await request.timeout(const Duration(seconds: 12));
+    } on Object {
+      return const MediaPage.empty();
+    }
   }
 
   // Fresh regional releases often have no artwork yet; a row of blank cards
