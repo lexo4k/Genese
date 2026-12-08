@@ -1,18 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:telaviva/core/config/app_config.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
-import 'package:telaviva/core/widgets/meta_bar.dart';
-import 'package:telaviva/core/widgets/selectable_copy.dart';
 import 'package:telaviva/core/widgets/wordmark.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-/// The tail of the reel. Every scrolling page ends here.
+/// Rodapé institucional do TelaViva, sem créditos pessoais ou links externos.
 class SliverAppFooter extends StatelessWidget {
   const SliverAppFooter({super.key});
 
@@ -26,303 +20,43 @@ class AppFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isCompact = MediaQuery.sizeOf(context).width < Breakpoints.compact;
-
     return Padding(
       padding: const EdgeInsets.only(top: Insets.xxxl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: double.infinity,
-            color: AppColors.soot.withValues(alpha: 0.4),
-            child: PagePadding(
-              vertical: Insets.xl,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (isCompact)
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Identity(),
-                        SizedBox(height: Insets.lg),
-                        _Links(),
-                      ],
-                    )
-                  else
-                    const Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: _Identity()),
-                        _Links(),
-                      ],
-                    ),
-                  const SizedBox(height: Insets.xl),
-                  const Divider(),
-                  const SizedBox(height: Insets.md),
-                  const _Attribution(),
-                ],
+      child: Container(
+        width: double.infinity,
+        color: AppColors.soot.withValues(alpha: 0.4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Insets.lg,
+          vertical: Insets.xl,
+        ),
+        child: PagePadding(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Wordmark(size: 20),
+              const SizedBox(height: Insets.xs),
+              Text(
+                'Filmes e séries em um só lugar.',
+                style: AppTypography.bodyStyle(
+                  size: 13,
+                  color: AppColors.screenDim,
+                ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Identity extends StatelessWidget {
-  const _Identity();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Wordmark(size: 20),
-        const SizedBox(height: Insets.xs),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: SelectableCopy(
-            child: Text(
-              'Catálogo e player de filmes e séries, com descoberta de títulos e reprodução por fontes autorizadas.',
-              style: AppTypography.bodyStyle(size: 13.5),
-            ),
-          ),
-        ),
-        const SizedBox(height: Insets.md),
-        const Wrap(
-          spacing: Insets.lg,
-          runSpacing: Insets.xs,
-          children: [
-            _Credit(
-              label: 'Projeto original',
-              name: AppConfig.authorName,
-              url: AppConfig.authorUrl,
-            ),
-            _Credit(
-              label: 'Créditos de inspiração',
-              name: AppConfig.inspiredByName,
-              url: AppConfig.inspiredByUrl,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// An eyebrow label followed by a linked name, e.g. "Desenvolvido por · Nabraj Khadka".
-class _Credit extends StatelessWidget {
-  const _Credit({required this.label, required this.name, required this.url});
-
-  final String label;
-  final String name;
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Eyebrow(label),
-        const SizedBox(width: Insets.xs),
-        _TextLink(label: name, url: url),
-      ],
-    );
-  }
-}
-
-class _Links extends StatelessWidget {
-  const _Links();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Wrap(
-      spacing: Insets.sm,
-      runSpacing: Insets.sm,
-      children: [
-        _ActionLink(
-          label: 'Favoritar no GitHub',
-          icon: Icons.star_rounded,
-          url: AppConfig.repositoryUrl,
-          emphasis: true,
-        ),
-        _ActionLink(
-          label: 'Código original · @${AppConfig.authorHandle}',
-          icon: Icons.person_outline_rounded,
-          url: AppConfig.authorUrl,
-        ),
-      ],
-    );
-  }
-}
-
-class _Attribution extends StatelessWidget {
-  const _Attribution();
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: Insets.md,
-      runSpacing: Insets.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: SelectableCopy(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppConfig.purposeNotice,
-                  style: AppTypography.monoStyle(
-                    size: 10,
-                    letterSpacing: 0.8,
-                  ),
+              const SizedBox(height: Insets.md),
+              const Divider(),
+              const SizedBox(height: Insets.sm),
+              Text(
+                AppConfig.tmdbAttribution,
+                style: AppTypography.monoStyle(
+                  size: 10,
+                  letterSpacing: 0.35,
+                  color: AppColors.screenDim,
                 ),
-                const SizedBox(height: 5),
-                // Wording required by TMDB's terms of use.
-                Text(
-                  AppConfig.tmdbAttribution,
-                  style: AppTypography.monoStyle(
-                    size: 10,
-                    letterSpacing: 0.8,
-                    color: AppColors.screenDim,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const _TextLink(
-          label: 'Licença MIT',
-          url: '${AppConfig.repositoryUrl}/blob/main/LICENSE',
-          small: true,
-        ),
-      ],
-    );
-  }
-}
-
-class _ActionLink extends HookWidget {
-  const _ActionLink({
-    required this.label,
-    required this.icon,
-    required this.url,
-    this.emphasis = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final String url;
-  final bool emphasis;
-
-  @override
-  Widget build(BuildContext context) {
-    final hovered = useState(false);
-
-    return Semantics(
-      link: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => hovered.value = true,
-        onExit: (_) => hovered.value = false,
-        child: GestureDetector(
-          onTap: () => _open(url),
-          child: AnimatedContainer(
-            duration: Motion.fast,
-            padding: const EdgeInsets.symmetric(
-              horizontal: Insets.sm,
-              vertical: 9,
-            ),
-            decoration: BoxDecoration(
-              color: emphasis && hovered.value
-                  ? AppColors.lamp
-                  : AppColors.soot,
-              borderRadius: BorderRadius.circular(Radii.sm),
-              border: Border.all(
-                color: emphasis || hovered.value
-                    ? AppColors.lamp
-                    : AppColors.ash,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: emphasis && hovered.value
-                      ? AppColors.ink
-                      : AppColors.lamp,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: AppTypography.bodyStyle(
-                    size: 13,
-                    weight: 600,
-                    color: emphasis && hovered.value
-                        ? AppColors.ink
-                        : AppColors.emulsion,
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
 }
-
-class _TextLink extends HookWidget {
-  const _TextLink({
-    required this.label,
-    required this.url,
-    this.small = false,
-  });
-
-  final String label;
-  final String url;
-  final bool small;
-
-  @override
-  Widget build(BuildContext context) {
-    final hovered = useState(false);
-
-    return Semantics(
-      link: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => hovered.value = true,
-        onExit: (_) => hovered.value = false,
-        child: GestureDetector(
-          onTap: () => _open(url),
-          child: Text(
-            label,
-            style: small
-                ? AppTypography.monoStyle(
-                    size: 10,
-                    letterSpacing: 0.8,
-                    color: hovered.value ? AppColors.lamp : AppColors.screenDim,
-                  )
-                : AppTypography.bodyStyle(
-                    size: 13,
-                    weight: 600,
-                    color: hovered.value ? AppColors.lamp : AppColors.emulsion,
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-void _open(String url) => unawaited(
-  launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-);
