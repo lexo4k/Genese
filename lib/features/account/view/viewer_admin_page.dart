@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:telaviva/core/theme/app_colors.dart';
+import 'package:telaviva/core/theme/app_spacing.dart';
+import 'package:telaviva/core/theme/app_typography.dart';
+import 'package:telaviva/data/repositories/viewer_access_repository.dart';
+
+class ViewerAdminPage extends StatefulWidget {
+  const ViewerAdminPage({super.key});
+  @override
+  State<ViewerAdminPage> createState() => _ViewerAdminPageState();
+}
+
+class _ViewerAdminPageState extends State<ViewerAdminPage> {
+  late Future<List<Map<String, dynamic>>> _users;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _users = context.read<ViewerAccessRepository>().loadAdminUsers();
+  }
+
+  void _reload() {
+    setState(() => _users = context.read<ViewerAccessRepository>().loadAdminUsers());
+  }
+
+  Future<void> _grant(String userId) async {
+    setState(() => _busy = true);
+    try {
+      await context.read<ViewerAccessRepository>().grantThirtyDays(userId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('30 dias adicionados à conta.')));
+        _reload();
+      }
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _date(Object? value) {
+    if (value is! String) return '—';
+    final date = DateTime.tryParse(value);
+    return date == null ? '—' : DateFormat('dd/MM/yyyy').format(date.toLocal());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final access = context.read<ViewerAccessRepository>();
+    if (!access.isAdmin) {
+      return const Scaffold(backgroundColor: AppColors.ink, body: Center(child: Text('Acesso administrativo não autorizado.')));
+    }
+    return Scaffold(
+      backgroundColor: AppColors.ink,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        foregroundColor: AppColors.emulsion,
+        title: Text('Administração VIP', style: AppTypography.headingStyle(size: 19)),
+        actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh_rounded))],
+      ),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _users,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) return Center(child: Padding(
+            padding: const EdgeInsets.all(Insets.lg),
+            child: Text('Não foi possível carregar as contas: ${snapshot.error}'),
+          ));
+          final users = snapshot.data ?? const [];
+          if (users.isEmpty) return const Center(child: Text('Nenhuma conta cadastrada.'));
+          return ListView.separated(
+            padding: const EdgeInsets.all(Insets.md),
+            itemCount: users.length,
+            separatorBuilder: (_, __) => const SizedBox(height: Insets.sm),
+            itemBuilder: (context, index) {
+              final user = users[index];
+              final contact = user['email'] ?? user['phone'] ?? 'Sem contato';
+              final payments = user['payments'] is List ? (user['payments'] as List).length : 0;
+              return Container(
+                padding: const EdgeInsets.all(Insets.md),
+                decoration: BoxDecoration(color: AppColors.soot, borderRadius: BorderRadius.circular(15), border: Border.all(color: AppColors.ash)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text((user['name'] as String?)?.isNotEmpty == true ? user['name'] as String : 'Conta TelaViva', style: AppTypography.headingStyle(size: 17)),
+                    const SizedBox(height: 4),
+                    Text('$contact · ${user['id']}', style: AppTypography.monoStyle(size: 10, color: AppColors.screenDim)),
+                    const SizedBox(height: Insets.sm),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 6,
+                      children: [
+                        Text('Status: ${user['status']}', style: const TextStyle(color: AppColors.lamp)),
+                        Text('Cadastro: ${_date(user['createdAt'])}'),
+                        Text('Validade: ${_date(user['vipExpiresAt'])}'),
+                        Text('Pagamentos: $payments'),
+                      ],
+                    ),
+                    const SizedBox(height: Insets.sm),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : () => _grant(user['id'] as String),
+                        icon: const Icon(Icons.add_circle_outline),
+                        label: const Text('Conceder +30 dias'),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
