@@ -210,13 +210,23 @@ class WatchCubit extends Cubit<WatchState> {
     int? episode,
   }) async {
     try {
-      final available = await _repository.hasPlayableFirstPartyAsset(
-        type: type,
-        tmdbId: detail.id,
-        season: season,
-        episode: episode,
-      );
-      if (!available ||
+      final results = await Future.wait([
+        _repository.hasPlayableFirstPartyAsset(
+          type: type,
+          tmdbId: detail.id,
+          season: season,
+          episode: episode,
+        ),
+        _repository.partnerPlaybackSources(
+          type: type,
+          tmdbId: detail.id,
+          season: season,
+          episode: episode,
+        ),
+      ]);
+      final available = results[0] as bool;
+      final partnerSources = results[1] as List<StreamSource>;
+      if ((!available && partnerSources.isEmpty) ||
           isClosed ||
           state.detail?.id != detail.id ||
           state.detail?.type != type ||
@@ -224,13 +234,19 @@ class WatchCubit extends Cubit<WatchState> {
           state.episode != episode) {
         return;
       }
-      final source = StreamSources.all
+      final originSource = StreamSources.all
           .where((item) => item.id == 'telaviva-origin')
           .firstOrNull;
-      if (source == null) return;
       final sources = [...state.sources];
-      if (sources.any((item) => item.id == source.id)) return;
-      sources.add(source);
+      if (available &&
+          originSource != null &&
+          !sources.any((item) => item.id == originSource.id)) {
+        sources.add(originSource);
+      }
+      sources.addAll(partnerSources.where(
+        (candidate) => !sources.any((item) => item.id == candidate.id),
+      ));
+      if (sources.length == state.sources.length) return;
       final current = state.activeSource;
       // A remembered origin preference must not silently replace the
       // known-working MyEmbed route. The first-party HLS source is an
