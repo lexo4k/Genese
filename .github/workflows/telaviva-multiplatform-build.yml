@@ -44,3 +44,5 @@ jobs:
           path: build/web/
           if-no-files-found: error
           retention-days: 30
+
+# Build Android TV APK and browser-compatible web distribution.
