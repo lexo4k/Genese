@@ -5,7 +5,7 @@ on:
     branches: [telaviva-core-integration]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: "!contains(github.event.head_commit.message, '[skip pages build]')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,7 +86,45 @@ jobs:
           TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
-        run: flutter build web --release --base-href "/Genese/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" --dart-define=OMDB_API_KEY="$OMDB_API_KEY" --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
+        run: flutter build web --release --base-href "/Genese/public/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" --dart-define=OMDB_API_KEY="$OMDB_API_KEY" --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
+      - name: Assemble the public TelaViva site
+        shell: bash
+        run: |
+          mkdir -p site/public
+          cp -a build/web/. site/public/
+          cp site/public/index.html site/public/404.html
+          cat > site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="pt-BR">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="refresh" content="0;url=./public/">
+            <meta name="theme-color" content="#080809">
+            <title>TelaViva</title>
+            <script>window.location.replace(new URL('./public/', window.location.href).toString());</script>
+          </head>
+          <body style="margin:0;background:#080809;color:#f8f7f5;font:16px system-ui;display:grid;min-height:100vh;place-items:center">
+            <a style="color:#f8f7f5" href="./public/">Abrir TelaViva</a>
+          </body>
+          </html>
+          HTML
+          mkdir -p public
+          cp -a build/web/. public/
+          cp site/index.html index.html
+      - name: Publish branch-root fallback for GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html public/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish TelaViva web bundle [skip pages build]"
+            git push origin HEAD:${GITHUB_REF_NAME}
+          else
+            echo "Published web bundle is already current."
+          fi
       - uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -93,7 +132,7 @@ jobs:
         run: cp build/web/index.html build/web/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: site
   deploy:
     environment:
       name: github-pages
