@@ -30,6 +30,8 @@ class ViewerAccessRepository extends ChangeNotifier {
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _entitlement;
   bool _serverActive = false;
+  Duration _serverClockOffset = Duration.zero;
+  Timer? _entitlementRefreshTimer;
   bool _passwordRecoveryPending = false;
   bool _loading = true;
   String? _message;
