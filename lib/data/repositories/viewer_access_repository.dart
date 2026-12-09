@@ -116,7 +116,7 @@ class ViewerAccessRepository extends ChangeNotifier {
         await _saveSession(data);
         _pendingPhone = null;
         await _loadViewer();
-        _message = 'Conta criada. Seu teste grátis de 30 dias já começou.';
+        _message = 'Conta criada. Seu teste grátis de 7 dias já começou.';
       } else {
         _message = phoneMode
             ? 'Cadastro enviado. Confirme o código SMS para ativar sua conta.'
@@ -142,7 +142,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       await _saveSession(response.data ?? const <String, dynamic>{});
       _pendingPhone = null;
       await _loadViewer();
-      _message = 'Telefone confirmado. Seu teste grátis de 30 dias começou.';
+      _message = 'Telefone confirmado. Seu teste grátis de 7 dias começou.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
       rethrow;
