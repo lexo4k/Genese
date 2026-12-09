@@ -134,7 +134,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         Text(_register ? 'Crie sua conta' : 'Entre para assistir', style: AppTypography.displayStyle(size: 27)),
         const SizedBox(height: Insets.xs),
         Text(
-          _register ? 'Cada conta recebe 30 dias de acesso grátis, sem cartão.' : 'Entre com seu e-mail ou telefone e continue de onde parou.',
+          _register ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.' : 'Entre com seu e-mail ou telefone e continue de onde parou.',
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
         const SizedBox(height: Insets.lg),
