@@ -90,7 +90,7 @@ jobs:
       - name: Assemble the public TelaViva site
         shell: bash
         run: |
-          mkdir -p site/public
+          mkdir -p site/public public
           touch site/.nojekyll site/public/.nojekyll .nojekyll public/.nojekyll
           cp -a build/web/. site/public/
           cp site/public/index.html site/public/404.html
@@ -110,7 +110,6 @@ jobs:
           </body>
           </html>
           HTML
-          mkdir -p public
           cp -a build/web/. public/
           cp site/index.html index.html
       - name: Publish branch-root fallback for GitHub Pages
