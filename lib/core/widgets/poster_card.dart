@@ -40,11 +40,11 @@ class PosterCard extends HookWidget {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => hovered.value = true,
         onExit: (_) => hovered.value = false,
-        child: Focus(
+        child: InkWell(
+          onTap: onTap,
           onFocusChange: (value) => focused.value = value,
-          child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedContainer(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          child: AnimatedContainer(
               duration: Motion.base,
               curve: Curves.easeOutCubic,
               width: width,
@@ -110,7 +110,6 @@ class PosterCard extends HookWidget {
                 ],
               ),
             ),
-          ),
         ),
       ),
     );
