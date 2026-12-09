@@ -23,6 +23,7 @@ class ViewerAccessRepository extends ChangeNotifier {
 
   static const _accessKey = 'telaviva.viewer.access';
   static const _refreshKey = 'telaviva.viewer.refresh';
+  static const _identifierKey = 'telaviva.viewer.identifier';
 
   String? _accessToken;
   String? _refreshToken;
@@ -42,6 +43,8 @@ class ViewerAccessRepository extends ChangeNotifier {
   String? get message => _message;
   String get displayName => (_user?['displayName'] as String?)?.trim() ?? '';
   String? get email => _user?['email'] as String?;
+  String get rememberedIdentifier =>
+      _preferences.getString(_identifierKey) ?? '';
   String? get phone => _user?['phone'] as String?;
   String? get userId => _user?['id'] as String?;
   String? get expiresAt => _entitlement?['vip_expires_at'] as String?;
@@ -119,6 +122,7 @@ class ViewerAccessRepository extends ChangeNotifier {
         data: body,
       );
       final data = response.data ?? const <String, dynamic>{};
+      await _rememberIdentifier(value);
       if (data['access_token'] is String &&
           data['refresh_token'] is String) {
         await _saveSession(data);
@@ -225,6 +229,7 @@ class ViewerAccessRepository extends ChangeNotifier {
         },
       );
       final data = response.data ?? const <String, dynamic>{};
+      await _rememberIdentifier(value);
       await _saveSession(data);
       await _loadViewer();
       _message = 'Acesso confirmado.';
@@ -234,6 +239,18 @@ class ViewerAccessRepository extends ChangeNotifier {
     } finally {
       _setLoading(false);
     }
+  }
+
+  Future<void> _rememberIdentifier(String identifier) async {
+    final value = identifier.trim();
+    if (value.isNotEmpty) {
+      await _preferences.setString(_identifierKey, value);
+    }
+  }
+
+  Future<void> clearRememberedIdentifier() async {
+    await _preferences.remove(_identifierKey);
+    notifyListeners();
   }
 
   Future<void> _saveSession(Map<String, dynamic> data) async {
