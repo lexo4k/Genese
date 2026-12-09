@@ -221,20 +221,6 @@ class ViewerAccessRepository extends ChangeNotifier {
     _serverActive = data['active'] == true;
   }
 
-  Future<String> createCheckout() async {
-    final token = _accessToken;
-    if (token == null) throw StateError('Entre na sua conta para continuar.');
-    final response = await _auth.post<Map<String, dynamic>>(
-      '/functions/v1/telaviva-checkout',
-      options: Options(headers: {'Authorization': 'Bearer $token'}),
-    );
-    final url = response.data?['url'];
-    if (url is! String || !url.startsWith('https://')) {
-      throw StateError('O checkout não retornou um endereço válido.');
-    }
-    return url;
-  }
-
   Future<List<Map<String, dynamic>>> loadAdminUsers() async {
     final token = _accessToken;
     if (token == null || !isAdmin) {
