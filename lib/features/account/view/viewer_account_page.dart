@@ -70,17 +70,19 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     }
   }
 
-  Future<void> _checkout(ViewerAccessRepository access) async {
-    setState(() => _busy = true);
-    try {
-      final url = await access.createCheckout();
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    } on Object catch (error) {
+  Future<void> _requestRenewal(ViewerAccessRepository access) async {
+    final subject = Uri.encodeComponent('Renovação VIP TelaViva');
+    final body = Uri.encodeComponent(
+      'Olá! Quero renovar meu acesso VIP por mais 30 dias.\n'
+      'Conta: ${access.email ?? access.phone ?? 'não informado'}\n'
+      'ID: ${access.userId ?? 'não informado'}\n'
+      'Valor informado no aplicativo: R\$ 17,90.',
+    );
+    final uri = Uri.parse('mailto:telaviva09@gmail.com?subject=$subject&body=$body');
+    if (!await launchUrl(uri)) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        const SnackBar(content: Text('Envie uma mensagem para telaviva09@gmail.com para solicitar a renovação.')),
       );
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -225,13 +227,37 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           ),
         ),
         const SizedBox(height: Insets.lg),
-        if (!access.active)
-          FilledButton(
-            onPressed: _busy ? null : () => _checkout(access),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink, padding: const EdgeInsets.symmetric(vertical: 15)),
-            child: _busy ? const CircularProgressIndicator(strokeWidth: 2) : const Text('Continuar por R\$ 17,90 · 30 dias'),
-          )
-        else
+        if (!access.active) ...[
+          Container(
+            padding: const EdgeInsets.all(Insets.md),
+            decoration: BoxDecoration(
+              color: AppColors.ink,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.lamp.withValues(alpha: 0.55)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Renove seu acesso', style: AppTypography.displayStyle(size: 17)),
+                const SizedBox(height: Insets.xs),
+                Text(
+                  'A renovação é feita diretamente com o atendimento, fora do aplicativo. O plano custa R\$ 17,90 por mais 30 dias. Depois da confirmação do pagamento, a equipe libera seu VIP manualmente.',
+                  style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim),
+                ),
+                const SizedBox(height: Insets.md),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _busy ? null : () => _requestRenewal(access),
+                    icon: const Icon(Icons.mail_outline_rounded),
+                    label: const Text('Solicitar renovação'),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink, padding: const EdgeInsets.symmetric(vertical: 14)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else
           OutlinedButton.icon(onPressed: access.refreshViewer, icon: const Icon(Icons.refresh_rounded), label: const Text('Atualizar validade')),
         if (access.isAdmin) ...[
           const SizedBox(height: Insets.md),
