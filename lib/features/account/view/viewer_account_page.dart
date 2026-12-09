@@ -122,6 +122,9 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   @override
   Widget build(BuildContext context) {
     final access = context.read<ViewerAccessRepository>();
+    if (_identifier.text.isEmpty && access.rememberedIdentifier.isNotEmpty) {
+      _identifier.text = access.rememberedIdentifier;
+    }
     return Scaffold(
       backgroundColor: AppColors.ink,
       appBar: AppBar(
@@ -207,6 +210,29 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             ),
           ),
         ),
+        if (!_register && access.rememberedIdentifier.isNotEmpty) ...[
+          const SizedBox(height: Insets.xs),
+          Row(
+            children: [
+              const Icon(Icons.bookmark_added_outlined, size: 15, color: AppColors.lamp),
+              const SizedBox(width: Insets.xs),
+              Expanded(
+                child: Text(
+                  'Conta lembrada neste dispositivo. Sua senha não fica salva.',
+                  style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
+                ),
+              ),
+              TextButton(
+                onPressed: _busy ? null : () async {
+                  await access.clearRememberedIdentifier();
+                  _identifier.clear();
+                  if (mounted) setState(() {});
+                },
+                child: const Text('Limpar'),
+              ),
+            ],
+          ),
+        ],
         if (access.pendingPhone) ...[
           const SizedBox(height: Insets.md),
           Text(
