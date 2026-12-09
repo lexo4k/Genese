@@ -128,8 +128,9 @@ class _CompactBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              GestureDetector(
+              InkWell(
                 onTap: () => context.go('/'),
+                borderRadius: BorderRadius.circular(Radii.sm),
                 child: const Wordmark(size: 19),
               ),
               const Spacer(),
@@ -210,8 +211,9 @@ class _AvatarButton extends StatelessWidget {
         label: 'Perfil e configurações',
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: GestureDetector(
+          child: InkWell(
             onTap: () => context.go('/account'),
+            customBorder: const CircleBorder(),
             child: UserAvatar(size: size),
           ),
         ),
@@ -228,8 +230,9 @@ class _WordmarkLink extends StatelessWidget {
       label: 'TelaViva, ir para o início',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: InkWell(
           onTap: () => context.go('/'),
+          borderRadius: BorderRadius.circular(Radii.sm),
           child: const Wordmark(),
         ),
       ),
@@ -251,8 +254,9 @@ class _RailLink extends HookWidget {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => hovered.value = true,
       onExit: (_) => hovered.value = false,
-      child: GestureDetector(
+      child: InkWell(
         onTap: () => context.go(destination.path),
+        borderRadius: BorderRadius.circular(Radii.sm),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Insets.sm,
@@ -297,8 +301,9 @@ class _SearchAffordance extends StatelessWidget {
       message: 'Pesquisar no TelaViva',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: InkWell(
           onTap: () => openSearchOverlay(context),
+          borderRadius: BorderRadius.circular(Radii.sm),
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: Insets.sm,
