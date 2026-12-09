@@ -147,7 +147,9 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(Insets.lg),
-                    child: access.authenticated ? _accountContent(access) : _authContent(access),
+                    child: access.passwordRecoveryPending
+                        ? _authContent(access)
+                        : (access.authenticated ? _accountContent(access) : _authContent(access)),
                   ),
                 ),
               ),
