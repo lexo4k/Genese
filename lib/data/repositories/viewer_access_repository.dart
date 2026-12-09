@@ -28,6 +28,7 @@ class ViewerAccessRepository extends ChangeNotifier {
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _entitlement;
   bool _serverActive = false;
+  bool _passwordRecoveryPending = false;
   bool _loading = true;
   String? _message;
 
@@ -42,7 +43,8 @@ class ViewerAccessRepository extends ChangeNotifier {
   String? get expiresAt => _entitlement?['vip_expires_at'] as String?;
   DateTime? get expiryDate =>
       expiresAt == null ? null : DateTime.tryParse(expiresAt!);
-  bool get active => _serverActive && (expiryDate?.isAfter(DateTime.now().toUtc()) ?? false);
+  bool get active => _serverActive;
+  bool get passwordRecoveryPending => _passwordRecoveryPending;
   bool get isTrial => _entitlement?['last_payment_at'] == null;
   bool get isAdmin => email?.toLowerCase() == 'telaviva09@gmail.com';
   int get daysRemaining {
@@ -57,6 +59,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       final callback = Uri.splitQueryString(Uri.base.fragment);
       if (callback['access_token'] is String &&
           callback['refresh_token'] is String) {
+        _passwordRecoveryPending = callback['type'] == 'recovery';
         await _saveSession({
           'access_token': callback['access_token'],
           'refresh_token': callback['refresh_token'],
@@ -143,6 +146,54 @@ class ViewerAccessRepository extends ChangeNotifier {
       _pendingPhone = null;
       await _loadViewer();
       _message = 'Telefone confirmado. Seu teste grátis de 7 dias começou.';
+    } on DioException catch (error) {
+      _message = _errorMessage(error);
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> requestPasswordReset({required String identifier}) async {
+    final value = identifier.trim().toLowerCase();
+    if (value.isEmpty || _looksLikePhone(value) || !value.contains('@')) {
+      throw ArgumentError('Informe o e-mail da conta para recuperar a senha.');
+    }
+    _setLoading(true);
+    try {
+      await _auth.post<void>(
+        '/auth/v1/recover',
+        queryParameters: {
+          'redirect_to': 'https://lexo4k.github.io/Genese/account',
+        },
+        data: {'email': value},
+      );
+      _message = 'Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha.';
+    } on DioException catch (error) {
+      _message = _errorMessage(error);
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> updatePassword({required String password}) async {
+    if (!_passwordRecoveryPending || _accessToken == null) {
+      throw StateError('Abra primeiro o link de recuperação enviado por e-mail.');
+    }
+    if (password.trim().length < 8) {
+      throw ArgumentError('A nova senha precisa ter pelo menos 8 caracteres.');
+    }
+    _setLoading(true);
+    try {
+      await _auth.put<void>(
+        '/auth/v1/user',
+        data: {'password': password},
+        options: Options(headers: {'Authorization': 'Bearer $_accessToken'}),
+      );
+      _passwordRecoveryPending = false;
+      await _loadViewer();
+      _message = 'Senha atualizada. Sua conta está pronta para uso.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
       rethrow;
@@ -288,6 +339,7 @@ class ViewerAccessRepository extends ChangeNotifier {
     _entitlement = null;
     _serverActive = false;
     _pendingPhone = null;
+    _passwordRecoveryPending = false;
     await _preferences.remove(_accessKey);
     await _preferences.remove(_refreshKey);
   }
