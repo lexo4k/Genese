@@ -404,9 +404,36 @@ class ViewerAccessRepository extends ChangeNotifier {
   String _errorMessage(DioException error) {
     final data = error.response?.data;
     if (data is Map) {
-      final message = data['msg'] ?? data['message'] ?? data['error_description'] ?? data['error'];
-      if (message is String && message.trim().isNotEmpty) return message;
+      for (final key in const ['msg', 'message', 'error_description', 'error', 'details', 'hint']) {
+        final value = data[key];
+        if (value is String && value.trim().isNotEmpty) {
+          final normalized = value.trim();
+          final lower = normalized.toLowerCase();
+          if (lower == 'invalid login credentials') {
+            return 'E-mail/telefone ou senha incorretos. Confira os dados e tente novamente.';
+          }
+          if (lower.contains('email not confirmed')) {
+            return 'Confirme o e-mail recebido antes de entrar.';
+          }
+          if (lower.contains('user already registered')) {
+            return 'Esta conta já existe. Entre com sua senha.';
+          }
+          if (lower.contains('password should be at least')) {
+            return 'A senha precisa ter pelo menos 8 caracteres.';
+          }
+          return normalized;
+        }
+      }
     }
-    return error.message ?? 'Não foi possível concluir a solicitação.';
+    final status = error.response?.statusCode;
+    if (status == 400) {
+      return 'O servidor recusou os dados enviados. Confira o e-mail/telefone e a senha e tente novamente.';
+    }
+    if (status == 401) return 'Sua sessão expirou. Entre novamente.';
+    if (status == 403) return 'Esta conta ainda não tem acesso ativo. Entre em contato com o atendimento.';
+    if (status != null && status >= 500) {
+      return 'O serviço de contas está temporariamente indisponível. Tente novamente em instantes.';
+    }
+    return 'Não foi possível concluir a solicitação. Verifique sua conexão e tente novamente.';
   }
 }
