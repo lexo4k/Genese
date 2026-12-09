@@ -109,7 +109,7 @@ abstract final class StreamSources {
     final sources = <StreamSource>[
       const StreamSource(
         id: 'myembed',
-        name: 'MyEmbed · player externo',
+        name: 'TelaViva Player',
         movieTemplate: 'https://myembed.biz/filme/{id}',
         tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
       ),
