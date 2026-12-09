@@ -37,9 +37,23 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      if (_register) {
+      if (_password.text.trim().length < 8) {
+        throw ArgumentError('A senha precisa ter pelo menos 8 caracteres.');
+      }
+      if (access.passwordRecoveryPending) {
+        await access.updatePassword(password: _password.text);
+      } else if (_register) {
+        if (_name.text.trim().isEmpty) {
+          throw ArgumentError('Informe seu nome para criar a conta.');
+        }
+        if (_identifier.text.trim().isEmpty) {
+          throw ArgumentError('Informe seu e-mail ou telefone.');
+        }
         await access.signUp(name: _name.text, identifier: _identifier.text, password: _password.text);
       } else {
+        if (_identifier.text.trim().isEmpty) {
+          throw ArgumentError('Informe seu e-mail ou telefone.');
+        }
         await access.signIn(identifier: _identifier.text, password: _password.text);
       }
       if (mounted && access.message != null) {
@@ -61,6 +75,25 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(access.message ?? 'Telefone confirmado.')),
       );
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _requestPasswordReset(ViewerAccessRepository access) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await access.requestPasswordReset(identifier: _identifier.text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(access.message ?? 'Verifique seu e-mail.')),
+        );
+      }
     } on Object catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
@@ -131,10 +164,19 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       children: [
         Text('TELAVIVA', style: AppTypography.monoStyle(size: 12, letterSpacing: 3, color: AppColors.lamp)),
         const SizedBox(height: Insets.md),
-        Text(_register ? 'Crie sua conta' : 'Entre para assistir', style: AppTypography.displayStyle(size: 27)),
+        Text(
+          access.passwordRecoveryPending
+              ? 'Defina uma nova senha'
+              : (_register ? 'Crie sua conta' : 'Entre para assistir'),
+          style: AppTypography.displayStyle(size: 27),
+        ),
         const SizedBox(height: Insets.xs),
         Text(
-          _register ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.' : 'Entre com seu e-mail ou telefone e continue de onde parou.',
+          access.passwordRecoveryPending
+              ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
+              : (_register
+                  ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.'
+                  : 'Entre com seu e-mail ou telefone e continue de onde parou.'),
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
         const SizedBox(height: Insets.lg),
@@ -142,14 +184,21 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           _field(_name, 'Seu nome', textInputAction: TextInputAction.next),
           const SizedBox(height: Insets.sm),
         ],
-        _field(_identifier, 'E-mail ou telefone com código do país', keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next),
-        const SizedBox(height: Insets.sm),
+        if (!access.passwordRecoveryPending) ...[
+          _field(
+            _identifier,
+            'E-mail ou telefone com código do país',
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: Insets.sm),
+        ],
         TextField(
           controller: _password,
           obscureText: _obscure,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _submit(access),
-          decoration: _decoration('Senha').copyWith(
+          decoration: _decoration(access.passwordRecoveryPending ? 'Nova senha' : 'Senha').copyWith(
             suffixIcon: IconButton(
               onPressed: () => setState(() => _obscure = !_obscure),
               icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
@@ -174,13 +223,31 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         FilledButton(
           onPressed: _busy ? null : () => _submit(access),
           style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink, padding: const EdgeInsets.symmetric(vertical: 15)),
-          child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_register ? 'Criar conta e iniciar teste grátis' : 'Entrar'),
+          child: _busy
+              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(
+                  access.passwordRecoveryPending
+                      ? 'Salvar nova senha'
+                      : (_register ? 'Criar conta e iniciar teste grátis' : 'Entrar'),
+                ),
         ),
-        const SizedBox(height: Insets.md),
-        TextButton(
-          onPressed: _busy ? null : () => setState(() => _register = !_register),
-          child: Text(_register ? 'Já tenho conta · Entrar' : 'Ainda não tenho conta · Criar conta', style: const TextStyle(color: AppColors.screen)),
-        ),
+        if (!access.passwordRecoveryPending && !_register) ...[
+          const SizedBox(height: Insets.xs),
+          TextButton(
+            onPressed: _busy ? null : () => _requestPasswordReset(access),
+            child: const Text('Esqueci minha senha'),
+          ),
+        ],
+        if (!access.passwordRecoveryPending) ...[
+          const SizedBox(height: Insets.md),
+          TextButton(
+            onPressed: _busy ? null : () => setState(() => _register = !_register),
+            child: Text(
+              _register ? 'Já tenho conta · Entrar' : 'Ainda não tenho conta · Criar conta',
+              style: const TextStyle(color: AppColors.screen),
+            ),
+          ),
+        ],
         const SizedBox(height: Insets.sm),
         Text(
           'O acesso é individual. Compartilhar o link do TelaViva não transfere o período VIP.',
