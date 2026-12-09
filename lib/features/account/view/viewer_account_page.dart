@@ -61,7 +61,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       }
     } on Object catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Text(access.message ?? 'Não foi possível concluir. Verifique os dados e tente novamente.')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -77,7 +77,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       );
     } on Object catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Text(access.message ?? 'Não foi possível concluir. Verifique os dados e tente novamente.')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -96,7 +96,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       }
     } on Object catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Text(access.message ?? 'Não foi possível concluir. Verifique os dados e tente novamente.')),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
