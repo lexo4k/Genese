@@ -75,7 +75,7 @@ class WatchPage extends StatelessWidget {
                       Text(
                         access.authenticated
                             ? 'Continue com mais 30 dias por R\$ 17,90.'
-                            : 'Crie sua conta e comece com 30 dias grátis.',
+                            : 'Crie sua conta e comece com 7 dias grátis.',
                         textAlign: TextAlign.center,
                         style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
                       ),
