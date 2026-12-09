@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,14 +45,15 @@ class ViewerAccessRepository extends ChangeNotifier {
   String? get expiresAt => _entitlement?['vip_expires_at'] as String?;
   DateTime? get expiryDate =>
       expiresAt == null ? null : DateTime.tryParse(expiresAt!);
-  bool get active => _serverActive;
+  bool get active => _serverActive &&
+      (expiryDate?.isAfter(DateTime.now().toUtc().add(_serverClockOffset)) ?? false);
   bool get passwordRecoveryPending => _passwordRecoveryPending;
   bool get isTrial => _entitlement?['last_payment_at'] == null;
   bool get isAdmin => email?.toLowerCase() == 'telaviva09@gmail.com';
   int get daysRemaining {
     final expiry = expiryDate;
     if (expiry == null) return 0;
-    final difference = expiry.difference(DateTime.now().toUtc()).inSeconds;
+    final difference = expiry.difference(DateTime.now().toUtc().add(_serverClockOffset)).inSeconds;
     return difference <= 0 ? 0 : (difference / 86400).ceil();
   }
 
@@ -270,6 +273,23 @@ class ViewerAccessRepository extends ChangeNotifier {
     _user = Map<String, dynamic>.from(user);
     _entitlement = Map<String, dynamic>.from(entitlement);
     _serverActive = data['active'] == true;
+    final serverTime = data['serverTime'];
+    final parsedServerTime =
+        serverTime is String ? DateTime.tryParse(serverTime) : null;
+    _serverClockOffset = parsedServerTime == null
+        ? Duration.zero
+        : parsedServerTime.toUtc().difference(DateTime.now().toUtc());
+    _entitlementRefreshTimer?.cancel();
+    _entitlementRefreshTimer = Timer.periodic(
+      const Duration(minutes: 5),
+      (_) async {
+        try {
+          await refreshViewer();
+        } on Object {
+          // Keep the server-synced expiry as a local fallback and retry next cycle.
+        }
+      },
+    );
   }
 
   Future<List<Map<String, dynamic>>> loadAdminUsers() async {
@@ -338,10 +358,20 @@ class ViewerAccessRepository extends ChangeNotifier {
     _user = null;
     _entitlement = null;
     _serverActive = false;
+    _serverClockOffset = Duration.zero;
+    _entitlementRefreshTimer?.cancel();
+    _entitlementRefreshTimer = null;
     _pendingPhone = null;
     _passwordRecoveryPending = false;
     await _preferences.remove(_accessKey);
     await _preferences.remove(_refreshKey);
+  }
+
+  @override
+  void dispose() {
+    _entitlementRefreshTimer?.cancel();
+    _auth.close();
+    super.dispose();
   }
 
   void _setLoading(bool value) {
