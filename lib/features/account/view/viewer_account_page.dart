@@ -182,7 +182,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
         const SizedBox(height: Insets.lg),
-        if (_register) ...[
+        if (_register && !access.passwordRecoveryPending) ...[
           _field(_name, 'Seu nome', textInputAction: TextInputAction.next),
           const SizedBox(height: Insets.sm),
         ],
