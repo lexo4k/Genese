@@ -11,13 +11,19 @@ import 'package:mocktail/mocktail.dart';
 class _MockTmdbRepository extends Mock implements TmdbRepository {}
 
 void main() {
-  MediaItem item(int id, {String? backdrop, String overview = 'Synopsis.'}) =>
+  MediaItem item(
+    int id, {
+    String? backdrop,
+    String overview = 'Synopsis.',
+    DateTime? releaseDate,
+  }) =>
       MediaItem(
         id: id,
         type: MediaType.movie,
         title: 'Title $id',
         backdropPath: backdrop,
         overview: overview,
+        releaseDate: releaseDate,
       );
 
   late TmdbRepository repository;
@@ -41,9 +47,18 @@ void main() {
     );
     when(
       () => repository.movies(any(), page: any(named: 'page')),
-    ).thenAnswer(
-      (_) async => MediaPage(items: [item(10)], page: 1, totalPages: 1),
-    );
+    ).thenAnswer((invocation) async {
+      final feed = invocation.positionalArguments.first as MovieFeed;
+      final today = DateTime.now();
+      final releaseDate = feed == MovieFeed.nowPlaying
+          ? today.subtract(const Duration(days: 2))
+          : today.add(const Duration(days: 30));
+      return MediaPage(
+        items: [item(10, releaseDate: releaseDate)],
+        page: 1,
+        totalPages: 1,
+      );
+    });
     when(
       () => repository.series(any(), page: any(named: 'page')),
     ).thenAnswer(
@@ -82,6 +97,14 @@ void main() {
       verify: (bloc) {
         expect(bloc.state.status, HomeStatus.ready);
         expect(bloc.state.rails, hasLength(8));
+        final released = bloc.state.rails.firstWhere(
+          (r) => r.title == 'Filmes já lançados',
+        );
+        expect(released.items.map((e) => e.id), [10]);
+        final upcoming = bloc.state.rails.firstWhere(
+          (r) => r.title == 'Próximas estreias',
+        );
+        expect(upcoming.items.map((e) => e.id), [10]);
         // "See all" preserves the Brazilian region filter from the rail.
         final brazilian = bloc.state.rails.firstWhere(
           (r) => r.title == 'Cinema brasileiro recente',
