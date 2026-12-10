@@ -155,8 +155,8 @@ abstract final class StreamSources {
       const StreamSource(
         id: 'streambetter',
         name: 'StreamBetter · Player 3',
-        movieTemplate: 'https://streambetter.me/filme/{id}',
-        tvTemplate: 'https://streambetter.me/serie/{id}/{season}/{episode}',
+        movieTemplate: 'https://streambetter.me/filme/{id}?fonte=dublado',
+        tvTemplate: 'https://streambetter.me/serie/{id}/{season}/{episode}?fonte=dublado',
         channelTemplate: 'https://streambetter.me/canal/{name}',
         gameTemplate: 'https://streambetter.me/jogo/{name}',
         eventTemplate: 'https://streambetter.me/evento/{slug}',
