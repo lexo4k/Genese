@@ -30,7 +30,7 @@ abstract final class AppConfig {
 
   static const mediaSourceBaseUrl = String.fromEnvironment(
     'TELAVIVA_MEDIA_SOURCE_URL',
-    defaultValue: 'https://telaviva-media-source.onrender.com',
+    defaultValue: '',
   );
 
   static const tmdbBaseUrl = 'https://api.themoviedb.org/3';
