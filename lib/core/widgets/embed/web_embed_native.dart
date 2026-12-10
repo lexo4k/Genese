@@ -38,6 +38,11 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
     final platformController = _controller.platform;
     if (platformController is AndroidWebViewController) {
       await platformController.setMediaPlaybackRequiresUserGesture(false);
+      // Embedded providers often start the actual video with window.open().
+      // Keep popups in this WebView instead of spawning an unsupported window.
+      await platformController.setJavaScriptCanOpenWindowsAutomatically(true);
+      await platformController.setSupportMultipleWindows(false);
+      await platformController.setDomStorageEnabled(true);
     }
 
     await _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
