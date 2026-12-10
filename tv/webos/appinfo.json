@@ -1,0 +1,14 @@
+{
+  "id": "com.telaviva.app",
+  "version": "1.0.0",
+  "vendor": "TelaViva",
+  "type": "web",
+  "main": "index.html",
+  "title": "TelaViva",
+  "icon": "icon.png",
+  "largeIcon": "icon.png",
+  "resolution": "1920x1080",
+  "transparent": false,
+  "bgColor": "#080809",
+  "splashBackground": "#080809"
+}
