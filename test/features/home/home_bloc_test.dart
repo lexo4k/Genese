@@ -73,6 +73,14 @@ void main() {
       (_) async => MediaPage(items: [item(20)], page: 1, totalPages: 1),
     );
     when(
+      () => repository.movies(any(), page: any(named: 'page')),
+    ).thenAnswer(
+      (_) async => const MediaPage.empty(),
+    );
+    when(
+      () => repository.partnerCatalog(),
+    ).thenAnswer((_) async => <MediaItem>[]);
+    when(
       () => repository.discover(
         any(),
         page: any(named: 'page'),
