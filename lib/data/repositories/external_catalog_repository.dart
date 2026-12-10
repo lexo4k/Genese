@@ -51,7 +51,7 @@ class ExternalCatalogRepository {
           .whereType<String>()
           .where((id) => id.startsWith('tt'))
           .toSet();
-      return _resolveImdb(ids);
+      return await _resolveImdb(ids);
     } on Object {
       return const [];
     }
@@ -72,7 +72,7 @@ class ExternalCatalogRepository {
           .whereType<String>()
           .where((id) => id.startsWith('tt'))
           .toSet();
-      return _resolveImdb(ids);
+      return await _resolveImdb(ids);
     } on Object {
       return const [];
     }
@@ -102,7 +102,7 @@ class ExternalCatalogRepository {
         final imdb = entry['imdbId'];
         if (imdb is String && imdb.startsWith('tt')) ids.add(imdb);
       }
-      return _resolveImdb(ids);
+      return await _resolveImdb(ids);
     } on Object {
       _tvdbLogin = null;
       return const [];
