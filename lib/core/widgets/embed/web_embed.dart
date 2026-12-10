@@ -8,7 +8,7 @@ import 'package:telaviva/core/widgets/embed/web_embed_stub.dart'
 
 enum PlaybackAddressKind {
   progressive, hls, dash, providerPage, unknownHttp, nativeStream,
-  unsupportedProtocol, unavailableProvider, invalid,
+  unsupportedProtocol, invalid,
 }
 
 /// Routes direct media to the in-app player and provider pages to their
@@ -36,12 +36,6 @@ class WebEmbed extends StatelessWidget {
     if (scheme == 'file') return kIsWeb
         ? PlaybackAddressKind.unsupportedProtocol : PlaybackAddressKind.progressive;
     if (uri.host.isEmpty) return PlaybackAddressKind.invalid;
-    final host = uri.host.toLowerCase();
-    // Block every route on the retired host, including paths that resemble
-    // direct HLS/MP4 media URLs.
-    if (host == 'myembed.biz' || host.endsWith('.myembed.biz')) {
-      return PlaybackAddressKind.unavailableProvider;
-    }
     if (_nativeProtocols.contains(scheme)) return PlaybackAddressKind.nativeStream;
     if (scheme != 'http' && scheme != 'https') return PlaybackAddressKind.unsupportedProtocol;
     final path = uri.path.toLowerCase();
@@ -55,7 +49,7 @@ class WebEmbed extends StatelessWidget {
     final knownPlayerPath = path.contains('/embed/') || path.contains('/player/') ||
       path.startsWith('/filme/') || path.startsWith('/serie/');
     final knownVideoSite = host == 'youtube.com' || host.endsWith('.youtube.com') || host == 'youtu.be';
-    const providerHosts = {'pluto.tv','plex.tv','play.mercadolivre.com.br',
+    const providerHosts = {'myembed.biz','pluto.tv','plex.tv','play.mercadolivre.com.br',
       'globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
     final knownProviderHost = providerHosts.any((domain)=>host==domain||host.endsWith('.$domain'));
     if (knownPlayerPath || knownVideoSite || knownProviderHost) return PlaybackAddressKind.providerPage;
@@ -90,11 +84,6 @@ class WebEmbed extends StatelessWidget {
         return _MediaFirstFallback(url:url,headers:headers,onPlaybackError:onPlaybackError);
       case PlaybackAddressKind.providerPage:
         return impl.buildEmbed(url, onPlaybackError: onPlaybackError);
-      case PlaybackAddressKind.unavailableProvider:
-        return const _SourceDiagnostic(
-          title: 'Fonte desativada',
-          detail: 'Este endereço deixou de ser um reprodutor de vídeo confiável e foi bloqueado.',
-        );
       case PlaybackAddressKind.unsupportedProtocol:
         return const _SourceDiagnostic(title:'Protocolo não suportado',
           detail:'O endereço usa um protocolo que não está habilitado nesta plataforma.');
