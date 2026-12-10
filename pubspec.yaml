@@ -31,6 +31,7 @@ dependencies:
   web: ^1.1.1
   video_player: ^2.10.1
   webview_flutter: ^4.13.0
+  webview_flutter_wkwebview: ^3.22.0
 
 dev_dependencies:
   bloc_lint: ^0.4.1
