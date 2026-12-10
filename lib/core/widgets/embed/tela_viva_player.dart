@@ -93,7 +93,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       _hasRequestedSource = true;
       await _player
           .open(Media(widget.url, httpHeaders: widget.headers))
-          .timeout(const Duration(seconds: 12));
+          .timeout(const Duration(seconds: 25));
       if (!mounted || generation != _openGeneration) return;
       // Audio-track discovery must never hold up video startup. Apply the
       // preferred Brazilian Portuguese track in the background if available.
