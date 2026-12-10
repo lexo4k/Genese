@@ -59,13 +59,6 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
               (uri.scheme != 'https' && uri.scheme != 'http')) {
             return NavigationDecision.prevent;
           }
-          if (uri.host == 'myembed.biz' ||
-              uri.host.endsWith('.myembed.biz')) {
-            _reportPlaybackError(
-              'A antiga fonte MyEmbed não está mais disponível como player.',
-            );
-            return NavigationDecision.prevent;
-          }
           return NavigationDecision.navigate;
         },
         onPageFinished: (_) {
