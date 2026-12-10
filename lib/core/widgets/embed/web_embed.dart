@@ -104,12 +104,25 @@ class _MediaFirstFallback extends StatefulWidget {
 }
 class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
   bool _useProviderEmbed=false;
-  @override Widget build(BuildContext context) {
-    if(_useProviderEmbed)return impl.buildEmbed(widget.url);
-    return TelaVivaPlayer(url:widget.url,headers:widget.headers,onPlaybackError:(error){
-      widget.onPlaybackError?.call(error);
-      if(widget.onPlaybackError==null&&mounted)setState(()=>_useProviderEmbed=true);
-    });
+
+  void _switchToProvider(String error) {
+    if (!mounted || _useProviderEmbed) return;
+    setState(() => _useProviderEmbed = true);
+    widget.onPlaybackError?.call(error);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_useProviderEmbed) return impl.buildEmbed(widget.url);
+    final onError = _switchToProvider;
+    if (kIsWeb) {
+      return impl.buildMediaPlayer(widget.url, onPlaybackError: onError);
+    }
+    return TelaVivaPlayer(
+      url: widget.url,
+      headers: widget.headers,
+      onPlaybackError: onError,
+    );
   }
 }
 class _SourceDiagnostic extends StatelessWidget {
