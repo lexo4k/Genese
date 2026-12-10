@@ -100,3 +100,13 @@ Abra `https://lexo4k.github.io/Genese/` no Safari, toque em Compartilhar e escol
 
 Em Android TV / Google TV compatível, instale o APK Android por transferência USB ou por um método de sideload permitido pelo aparelho. Em Samsung, LG e outras TVs sem Android, abra `https://lexo4k.github.io/Genese/` no navegador integrado. A opção de adicionar à tela inicial e o suporte a vídeo variam por fabricante, modelo e versão do sistema; quando o navegador não oferece suporte ao Flutter Web ou ao formato do vídeo, a TV não será compatível com a PWA.
 
+### Gerar o IPA nativo assinado para iPhone/iPad
+
+O workflow manual `.github/workflows/telaviva-ios-signed.yml` gera um IPA de distribuição App Store Connect. Antes de executá-lo, configure em **GitHub → Settings → Secrets and variables → Actions** os seguintes *repository secrets*:
+
+- `IOS_CERTIFICATE_P12_BASE64`: certificado Apple Distribution exportado em formato P12 e convertido para Base64.
+- `IOS_CERTIFICATE_PASSWORD`: senha usada ao exportar o P12.
+- `IOS_PROVISIONING_PROFILE_BASE64`: provisioning profile App Store para o identificador `com.telaviva.app`, convertido para Base64.
+- `APPLE_TEAM_ID`: Team ID da conta Apple Developer proprietária do certificado e do perfil.
+
+A conta precisa estar inscrita no Apple Developer Program. O certificado e o perfil devem pertencer à mesma equipe e o perfil deve corresponder ao Bundle ID `com.telaviva.app`. Não envie certificados, senhas, chaves privadas ou perfis por chat nem os grave no repositório. Depois de cadastrar os secrets, execute **Actions → TelaViva iOS signed IPA → Run workflow**. O arquivo `telaviva-ios-signed-ipa` será publicado como artifact da execução. A exportação App Store Connect gera o pacote para envio ao App Store Connect/TestFlight; a disponibilização pelo TestFlight ou App Store ainda exige a configuração e aprovação da Apple.
