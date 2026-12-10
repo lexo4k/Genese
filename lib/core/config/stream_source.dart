@@ -15,6 +15,9 @@ class StreamSource extends Equatable {
     required this.movieTemplate,
     required this.tvTemplate,
     this.headers = const {},
+    this.channelTemplate = '',
+    this.gameTemplate = '',
+    this.eventTemplate = '',
   });
 
   factory StreamSource.fromJson(Map<String, dynamic> json) {
@@ -38,6 +41,9 @@ class StreamSource extends Equatable {
       movieTemplate: _validTemplate(json['movie']),
       tvTemplate: _validTemplate(json['tv']),
       headers: Map.unmodifiable(headers),
+      channelTemplate: _validTemplate(json['channel']),
+      gameTemplate: _validTemplate(json['game']),
+      eventTemplate: _validTemplate(json['event']),
     );
   }
 
@@ -46,6 +52,9 @@ class StreamSource extends Equatable {
   final String movieTemplate;
   final String tvTemplate;
   final Map<String, String> headers;
+  final String channelTemplate;
+  final String gameTemplate;
+  final String eventTemplate;
 
   String? movieUrl(int tmdbId) {
     if (movieTemplate.isEmpty) return null;
@@ -63,9 +72,24 @@ class StreamSource extends Equatable {
         .replaceAll('{episode}', episode.toString());
   }
 
+  String? channelUrl(String name) => _fillSlug(channelTemplate, name);
+
+  String? gameUrl(String name) => _fillSlug(gameTemplate, name);
+
+  String? eventUrl(String slug) => _fillSlug(eventTemplate, slug);
+
+  String? _fillSlug(String template, String value) {
+    if (template.isEmpty || value.trim().isEmpty) return null;
+    final slug = value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '-');
+    return template
+        .replaceAll('{name}', Uri.encodeComponent(slug))
+        .replaceAll('{slug}', Uri.encodeComponent(slug));
+  }
+
   /// A promotional URL is never a valid full-film/episode source.
   bool get isPromotional {
-    final value = '$id $name $movieTemplate $tvTemplate';
+    final value =
+        '$id $name $movieTemplate $tvTemplate $channelTemplate $gameTemplate $eventTemplate';
     return RegExp(
       r'(?:^|[\s._/?=&-])(trailer|teaser|promo|promotional|featurette|preview|sample|clip)(?:$|[\s._/?&#=-])',
       caseSensitive: false,
@@ -73,7 +97,16 @@ class StreamSource extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, name, movieTemplate, tvTemplate, headers];
+  List<Object?> get props => [
+        id,
+        name,
+        movieTemplate,
+        tvTemplate,
+        headers,
+        channelTemplate,
+        gameTemplate,
+        eventTemplate,
+      ];
 }
 
 String _validTemplate(Object? value) {
@@ -119,8 +152,17 @@ abstract final class StreamSources {
         movieTemplate: 'https://bingeapi.st/embed/movie/{id}',
         tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}',
       ),
+      const StreamSource(
+        id: 'streambetter',
+        name: 'StreamBetter · Player 3',
+        movieTemplate: 'https://streambetter.me/filme/{id}',
+        tvTemplate: 'https://streambetter.me/serie/{id}/{season}/{episode}',
+        channelTemplate: 'https://streambetter.me/canal/{name}',
+        gameTemplate: 'https://streambetter.me/jogo/{name}',
+        eventTemplate: 'https://streambetter.me/evento/{slug}',
+      ),
     ];
-    final ids = <String>{'myembed', 'bingeapi'};
+    final ids = <String>{'myembed', 'bingeapi', 'streambetter'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
@@ -158,7 +200,11 @@ abstract final class StreamSources {
         }
         final source = StreamSource.fromJson(json);
         if (source.isPromotional ||
-            (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty)) {
+            (source.movieTemplate.isEmpty &&
+                source.tvTemplate.isEmpty &&
+                source.channelTemplate.isEmpty &&
+                source.gameTemplate.isEmpty &&
+                source.eventTemplate.isEmpty)) {
           continue;
         }
         if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
