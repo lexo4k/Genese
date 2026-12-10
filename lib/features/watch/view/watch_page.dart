@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
@@ -224,17 +225,41 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (wide.value) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          _Stage(state: state, wide: true),
+          Positioned(
+            top: 12,
+            right: 12,
+            child: SafeArea(
+              child: Material(
+                color: Colors.black54,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'Sair da tela cheia',
+                  onPressed: () => wide.value = false,
+                  icon: const Icon(Icons.close_fullscreen_rounded),
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
           child: _PlayerBar(
             state: state,
-            wide: wide.value,
-            onToggleWide: () => wide.value = !wide.value,
+            wide: false,
+            onToggleWide: () => wide.value = true,
           ),
         ),
         SliverToBoxAdapter(
-          child: _Stage(state: state, wide: wide.value),
+          child: _Stage(state: state, wide: false),
         ),
         SliverToBoxAdapter(
           child: PagePadding(
@@ -317,7 +342,7 @@ class _PlayerBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Insets.md),
-              if (MediaQuery.sizeOf(context).width >= Breakpoints.compact) ...[
+              ...[
                 Tooltip(
                   message: wide ? 'Modo cinema' : 'Tela ampliada',
                   child: IconButton(
@@ -396,6 +421,11 @@ class _Stage extends StatelessWidget {
 
     // Phones get the full width; there is no room to be precious about it.
     if (isCompact) {
+      if (wide) {
+        return SizedBox.expand(
+          child: ColoredBox(color: Colors.black, child: picture),
+        );
+      }
       return ColoredBox(
         color: Colors.black,
         child: AspectRatio(aspectRatio: 16 / 9, child: picture),
