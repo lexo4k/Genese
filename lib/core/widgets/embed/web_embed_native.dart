@@ -172,7 +172,30 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 </html>
 ''');
     } else {
-      await _controller.loadRequest(Uri.parse(url));
+      // Provider endpoints such as StreamBetter are iframe-only. Loading
+      // them as the top-level WebView shows their "open inside iframe" page.
+      // Host them inside a real responsive iframe with fullscreen permissions.
+      final safeUrl = _escapeHtml(url);
+      await _controller.loadHtmlString('''
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+#frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
+</style>
+</head>
+<body>
+<iframe id="frame" src="$safeUrl"
+  allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"
+  allowfullscreen webkitallowfullscreen mozallowfullscreen
+  referrerpolicy="no-referrer-when-downgrade"></iframe>
+</body>
+</html>
+''');
     }
   }
 
