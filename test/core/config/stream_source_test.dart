@@ -138,10 +138,12 @@ void main() {
 
   group('StreamSources', () {
 
-    test('includes MyEmbed and BingeAPI movie and episode routes', () {
+    test('includes MyEmbed, BingeAPI, and StreamBetter movie and episode routes', () {
       final sources = StreamSources.all;
       final myEmbed = sources.firstWhere((item) => item.id == 'myembed');
       final bingeApi = sources.firstWhere((item) => item.id == 'bingeapi');
+      final streamBetter =
+          sources.firstWhere((item) => item.id == 'streambetter');
 
       expect(myEmbed.movieUrl(27205), 'https://myembed.biz/filme/27205');
       expect(
@@ -156,11 +158,35 @@ void main() {
         bingeApi.episodeUrl(1396, 2, 7),
         'https://bingeapi.st/embed/tv/1396/2/7',
       );
+      expect(
+        streamBetter.movieUrl(350),
+        'https://streambetter.me/filme/350',
+      );
+      expect(
+        streamBetter.episodeUrl(1416, 15, 4),
+        'https://streambetter.me/serie/1416/15/4',
+      );
+      expect(
+        streamBetter.channelUrl('ESPN Brasil'),
+        'https://streambetter.me/canal/espn-brasil',
+      );
+      expect(
+        streamBetter.gameUrl('Corinthians x Internacional'),
+        'https://streambetter.me/jogo/corinthians-x-internacional',
+      );
+      expect(
+        streamBetter.eventUrl('UFC JonJones vs Poatan'),
+        'https://streambetter.me/evento/ufc-jonjones-vs-poatan',
+      );
     });
 
     test('keeps the first-party origin opt-in by default', () {
       expect(StreamSources.all.any((item) => item.id == 'myembed'), isTrue);
       expect(StreamSources.all.any((item) => item.id == 'bingeapi'), isTrue);
+      expect(
+        StreamSources.all.any((item) => item.id == 'streambetter'),
+        isTrue,
+      );
       expect(
         StreamSources.all.any((item) => item.id == 'telaviva-origin'),
         isFalse,
