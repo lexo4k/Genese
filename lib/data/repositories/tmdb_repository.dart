@@ -253,6 +253,72 @@ class TmdbRepository {
     }
   }
 
+  /// Resolves StreamBetter's explicitly labelled hosted audio versions.
+  /// The provider key remains on the media server; expiring playback URLs are
+  /// fetched per title/session and never written to persistent storage.
+  Future<List<StreamSource>> streamBetterAudioSources({
+    required MediaType type,
+    required int tmdbId,
+    int? season,
+    int? episode,
+  }) async {
+    var origin = AppConfig.mediaSourceBaseUrl.trim();
+    while (origin.endsWith('/')) {
+      origin = origin.substring(0, origin.length - 1);
+    }
+    if (origin.isEmpty || tmdbId <= 0) return const [];
+    if (type == MediaType.tv && (season == null || episode == null)) {
+      return const [];
+    }
+    final path = type == MediaType.movie
+        ? '/v1/public/movie/$tmdbId/audio-sources'
+        : '/v1/public/tv/$tmdbId/$season/$episode/audio-sources';
+    try {
+      final response = await Dio(BaseOptions(
+        baseUrl: origin,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 12),
+        headers: const {'accept': 'application/json'},
+      )).get<Map<String, dynamic>>(path);
+      final entries = response.data?['items'];
+      if (entries is! List) return const [];
+      final sources = <StreamSource>[];
+      for (final raw in entries.whereType<Map<String, dynamic>>()) {
+        final id = raw['id'];
+        final name = raw['name'];
+        final audio = raw['audio'];
+        final mediaUrl = raw['url'];
+        if (id is! String ||
+            name is! String ||
+            audio is! String ||
+            mediaUrl is! String ||
+            !id.startsWith('streambetter-audio-') ||
+            !['dublado', 'legendado'].contains(audio)) {
+          continue;
+        }
+        final uri = Uri.tryParse(mediaUrl);
+        if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+          continue;
+        }
+        sources.add(StreamSource(
+          id: id,
+          name: name,
+          movieTemplate: type == MediaType.movie ? mediaUrl : '',
+          tvTemplate: type == MediaType.tv ? mediaUrl : '',
+        ));
+      }
+      sources.sort((a, b) {
+        final aDubbed = a.id.endsWith('-dublado');
+        final bDubbed = b.id.endsWith('-dublado');
+        return aDubbed == bDubbed ? 0 : (aDubbed ? -1 : 1);
+      });
+      return sources;
+    } on Object {
+      // Missing API credentials or a provider outage must not break embeds.
+      return const [];
+    }
+  }
+
   Future<List<MediaItem>> partnerCatalog({int limit = 60}) async {
     var origin = AppConfig.mediaSourceBaseUrl.trim();
     while (origin.endsWith('/')) {
