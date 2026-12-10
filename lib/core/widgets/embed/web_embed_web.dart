@@ -72,14 +72,14 @@ Widget _buildFrame(String url, {required bool media}) {
 
       if (media) {
         frame.setAttribute('sandbox',
-            'allow-scripts allow-same-origin allow-presentation');
+            'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
         frame.setAttribute('srcdoc', _playerDocument(url));
         _mediaFrames[viewType] = frame;
       } else {
         frame
           ..src = url
           ..setAttribute('sandbox',
-              'allow-scripts allow-same-origin allow-forms allow-presentation');
+              'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
       }
 
       frame.style
