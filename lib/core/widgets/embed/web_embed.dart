@@ -36,6 +36,12 @@ class WebEmbed extends StatelessWidget {
     if (scheme == 'file') return kIsWeb
         ? PlaybackAddressKind.unsupportedProtocol : PlaybackAddressKind.progressive;
     if (uri.host.isEmpty) return PlaybackAddressKind.invalid;
+    final host = uri.host.toLowerCase();
+    // Block every route on the retired host, including paths that resemble
+    // direct HLS/MP4 media URLs.
+    if (host == 'myembed.biz' || host.endsWith('.myembed.biz')) {
+      return PlaybackAddressKind.unavailableProvider;
+    }
     if (_nativeProtocols.contains(scheme)) return PlaybackAddressKind.nativeStream;
     if (scheme != 'http' && scheme != 'https') return PlaybackAddressKind.unsupportedProtocol;
     final path = uri.path.toLowerCase();
@@ -45,12 +51,6 @@ class WebEmbed extends StatelessWidget {
       '.m4a','.mp3','.aac','.flac','.ogg','.opus','.wav','.wma','.flv',
       '.mpeg','.mpg','.wmv','.3gp','.m2ts','.mts','.vob','.m3u'].any(path.endsWith)) {
       return PlaybackAddressKind.progressive;
-    }
-    final host = uri.host.toLowerCase();
-    // The former MyEmbed domain now serves an unrelated finance website.
-    // Never load it as a video provider or allow it to hijack the watch view.
-    if (host == 'myembed.biz' || host.endsWith('.myembed.biz')) {
-      return PlaybackAddressKind.unavailableProvider;
     }
     final knownPlayerPath = path.contains('/embed/') || path.contains('/player/') ||
       path.startsWith('/filme/') || path.startsWith('/serie/');
