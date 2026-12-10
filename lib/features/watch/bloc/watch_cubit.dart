@@ -248,10 +248,9 @@ class WatchCubit extends Cubit<WatchState> {
       ));
       if (sources.length == state.sources.length) return;
       final current = state.activeSource;
-      // A remembered origin preference must not silently replace the
-      // known-working MyEmbed route. The first-party HLS source is an
-      // alternative and is selected automatically only when the current
-      // source is absent, failed, or all configured sources were exhausted.
+      // A first-party HLS source is selected automatically only when there
+      // is no current source, the current source failed, or all sources were
+      // exhausted. A verified source already playing is never displaced.
       final shouldSelect = state.sourcesExhausted ||
           current == null ||
           _failedSourceIds.contains(current.id);
