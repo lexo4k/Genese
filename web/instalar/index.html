@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080809">
+<meta name="description" content="Instale ou abra o TelaViva na sua televisão.">
+<title>Instalar TelaViva</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#080809;color:#f7f5f4}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#351014 0,transparent 55%),#080809}
+main{width:min(920px,92vw);margin:auto;padding:42px 0 56px}
+.brand{font-weight:900;letter-spacing:-1.8px;font-size:clamp(28px,5vw,42px)}.brand b{color:#ed1932}
+.kicker{color:#ed1932;font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-top:42px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-1.5px;margin:12px 0}
+.lead{color:#b9b6b7;line-height:1.65;max-width:650px}
+.panel{margin-top:28px;padding:24px;border:1px solid #343033;border-radius:18px;background:#121113}
+.detect{display:flex;align-items:center;gap:12px;color:#d7d2d3;font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:#e51b32;box-shadow:0 0 16px #e51b32}
+h2{font-size:19px;margin:18px 0 8px}
+p{line-height:1.6;color:#b9b6b7}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:10px;text-decoration:none;font-weight:800}
+.primary{background:#e50920;color:white}.secondary{border:1px solid #4a4548;color:#f7f5f4}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px}
+.card{border:1px solid #343033;border-radius:14px;padding:17px;background:#101012}
+.card h3{margin:0 0 8px;font-size:16px}.card p{font-size:13px;margin:0}
+.note{font-size:12px;color:#898487;margin-top:24px}
+.hidden{display:none!important}
+</style>
+</head>
+<body><main>
+<div class="brand">TELA<b>VIVA</b></div>
+<div class="kicker">Instalação oficial</div>
+<h1>Seu TelaViva na televisão.</h1>
+<p class="lead">Este portal identifica a família do dispositivo e mostra o caminho compatível. Em algumas TVs, a experiência é aberta pelo navegador; outras exigem um pacote nativo assinado pelo fabricante.</p>
+<section class="panel">
+<div class="detect"><span class="dot"></span><span id="detected">Identificando o dispositivo…</span></div>
+<h2 id="headline">Acesse o TelaViva</h2>
+<p id="guidance">Escolha a opção compatível com sua televisão.</p>
+<div class="actions" id="actions">
+<a class="btn primary" href="../">Abrir TelaViva</a>
+<a class="btn secondary" href="https://github.com/lexo4k/Genese/actions/runs/48667017520/artifacts/16466560595">Pacote Android TV (ZIP)</a>
+</div>
+</section>
+<div class="cards">
+<article class="card"><h3>Android TV / Google TV</h3><p>Use o pacote Android TV quando disponível. O arquivo atual é publicado como ZIP do GitHub Actions; é necessário extrair o APK antes de instalar.</p></article>
+<article class="card"><h3>Amazon Fire TV</h3><p>O APK Android é uma versão candidata. A compatibilidade depende do modelo e da instalação por fonte externa.</p></article>
+<article class="card"><h3>Samsung Tizen</h3><p>Abra o TelaViva pelo navegador da TV. O instalador WGT nativo ainda precisa ser empacotado e assinado no Tizen Studio.</p></article>
+<article class="card"><h3>LG webOS</h3><p>Abra o TelaViva pelo navegador da TV. O instalador IPK nativo ainda precisa ser empacotado e assinado com as ferramentas webOS.</p></article>
+</div>
+<p class="note">A instalação nativa Samsung (WGT) e LG (IPK) ainda não está publicada. Este portal não instala pacotes automaticamente nem contorna as exigências de assinatura das plataformas.</p>
+</main>
+<script>
+(function(){
+ const ua=navigator.userAgent||"";
+ let device="Dispositivo não identificado", title="Acesse o TelaViva", guidance="Use Abrir TelaViva para iniciar pelo navegador. Se sua TV for Android/Google TV, o pacote Android é uma opção de instalação manual.";
+ if(/Tizen|SamsungBrowser/i.test(ua)){device="Samsung Smart TV · Tizen";title="Samsung: abrir pelo navegador";guidance="A versão nativa Tizen ainda não está publicada. Abra o TelaViva no navegador da TV; a instalação como aplicativo exige pacote WGT assinado."}
+ else if(/web0s|webos|NetCast/i.test(ua)){device="LG Smart TV · webOS";title="LG: abrir pelo navegador";guidance="A versão nativa webOS ainda não está publicada. Abra o TelaViva no navegador da TV; a instalação como aplicativo exige pacote IPK assinado."}
+ else if(/AFT|FireTV/i.test(ua)){device="Amazon Fire TV";title="Fire TV: versão Android candidata";guidance="O APK Android TV pode funcionar em modelos compatíveis. Baixe o ZIP, extraia o APK e instale por método permitido no seu aparelho."}
+ else if(/Android/i.test(ua)){device=/TV|BRAVIA|GoogleTV/i.test(ua)?"Android TV / Google TV":"Dispositivo Android";title="Android: pacote disponível";guidance="O pacote Android TV está disponível em ZIP. Extraia o APK antes de instalar; a compatibilidade varia conforme o dispositivo."}
+ else if(/SMART-TV|SmartTV|HbbTV/i.test(ua)){device="Smart TV · navegador";title="Abra pelo navegador da TV";guidance="Use Abrir TelaViva. Se a loja da sua TV não oferecer o app, o navegador é a alternativa atual."}
+ document.getElementById("detected").textContent=device;
+ document.getElementById("headline").textContent=title;
+ document.getElementById("guidance").textContent=guidance;
+})();
+</script>
+</body></html>
