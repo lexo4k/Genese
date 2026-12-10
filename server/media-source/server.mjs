@@ -484,7 +484,7 @@ async function handle(req, res) {
     }
   }
 
-  const streamBetterAudioMatch = url.pathname.match(/^\\/v1\\/public\\/(movie\\/(\\d+)|tv\\/(\\d+)\\/(\\d+)\\/(\\d+))\\/audio-sources$/);
+  const streamBetterAudioMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/audio-sources$/);
   if (req.method === 'GET' && streamBetterAudioMatch) {
     if (!process.env.STREAMBETTER_API_KEY) {
       return json(res, 503, { error: 'streambetter_api_key_not_configured' }, { 'cache-control': 'no-store' });
