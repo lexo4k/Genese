@@ -103,30 +103,70 @@ abstract final class StreamSources {
 
   static bool get isEmpty => all.isEmpty;
 
+  /// The first-party origin is offered only after the API confirms that the
+  /// exact title has a playable, rights-cleared asset. It is not a default
+  /// setting because most catalogue titles do not have an origin asset.
+  static StreamSource? get firstPartyOrigin {
+    final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
+      RegExp(r'/+
+    if (raw.isEmpty) return List.unmodifiable(sources);
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return List.unmodifiable(sources);
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final json = <String, dynamic>{
+          for (final entry in item.entries) entry.key.toString(): entry.value,
+        };
+        final id = json['id'];
+        final name = json['name'];
+        if (id is! String ||
+            name is! String ||
+            id.trim().isEmpty ||
+            name.trim().isEmpty) {
+          continue;
+        }
+        final source = StreamSource.fromJson(json);
+        if (source.isPromotional ||
+            (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty)) {
+          continue;
+        }
+        if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
+        sources.add(source);
+      }
+      return List.unmodifiable(sources);
+    } on Object {
+      return List.unmodifiable(sources);
+    }
+  }
+
+  static bool _isSafeHeaders(Map<String, String> headers) =>
+      headers.keys.every((key) =>
+          key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
+}
+),
+      '',
+    );
+    final uri = Uri.tryParse(origin);
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty) {
+      return null;
+    }
+    return StreamSource(
+      id: 'telaviva-origin',
+      name: 'TelaViva · Catálogo próprio',
+      movieTemplate: '$origin/v1/public/movie/{tmdbId}/master.m3u8',
+      tvTemplate: '$origin/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8',
+    );
+  }
+
   static List<StreamSource> _parse() {
     // No third-party player is assumed to be live. The former MyEmbed
     // hostname now resolves to an unrelated website, so it is not shipped as
-    // a default source. Only explicitly configured, reachable providers and
-    // the first-party licensed origin can be exposed to viewers.
+    // a default source. Only explicitly configured providers are listed.
     final sources = <StreamSource>[];
     final ids = <String>{};
-    final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
-      RegExp(r'/+$'),
-      '',
-    );
-    final originUri = Uri.tryParse(origin);
-    if (originUri != null &&
-        (originUri.scheme == 'https' || originUri.scheme == 'http') &&
-        originUri.host.isNotEmpty) {
-      sources.add(StreamSource(
-        id: 'telaviva-origin',
-        name: 'TelaViva · Catálogo próprio',
-        movieTemplate: '$origin/v1/public/movie/{tmdbId}/master.m3u8',
-        tvTemplate: '$origin/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8',
-      ));
-      ids.add('telaviva-origin');
-    }
-
     final raw = AppConfig.streamSourcesJson.trim();
     if (raw.isEmpty) return List.unmodifiable(sources);
     try {
