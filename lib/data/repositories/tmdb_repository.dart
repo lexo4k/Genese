@@ -132,9 +132,9 @@ class TmdbRepository {
   }
 
   static String _dateOnly(DateTime date) =>
-      '\${date.year.toString().padLeft(4, '0')}-'
-      '\${date.month.toString().padLeft(2, '0')}-'
-      '\${date.day.toString().padLeft(2, '0')}';
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 
   Future<MediaPage> series(SeriesFeed feed, {int page = 1}) =>
       _page('/tv/${feed.path}', page: page, fallbackType: MediaType.tv);
