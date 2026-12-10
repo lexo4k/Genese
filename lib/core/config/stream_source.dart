@@ -149,8 +149,8 @@ abstract final class StreamSources {
       const StreamSource(
         id: 'bingeapi',
         name: 'BingeAPI · Player 2',
-        movieTemplate: 'https://bingeapi.st/embed/movie/{id}',
-        tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}',
+        movieTemplate: 'https://bingeapi.st/embed/movie/{id}?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
+        tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
       ),
       const StreamSource(
         id: 'streambetter',
