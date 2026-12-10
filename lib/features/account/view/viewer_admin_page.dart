@@ -16,11 +16,19 @@ class ViewerAdminPage extends StatefulWidget {
 class _ViewerAdminPageState extends State<ViewerAdminPage> {
   late Future<List<Map<String, dynamic>>> _users;
   bool _busy = false;
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _users = context.read<ViewerAccessRepository>().loadAdminUsers();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   void _reload() {
@@ -83,13 +91,48 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
             child: Text('Não foi possível carregar as contas: ${snapshot.error}'),
           ));
           final users = snapshot.data ?? const [];
-          if (users.isEmpty) return const Center(child: Text('Nenhuma conta cadastrada.'));
+          final query = _query.trim().toLowerCase();
+          final filtered = users.where((user) {
+            if (query.isEmpty) return true;
+            final searchable = [
+              user['name'], user['email'], user['phone'], user['id'],
+            ].whereType<Object>().join(' ').toLowerCase();
+            return searchable.contains(query);
+          }).toList(growable: false);
           return ListView.separated(
             padding: const EdgeInsets.all(Insets.md),
-            itemCount: users.length,
+            itemCount: filtered.length + 1,
             separatorBuilder: (_, __) => const SizedBox(height: Insets.sm),
             itemBuilder: (context, index) {
-              final user = users[index];
+              if (index == 0) {
+                return TextField(
+                  controller: _search,
+                  onChanged: (value) => setState(() => _query = value),
+                  style: AppTypography.bodyStyle(size: 14, color: AppColors.emulsion),
+                  decoration: InputDecoration(
+                    hintText: 'Buscar por nome, e-mail, telefone ou ID',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _query.isEmpty ? null : IconButton(
+                      tooltip: 'Limpar busca',
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                    filled: true,
+                    fillColor: AppColors.soot,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)),
+                  ),
+                );
+              }
+              if (filtered.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Insets.xl),
+                  child: Center(child: Text(users.isEmpty ? 'Nenhuma conta cadastrada.' : 'Nenhuma conta encontrada.')),
+                );
+              }
+              final user = filtered[index - 1];
               final contact = user['email'] ?? user['phone'] ?? 'Sem contato';
               final payments = user['payments'] is List ? (user['payments'] as List).length : 0;
               return Container(
