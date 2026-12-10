@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 const isEmbedSupported = true;
 
@@ -36,7 +38,19 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController();
+    if (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      // WKWebView otherwise forces HTML5 video into its own mode and can
+      // reject inline playback inside provider iframes.
+      _controller = WebViewController.fromPlatformCreationParams(
+        WebKitWebViewControllerCreationParams(
+          allowsInlineMediaPlayback: true,
+          mediaTypesRequiringUserAction: const <PlaybackMediaTypes>{},
+        ),
+      );
+    } else {
+      _controller = WebViewController();
+    }
     _configuration = _configureController();
     unawaited(_load(widget.url));
   }
