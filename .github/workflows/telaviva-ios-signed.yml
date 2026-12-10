@@ -43,11 +43,33 @@ jobs:
         run: |
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/TelaViva.mobileprovision"
-          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' /dev/stdin <<< "$(security cms -D -i "$RUNNER_TEMP/TelaViva.mobileprovision")")
+          security cms -D -i "$RUNNER_TEMP/TelaViva.mobileprovision" > "$RUNNER_TEMP/TelaViva-profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/TelaViva-profile.plist")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/TelaViva-profile.plist")
           cp "$RUNNER_TEMP/TelaViva.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
 
       - name: Install Flutter dependencies
         run: flutter pub get
+
+      - name: Create export options
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>provisioningProfiles</key>
+            <dict><key>com.telaviva.app</key><string>$PROFILE_NAME</string></dict>
+            <key>destination</key><string>export</string>
+          </dict>
+          </plist>
+          PLIST
 
       - name: Build signed IPA
         env:
@@ -57,7 +79,7 @@ jobs:
           TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
         run: |
           flutter build ipa --release \
-            --export-options-plist=ios/ExportOptions.plist \
+            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
             --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
             --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
             --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" \
