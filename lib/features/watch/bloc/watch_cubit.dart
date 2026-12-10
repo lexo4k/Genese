@@ -260,9 +260,9 @@ class WatchCubit extends Cubit<WatchState> {
       ));
       if (sources.length == state.sources.length) return;
       final current = state.activeSource;
-      // A first-party HLS source is selected automatically only when there
-      // is no current source, the current source failed, or all sources were
-      // exhausted. A verified source already playing is never displaced.
+      // A verified dubbed version is preferred as soon as it is available,
+      // unless the viewer explicitly chose a player. Other partner sources
+      // only take over when there is no current source or it has failed.
       final dubbedIndex = sources.indexWhere(
         (item) => item.id == 'streambetter-audio-dublado',
       );
