@@ -137,12 +137,12 @@ void main() {
   });
 
   group('StreamSources', () {
-    test('keeps MyEmbed movie and episode routes available', () {
-      final source = StreamSources.all.firstWhere((item) => item.id == 'myembed');
-      expect(source.movieUrl(1487864), 'https://myembed.biz/filme/1487864');
+    test('does not activate the retired MyEmbed hostname by default', () {
       expect(
-        source.episodeUrl(1399, 2, 4),
-        'https://myembed.biz/serie/1399/2/4',
+        StreamSources.all.any((item) =>
+            item.movieTemplate.contains('myembed.biz') ||
+            item.tvTemplate.contains('myembed.biz')),
+        isFalse,
       );
     });
   });
