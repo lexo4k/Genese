@@ -187,12 +187,12 @@ button:hover{filter:brightness(1.07)}
  function showError(message){error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';try{parent.postMessage('TELAVIVA_PLAYBACK_ERROR:'+message,'*');}catch(_){}}
  function addOption(select,value,text){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.appendChild(o);}
  function audioPriority(track){
-   const lang=String(track.lang||'').toLowerCase().replaceAll('_','-');
-   const name=String(track.name||track.label||'').toLowerCase();
-   const meta=lang+' '+name;
-   if(/(^|[\\s_-])(pt-pt|portugal|european portuguese)([\\s_-]|\$)/.test(meta))return 0;
-   if(/pt-br|por-br|brazilian|brasil|brazil/.test(meta))return 300;
-   if(/(^|[\\s_-])(pt|por|portuguese|portugues)([\\s_-]|\$)/.test(meta))return 200;
+   const lang=String(track.lang||track.language||'').trim().toLowerCase().replaceAll('_','-');
+   const name=String(track.name||track.label||'').trim().toLowerCase();
+   const meta=(lang+' '+name).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+   if(/pt-pt|ptpt|portugal|european portuguese/.test(meta))return 0;
+   if(/pt-br|ptbr|por-br|porbr|brazilian|brasil|brazil|portugues do brasil/.test(meta))return 300;
+   if(/(^|[\s_-])(pt|por|portuguese|portugues)([\s_-]|$)/.test(meta))return 200;
    return 0;
  }
  function setupTracks(){
