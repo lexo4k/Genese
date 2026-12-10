@@ -14,7 +14,10 @@ final _mediaFrames = <String, web.HTMLIFrameElement>{};
 final _mediaErrorCallbacks = <String, ValueChanged<String>>{};
 bool _messageListenerRegistered = false;
 
-Widget buildEmbed(String url) => _buildFrame(url, media: false);
+Widget buildEmbed(
+  String url, {
+  ValueChanged<String>? onPlaybackError,
+}) => _buildFrame(url, media: false);
 
 /// Browser-native video surface with HLS.js track and quality selection.
 /// Playback errors are sent back to Flutter so the next source can be tried.
@@ -76,7 +79,7 @@ Widget _buildFrame(String url, {required bool media}) {
         frame
           ..src = url
           ..setAttribute('sandbox',
-              'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
+              'allow-scripts allow-same-origin allow-forms allow-presentation');
       }
 
       frame.style
