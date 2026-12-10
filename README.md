@@ -62,7 +62,7 @@ The `{id}` placeholder is populated with the catalogue item's TMDB ID, which the
 
 ## Features
 
-Home spotlight and trending rails; movie/series catalogue; advanced filters; multi-search; detail pages with cast, crew, seasons and episodes; recommendations; watchlist; watched history; continue watching; upcoming episodes; profile settings; random discovery; shareable deep links; configurable playback sources; responsive web, Android and iOS UI.
+Home spotlight and trending rails; separate "Filmes já lançados" (TMDB now-playing feed, filtered to dates up to today) and "Próximas estreias" (TMDB upcoming feed, filtered to future dates); movie/series catalogue; advanced filters; multi-search; detail pages with cast, crew, seasons and episodes; recommendations; watchlist; watched history; continue watching; upcoming episodes; profile settings; random discovery; shareable deep links; configurable playback sources; responsive web, Android and iOS UI.
 
 ## Setup
 
@@ -82,8 +82,8 @@ Upstream: https://github.com/iamnabink/Freeplix. Its MIT license and copyright n
 O projeto mantém uma única base Flutter para Android, iOS e Web:
 
 - **Android / Android TV:** o manifesto declara suporte opcional a Leanback, remove a exigência de touchscreen e registra a categoria `LEANBACK_LAUNCHER`. O mesmo APK pode ser instalado em dispositivos Android TV compatíveis.
-- **iPhone / iPad:** o projeto iOS está presente. O build de CI gera um artefato iOS sem assinatura para validação; instalação pública e distribuição pela App Store exigem assinatura Apple, identificador de bundle e conta Apple Developer.
-- **Samsung Tizen / LG webOS:** a versão Web/PWA é a rota comum para TVs com navegador compatível. Isso não equivale a um aplicativo nativo Tizen ou webOS publicado nas lojas; esses pacotes exigem projetos nativos, SDKs, testes em aparelhos e cadastro/aprovação dos fabricantes.
+- **iPhone / iPad:** a versão Web/PWA pode ser adicionada à Tela de Início pelo Safari agora. O app iOS nativo foi compilado sem assinatura apenas para validação; instalação nativa e App Store ainda exigem assinatura Apple, provisioning profile e conta Apple Developer.
+- **Samsung Tizen / LG webOS:** abra `https://lexo4k.github.io/Genese/` no navegador da TV se o modelo oferecer navegador compatível. O app não é ainda um pacote nativo Tizen/webOS instalado pela loja da TV; isso exige projetos e submissões separados.
 - **Outras Smart TVs:** usar a versão Web quando o navegador da TV oferecer suporte suficiente ao Flutter Web e ao player.
 
 ### Builds de CI
@@ -94,5 +94,9 @@ A geração de um IPA assinado, publicação na App Store, Samsung TV Store ou L
 
 ### Instalação no iPhone/iPad
 
-Abra a versão Web no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”. Isso instala a experiência PWA; não é o mesmo que instalar um app nativo da App Store.
+Abra `https://lexo4k.github.io/Genese/` no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”. Isso instala a experiência PWA no ícone da tela inicial; não é o mesmo que instalar um app nativo da App Store.
+
+### Instalação em Smart TVs
+
+Em Android TV / Google TV compatível, instale o APK Android por transferência USB ou por um método de sideload permitido pelo aparelho. Em Samsung, LG e outras TVs sem Android, abra `https://lexo4k.github.io/Genese/` no navegador integrado. A opção de adicionar à tela inicial e o suporte a vídeo variam por fabricante, modelo e versão do sistema; quando o navegador não oferece suporte ao Flutter Web ou ao formato do vídeo, a TV não será compatível com a PWA.
 
