@@ -137,13 +137,30 @@ void main() {
   });
 
   group('StreamSources', () {
-    test('does not activate the retired MyEmbed hostname by default', () {
+
+    test('includes MyEmbed and BingeAPI movie and episode routes', () {
+      final sources = StreamSources.all;
+      final myEmbed = sources.firstWhere((item) => item.id == 'myembed');
+      final bingeApi = sources.firstWhere((item) => item.id == 'bingeapi');
+
+      expect(myEmbed.movieUrl(27205), 'https://myembed.biz/filme/27205');
       expect(
-        StreamSources.all.any((item) =>
-            item.movieTemplate.contains('myembed.biz') ||
-            item.tvTemplate.contains('myembed.biz')),
-        isFalse,
+        myEmbed.episodeUrl(1396, 1, 1),
+        'https://myembed.biz/serie/1396/1/1',
       );
+      expect(
+        bingeApi.movieUrl(27205),
+        'https://bingeapi.st/embed/movie/27205',
+      );
+      expect(
+        bingeApi.episodeUrl(1396, 2, 7),
+        'https://bingeapi.st/embed/tv/1396/2/7',
+      );
+    });
+
+    test('keeps the first-party origin opt-in by default', () {
+      expect(StreamSources.all.any((item) => item.id == 'myembed'), isTrue);
+      expect(StreamSources.all.any((item) => item.id == 'bingeapi'), isTrue);
       expect(
         StreamSources.all.any((item) => item.id == 'telaviva-origin'),
         isFalse,
