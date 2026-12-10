@@ -42,7 +42,7 @@ void main() {
     },
   }, type: type);
 
-  test('mounts MyEmbed without waiting for optional origin availability', () async {
+  test('does not mount a retired external player while origin availability is pending', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -70,13 +70,15 @@ void main() {
     await cubit.load();
 
     expect(cubit.state.status, WatchStatus.ready);
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
 
-    await cubit.close();
     originCheck.complete(false);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.activeSource, isNull);
+    await cubit.close();
   });
 
-  test('adds each healthy partner source while keeping MyEmbed active', () async {
+  test('adds partner sources without replacing a verified first-party source', () async {
     final repository = _MockTmdbRepository();
     when(() => repository.detail(MediaType.movie, 603))
         .thenAnswer((_) async => detail());
@@ -110,11 +112,11 @@ void main() {
 
     expect(cubit.state.sources.map((source) => source.id),
         contains('partner-vip-play-asset-1'));
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource?.id, 'telaviva-origin');
     await cubit.close();
   });
 
-  test('does not replace MyEmbed with a remembered origin source', () async {
+  test('selects a remembered first-party source only after it is verified', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -141,11 +143,11 @@ void main() {
     );
 
     await cubit.load();
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
 
     originCheck.complete(true);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource?.id, 'telaviva-origin');
 
     await cubit.close();
   });
