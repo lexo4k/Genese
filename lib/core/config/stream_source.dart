@@ -109,12 +109,18 @@ abstract final class StreamSources {
     final sources = <StreamSource>[
       const StreamSource(
         id: 'myembed',
-        name: 'MyEmbed · player externo',
+        name: 'MyEmbed · Player 1',
         movieTemplate: 'https://myembed.biz/filme/{id}',
         tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
       ),
+      const StreamSource(
+        id: 'bingeapi',
+        name: 'BingeAPI · Player 2',
+        movieTemplate: 'https://bingeapi.st/embed/movie/{id}',
+        tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}',
+      ),
     ];
-    final ids = <String>{'myembed'};
+    final ids = <String>{'myembed', 'bingeapi'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
