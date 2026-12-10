@@ -76,10 +76,17 @@ Widget _buildFrame(String url, {required bool media}) {
         frame.setAttribute('srcdoc', _playerDocument(url));
         _mediaFrames[viewType] = frame;
       } else {
-        frame
-          ..src = url
-          ..setAttribute('sandbox',
+        // StreamBetter explicitly requires an unsandboxed iframe: its own
+        // documentation warns that sandbox blocks the player scripts and
+        // prevents playback. Keep the restrictive sandbox for other embeds.
+        final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+        final requiresUnsandboxedFrame = host == 'streambetter.me' ||
+            host.endsWith('.streambetter.me');
+        frame.src = url;
+        if (!requiresUnsandboxedFrame) {
+          frame.setAttribute('sandbox',
               'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
+        }
       }
 
       frame.style
