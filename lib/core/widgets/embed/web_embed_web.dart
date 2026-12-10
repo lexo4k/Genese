@@ -81,7 +81,9 @@ Widget _buildFrame(String url, {required bool media}) {
         // prevents playback. Keep the restrictive sandbox for other embeds.
         final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
         final requiresUnsandboxedFrame = host == 'streambetter.me' ||
-            host.endsWith('.streambetter.me');
+            host.endsWith('.streambetter.me') ||
+            host == 'bingeapi.st' ||
+            host.endsWith('.bingeapi.st');
         frame.src = url;
         if (!requiresUnsandboxedFrame) {
           frame.setAttribute('sandbox',
