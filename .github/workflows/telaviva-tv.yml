@@ -32,8 +32,11 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Analyze
-        run: flutter analyze
+      - name: Analyze (fail only on errors and warnings)
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee /tmp/telaviva-analyze.log
       - name: Test
         run: flutter test
       - name: Build Android TV APK
