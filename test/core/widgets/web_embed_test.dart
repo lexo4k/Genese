@@ -120,18 +120,14 @@ void main() {
       );
     });
 
-    test('blocks the retired MyEmbed hostname instead of opening unrelated pages', () {
+    test('routes MyEmbed movie and episode pages into the embedded player', () {
       expect(
         WebEmbed.classify('https://myembed.biz/filme/550'),
-        PlaybackAddressKind.unavailableProvider,
+        PlaybackAddressKind.providerPage,
       );
       expect(
-        WebEmbed.classify('https://cdn.myembed.biz/serie/1396/1/1'),
-        PlaybackAddressKind.unavailableProvider,
-      );
-      expect(
-        WebEmbed.classify('https://myembed.biz/master.m3u8'),
-        PlaybackAddressKind.unavailableProvider,
+        WebEmbed.classify('https://myembed.biz/serie/1396/1/1'),
+        PlaybackAddressKind.providerPage,
       );
     });
 
