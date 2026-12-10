@@ -234,9 +234,7 @@ class WatchCubit extends Cubit<WatchState> {
           state.episode != episode) {
         return;
       }
-      final originSource = StreamSources.all
-          .where((item) => item.id == 'telaviva-origin')
-          .firstOrNull;
+      final originSource = StreamSources.firstPartyOrigin;
       final sources = [...state.sources];
       if (available &&
           originSource != null &&
