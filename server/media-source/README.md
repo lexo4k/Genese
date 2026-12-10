@@ -174,3 +174,15 @@ As submissões são armazenadas em `DATA_DIR/rights/submissions.json` no volume 
 No envio de um master autorizado, o serviço consulta os metadados reais de cada faixa de áudio com FFprobe. O processamento gera um HLS master com rendições de áudio selecionáveis, preservando todas as faixas de áudio detectadas (transcodificadas para AAC estéreo nesta versão). A faixa identificada explicitamente como `pt-BR` recebe prioridade e é marcada como padrão; português genérico e `pt-PT` não são rotulados incorretamente como dublagem brasileira. O catálogo expõe `audioTracks` e `audioLanguages` com base no arquivo processado, não apenas na declaração do formulário.
 
 Os manifests HLS reescrevem também os atributos `URI` dos grupos de áudio, incluindo os tokens de reprodução temporários, para que as playlists alternativas não falhem ao serem selecionadas. A seleção automática no player continua condicionada aos metadados de idioma fornecidos no arquivo original; faixas sem tags corretas aparecem como idioma não identificado e não são anunciadas como PT-BR.
+
+## StreamBetter audio versions (server-side)
+
+The app can request StreamBetter-hosted audio variants for the exact TMDB movie or episode. The adapter accepts only provider responses explicitly labelled `audio: "dublado"` or `audio: "legendado"`, with an HTTPS MP4 URL and a future `expires_at`. It does not scrape the embed, proxy third-party streams, or bypass DRM.
+
+Configure the StreamBetter secret API key on the Render service as the server-only environment variable:
+
+```sh
+STREAMBETTER_API_KEY=sb_sk_...
+```
+
+Never add this key to Flutter `--dart-define`, `.env` used for web builds, Git, or the APK. The app calls the media service at `GET /v1/public/movie/{tmdbId}/audio-sources` or `GET /v1/public/tv/{tmdbId}/{season}/{episode}/audio-sources`. The media service calls StreamBetter's authenticated `/api/v1/stream` endpoint, returns only short-lived hosted MP4 variants, and disables caching. The client prefers the dubbed source when present; otherwise MyEmbed/BingeAPI/StreamBetter embeds remain available. A missing key returns no audio variants and does not interrupt normal playback.
