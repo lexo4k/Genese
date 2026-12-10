@@ -255,12 +255,11 @@ class InternetArchiveSource {
       }
       final stream = response.data?.stream;
       if (stream == null) return false;
-      try {
-        final firstChunk = await stream.first;
-        return firstChunk.isNotEmpty;
-      } on StateError {
-        return false;
-      }
+      final firstChunk = await stream.firstWhere(
+        (chunk) => chunk.isNotEmpty,
+        orElse: () => Uint8List(0),
+      );
+      return firstChunk.isNotEmpty;
     } on DioException {
       return false;
     } on FormatException {
