@@ -143,7 +143,7 @@ void main() {
     );
 
     await cubit.load();
-    expect(cubit.state.activeSource, isNull);
+    expect(cubit.state.activeSource?.id, 'myembed');
 
     originCheck.complete(true);
     await Future<void>.delayed(Duration.zero);
