@@ -103,7 +103,7 @@ void main() {
       },
       act: (bloc) => bloc.add(const HomeRequested()),
       verify: (bloc) {
-        expect(bloc.state.status, HomeStatus.ready);
+        expect(bloc.state.status, HomeStatus.ready, reason: bloc.state.error);
         expect(bloc.state.rails, hasLength(9));
         final released = bloc.state.rails.firstWhere(
           (r) => r.title == 'Filmes já lançados',
