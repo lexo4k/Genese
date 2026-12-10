@@ -1,30 +1,29 @@
-# TelaViva — TV deployment
+# TelaViva para televisores
 
-## Targets
+## Plataformas e estado real
 
-- **Android TV / Google TV:** the Android application declares the Leanback launcher category and a TV banner. The Android release APK is the installable package for compatible Android TV devices.
-- **Amazon Fire TV:** use the Android TV APK as the initial sideload package. Fire OS model/API compatibility and playback must be validated on physical devices before public release.
-- **Samsung Smart TV (Tizen):** requires a separately packaged Tizen web application (WGT), Samsung signing certificate and Samsung Seller Office submission. The Flutter APK is not installable on Tizen.
-- **LG Smart TV (webOS):** requires a separately packaged webOS application (IPK), webOS SDK/CLI signing and LG Seller Lounge submission. The Flutter APK is not installable on webOS.
-- **Other Smart TVs:** use the browser/PWA build only when the TV browser supports the app's JavaScript, media codecs and embedded playback requirements.
+- **Android TV / Google TV:** APK Android com metadados Leanback. É o único pacote nativo já compilado e disponível. A navegação por controle remoto e a reprodução ainda precisam de teste em aparelho físico.
+- **Amazon Fire TV:** o APK Android é candidato a instalação lateral; validar versão do Fire OS, controle remoto e reprodução no modelo.
+- **Samsung Tizen:** manifesto inicial em `tv/tizen/config.xml`. Para criar WGT instalável é necessário Tizen Studio/CLI e perfil de certificado compatível com a TV. O APK Android não funciona em Tizen.
+- **LG webOS:** manifesto inicial em `tv/webos/appinfo.json`. O pacote IPK requer webOS CLI e instalação via Developer Mode ou publicação na LG Content Store. O APK Android não funciona em webOS.
+- **Outras Smart TVs:** navegador/PWA somente se o navegador suportar Flutter Web, codecs e os embeds usados pelas fontes.
 
-## Build artifacts
+## Builds já disponíveis
 
-The `TelaViva TV builds` GitHub Actions workflow creates:
-- `telaviva-android-tv-apk`: Android APK for Android TV / Google TV and compatible Fire TV devices.
-- `telaviva-tv-web`: standalone web build for compatible TV browsers and as the web payload starting point for Tizen/webOS packaging.
+- `telaviva-android-release`: APK Android compilado no CI; pode ser testado em Android TV/Google TV e Fire TV compatível.
+- `telaviva-web-pwa`: build web para navegadores compatíveis.
+- `telaviva-android-tv-apk` e `telaviva-tv-web`: artefatos previstos pelo workflow TV; só considerar disponíveis quando uma execução concluir e publicar os artefatos.
 
-Both artifacts are CI outputs, not app-store releases. They are retained for 14 days.
+Os artefatos de CI são temporários e não equivalem a publicação em loja.
 
-## Playback and remote-control acceptance tests
+## Critérios antes de declarar suporte
 
-Before declaring a TV model supported, test on the physical device:
-1. Launch from the TV home screen and navigate the catalog using only the remote D-pad, Select and Back.
-2. Open a title, start playback, pause/resume, seek, change audio/subtitles and exit fullscreen.
-3. Confirm the MyEmbed → BingeAPI → StreamBetter source order and test each provider's actual embed behavior on that TV browser/WebView.
-4. Test sign-in, session persistence, catalog loading, error recovery and network interruption.
-5. Record TV manufacturer, model, OS version and browser/WebView version.
+1. Instalar em cada modelo físico e navegar apenas com D-pad, Select e Back.
+2. Abrir títulos, iniciar/pausar/retomar, buscar, sair do player e testar áudio e legendas.
+3. Confirmar a ordem MyEmbed → BingeAPI → StreamBetter e o comportamento real de cada embed no navegador/WebView da TV.
+4. Validar login, sessão, catálogo, rede instável e retomada.
+5. Registrar fabricante, modelo, versão do sistema e versão do navegador/WebView.
 
-## Store publication prerequisites
+## Requisitos de publicação
 
-Samsung and LG packages are not generated or published by the Android workflow. Each requires platform-specific packaging, developer account access, signing credentials, store metadata and certification. No store publication or universal TV compatibility is implied by a successful build.
+Samsung exige pacote WGT assinado por certificado/perfil aceito pela TV ou loja e submissão no Seller Office para distribuição pública. LG exige IPK e fluxo de Developer Mode/assinatura e, para loja, cadastro e certificação LG. Os manifestos deste repositório são apenas a base de empacotamento, não instaladores. Não existe um único pacote universal para todas as TVs.
