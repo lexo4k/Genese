@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -22,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
       - run: flutter pub get
       - name: Validate TMDB credentials
         env:
@@ -91,7 +93,24 @@ jobs:
           TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
-        run: flutter build apk --release --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" --dart-define=OMDB_API_KEY="$OMDB_API_KEY" --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release \
+              --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
+              --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
+              --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" \
+              --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" \
+              --dart-define=OMDB_API_KEY="$OMDB_API_KEY" \
+              --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle build attempt $attempt failed; retrying after 30 seconds."
+              sleep 30
+            fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: telaviva-android-release
