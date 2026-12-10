@@ -142,7 +142,7 @@ void main() {
       final sources = StreamSources.all;
       final bingeApi = sources.firstWhere((item) => item.id == 'bingeapi');
       final myEmbed = sources.firstWhere((item) => item.id == 'myembed');
-      expect(sources.indexOf(bingeApi), lessThan(sources.indexOf(myEmbed)));
+      expect(sources.indexOf(myEmbed), lessThan(sources.indexOf(bingeApi)));
       final streamBetter =
           sources.firstWhere((item) => item.id == 'streambetter');
 
