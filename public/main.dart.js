@@ -31795,7 +31795,7 @@ if(r==null)return""
 return B.aca.q(0,r.b[1].toLowerCase())?s:""},
 aB_(){var s=$.b5K
 return s==null?$.b5K=A.bkj():s},
-bkj(){var s,r,q,p,o,n,m,l,k,j,i,h,g="telaviva-origin",f=A.b([B.ae2,B.ae3,B.ae4],t.qX),e=t.N,d=A.cc(["myembed","bingeapi","streambetter"],e),c=B.c.aT(u.n),b=A.bi("/+$",!0,!1),a=A.cg(c,b,""),a0=A.r9(a)
+bkj(){var s,r,q,p,o,n,m,l,k,j,i,h,g="telaviva-origin",f=A.b([B.ae3,B.ae2,B.ae4],t.qX),e=t.N,d=A.cc(["myembed","bingeapi","streambetter"],e),c=B.c.aT(u.n),b=A.bi("/+$",!0,!1),a=A.cg(c,b,""),a0=A.r9(a)
 if(a0!=null)c=(a0.gdQ()==="https"||a0.gdQ()==="http")&&a0.ghv().length!==0
 else c=!1
 if(c){J.c0(f,new A.cB(g,"TelaViva \xb7 Cat\xe1logo pr\xf3prio",a+"/v1/public/movie/{tmdbId}/master.m3u8",a+"/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8",B.au,"","",""))
@@ -119504,8 +119504,8 @@ B.adZ=new A.lv("...",-1,"","","",-1,-1,"","...")
 B.K8=new A.ib(B.v)
 B.ae0=new A.vz(2,"moreButton")
 B.ae1=new A.vz(3,"drawerButton")
-B.ae2=new A.cB("myembed","MyEmbed \xb7 Player 1","https://myembed.biz/filme/{id}","https://myembed.biz/serie/{id}/{season}/{episode}",B.au,"","","")
-B.ae3=new A.cB("bingeapi","BingeAPI \xb7 Player 2","https://bingeapi.st/embed/movie/{id}?theme=dark&sub_lang=pob&sub_os=1&right_click=0","https://bingeapi.st/embed/tv/{id}/{season}/{episode}?theme=dark&sub_lang=pob&sub_os=1&right_click=0",B.au,"","","")
+B.ae2=new A.cB("myembed","MyEmbed \xb7 Player 2","https://myembed.biz/filme/{id}","https://myembed.biz/serie/{id}/{season}/{episode}",B.au,"","","")
+B.ae3=new A.cB("bingeapi","BingeAPI \xb7 Player 1","https://bingeapi.st/embed/movie/{id}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0","https://bingeapi.st/embed/tv/{id}/{season}/{episode}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0",B.au,"","","")
 B.ae4=new A.cB("streambetter","StreamBetter \xb7 Player 3","https://streambetter.me/filme/{id}?fonte=dublado","https://streambetter.me/serie/{id}/{season}/{episode}?fonte=dublado",B.au,"https://streambetter.me/canal/{name}","https://streambetter.me/jogo/{name}","https://streambetter.me/evento/{slug}")
 B.dl=new A.h_("")
 B.ls=new A.Ij(0,"butt")
