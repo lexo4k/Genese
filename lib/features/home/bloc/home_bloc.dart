@@ -37,7 +37,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       // Keep the primary feed authoritative, but isolate every secondary
       // rail. A single failed "upcoming" or regional request must not blank
       // the entire home screen.
-      final trendingFuture = _repository.trending();
+      final trendingFuture = _repository.trending(page: 1);
       final secondaryFuture = Future.wait([
         _safePage(_repository.releasedMovies()),
         _safePage(_repository.series(SeriesFeed.popular)),
