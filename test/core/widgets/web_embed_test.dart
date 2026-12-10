@@ -120,6 +120,17 @@ void main() {
       );
     });
 
+    test('blocks the retired MyEmbed hostname instead of opening unrelated pages', () {
+      expect(
+        WebEmbed.classify('https://myembed.biz/filme/550'),
+        PlaybackAddressKind.unavailableProvider,
+      );
+      expect(
+        WebEmbed.classify('https://cdn.myembed.biz/serie/1396/1/1'),
+        PlaybackAddressKind.unavailableProvider,
+      );
+    });
+
     test('rejects unsupported schemes and malformed addresses', () {
       expect(
         WebEmbed.classify('smb://cdn.example/video'),
