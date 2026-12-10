@@ -225,6 +225,18 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Future<void> setWideMode(bool enabled) async {
+      wide.value = enabled;
+      await SystemChrome.setPreferredOrientations(
+        enabled
+            ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+            : const [DeviceOrientation.portraitUp],
+      );
+      await SystemChrome.setEnabledSystemUIMode(
+        enabled ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      );
+    }
+
     if (wide.value) {
       return Stack(
         fit: StackFit.expand,
@@ -239,7 +251,7 @@ class _Body extends StatelessWidget {
                 shape: const CircleBorder(),
                 child: IconButton(
                   tooltip: 'Sair da tela cheia',
-                  onPressed: () => wide.value = false,
+                  onPressed: () => setWideMode(false),
                   icon: const Icon(Icons.close_fullscreen_rounded),
                   color: Colors.white,
                 ),
@@ -255,7 +267,7 @@ class _Body extends StatelessWidget {
           child: _PlayerBar(
             state: state,
             wide: false,
-            onToggleWide: () => wide.value = true,
+            onToggleWide: () => setWideMode(true),
           ),
         ),
         SliverToBoxAdapter(
