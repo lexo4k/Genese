@@ -1,0 +1,91 @@
+name: TelaViva TV builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - telaviva-core-integration
+    paths:
+      - 'lib/**'
+      - 'android/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/telaviva-tv.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-tv:
+    name: Android TV / Google TV / Fire TV APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: telaviva-core-integration
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
+      - name: Build Android TV APK
+        env:
+          TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
+            flutter build apk --release --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_API_READ_ACCESS_TOKEN"
+          elif [ -n "$TMDB_API_KEY" ]; then
+            flutter build apk --release --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
+          else
+            flutter build apk --release
+          fi
+      - name: Publish Android TV APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telaviva-android-tv-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  tv-web:
+    name: TV browser PWA
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: telaviva-core-integration
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build standalone TV web app
+        env:
+          TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
+            flutter build web --release --base-href / --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_API_READ_ACCESS_TOKEN"
+          elif [ -n "$TMDB_API_KEY" ]; then
+            flutter build web --release --base-href / --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
+          else
+            flutter build web --release --base-href /
+          fi
+      - name: Publish TV web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telaviva-tv-web
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 14
