@@ -1,13 +1,17 @@
 {
+  "id": "./",
   "name": "TelaViva",
   "short_name": "TelaViva",
-  "start_url": ".",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui", "browser"],
   "background_color": "#080809",
   "theme_color": "#080809",
-  "description": "Explore filmes e séries, descubra novidades e organize sua lista pessoal no TelaViva.",
+  "description": "TelaViva: filmes e séries em uma experiência adaptada para celular, tablet e televisão.",
   "orientation": "any",
   "prefer_related_applications": false,
+  "categories": ["entertainment", "video"],
   "icons": [
     {
       "src": "icons/Icon-192.png",
