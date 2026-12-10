@@ -74,11 +74,11 @@ void main() {
 
     originCheck.complete(false);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.activeSource, isNull);
+    expect(cubit.state.activeSource?.id, 'myembed');
     await cubit.close();
   });
 
-  test('adds partner sources without replacing a verified first-party source', () async {
+  test('adds partner sources without displacing the active MyEmbed source', () async {
     final repository = _MockTmdbRepository();
     when(() => repository.detail(MediaType.movie, 603))
         .thenAnswer((_) async => detail());
@@ -116,7 +116,7 @@ void main() {
     await cubit.close();
   });
 
-  test('selects a remembered first-party source only after it is verified', () async {
+  test('keeps MyEmbed selected while a remembered first-party source is checked', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -147,7 +147,7 @@ void main() {
 
     originCheck.complete(true);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.activeSource?.id, 'telaviva-origin');
+    expect(cubit.state.activeSource?.id, 'myembed');
 
     await cubit.close();
   });
