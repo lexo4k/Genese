@@ -38,6 +38,7 @@ class WebEmbed extends StatelessWidget {
     if (uri.host.isEmpty) return PlaybackAddressKind.invalid;
     if (_nativeProtocols.contains(scheme)) return PlaybackAddressKind.nativeStream;
     if (scheme != 'http' && scheme != 'https') return PlaybackAddressKind.unsupportedProtocol;
+    final host = uri.host.toLowerCase();
     final path = uri.path.toLowerCase();
     if (path.endsWith('.m3u8')) return PlaybackAddressKind.hls;
     if (path.endsWith('.mpd')) return PlaybackAddressKind.dash;
