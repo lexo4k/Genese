@@ -152,11 +152,11 @@ void main() {
       );
       expect(
         bingeApi.movieUrl(27205),
-        'https://bingeapi.st/embed/movie/27205',
+        'https://bingeapi.st/embed/movie/27205?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
       );
       expect(
         bingeApi.episodeUrl(1396, 2, 7),
-        'https://bingeapi.st/embed/tv/1396/2/7',
+        'https://bingeapi.st/embed/tv/1396/2/7?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
       );
       expect(
         streamBetter.movieUrl(350),
