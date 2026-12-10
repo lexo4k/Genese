@@ -76,3 +76,23 @@ flutter build apk --release
 ```
 
 Upstream: https://github.com/iamnabink/Freeplix. Its MIT license and copyright notice are retained in LICENSE. See THIRD_PARTY_NOTICES.md for dependency notices. TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Distribuição multiplataforma
+
+O projeto mantém uma única base Flutter para Android, iOS e Web:
+
+- **Android / Android TV:** o manifesto declara suporte opcional a Leanback, remove a exigência de touchscreen e registra a categoria `LEANBACK_LAUNCHER`. O mesmo APK pode ser instalado em dispositivos Android TV compatíveis.
+- **iPhone / iPad:** o projeto iOS está presente. O build de CI gera um artefato iOS sem assinatura para validação; instalação pública e distribuição pela App Store exigem assinatura Apple, identificador de bundle e conta Apple Developer.
+- **Samsung Tizen / LG webOS:** a versão Web/PWA é a rota comum para TVs com navegador compatível. Isso não equivale a um aplicativo nativo Tizen ou webOS publicado nas lojas; esses pacotes exigem projetos nativos, SDKs, testes em aparelhos e cadastro/aprovação dos fabricantes.
+- **Outras Smart TVs:** usar a versão Web quando o navegador da TV oferecer suporte suficiente ao Flutter Web e ao player.
+
+### Builds de CI
+
+O workflow `.github/workflows/telaviva-ios-web-tv.yml` valida testes e análise, gera o build Web/PWA e compila o app iOS sem assinatura em runner macOS. O workflow Android existente gera o APK que também declara entrada Android TV.
+
+A geração de um IPA assinado, publicação na App Store, Samsung TV Store ou LG Content Store não pode ser concluída apenas pelo CI sem as contas, certificados, perfis e aprovações exigidos pelas plataformas. A versão Web pode ser publicada como PWA, mas a instalação em cada modelo de TV depende do navegador e do fabricante.
+
+### Instalação no iPhone/iPad
+
+Abra a versão Web no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”. Isso instala a experiência PWA; não é o mesmo que instalar um app nativo da App Store.
+
