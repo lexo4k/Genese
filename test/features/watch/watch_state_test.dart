@@ -106,6 +106,12 @@ void main() {
           season: null,
           episode: null,
         )).thenAnswer((_) async => const [partner]);
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
 
     final cubit = WatchCubit(
       repository: repository,
