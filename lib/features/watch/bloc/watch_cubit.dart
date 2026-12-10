@@ -138,6 +138,7 @@ class WatchCubit extends Cubit<WatchState> {
   }
 
   final Set<String> _failedSourceIds = {};
+  bool _hasManualSourceSelection = false;
 
   final TmdbRepository _repository;
   final MediaType type;
@@ -146,6 +147,7 @@ class WatchCubit extends Cubit<WatchState> {
 
   Future<void> load() async {
     _failedSourceIds.clear();
+    _hasManualSourceSelection = false;
     emit(state.copyWith(status: WatchStatus.loading, sourcesExhausted: false, isDiscoveringSources: false, failedSourceIds: const {}));
     try {
       final detail = await _repository.detail(type, id);
@@ -223,10 +225,17 @@ class WatchCubit extends Cubit<WatchState> {
           season: season,
           episode: episode,
         ),
+        _repository.streamBetterAudioSources(
+          type: type,
+          tmdbId: detail.id,
+          season: season,
+          episode: episode,
+        ),
       ]);
       final available = results[0] as bool;
       final partnerSources = results[1] as List<StreamSource>;
-      if ((!available && partnerSources.isEmpty) ||
+      final streamBetterSources = results[2] as List<StreamSource>;
+      if ((!available && partnerSources.isEmpty && streamBetterSources.isEmpty) ||
           isClosed ||
           state.detail?.id != detail.id ||
           state.detail?.type != type ||
@@ -246,16 +255,26 @@ class WatchCubit extends Cubit<WatchState> {
       sources.addAll(partnerSources.where(
         (candidate) => !sources.any((item) => item.id == candidate.id),
       ));
+      sources.addAll(streamBetterSources.where(
+        (candidate) => !sources.any((item) => item.id == candidate.id),
+      ));
       if (sources.length == state.sources.length) return;
       final current = state.activeSource;
       // A first-party HLS source is selected automatically only when there
       // is no current source, the current source failed, or all sources were
       // exhausted. A verified source already playing is never displaced.
-      final shouldSelect = state.sourcesExhausted ||
-          current == null ||
-          _failedSourceIds.contains(current.id);
-      final alternativeIndex = sources.indexWhere((item) =>
-          item.id == originSource?.id || item.id.startsWith('partner-'));
+      final dubbedIndex = sources.indexWhere(
+        (item) => item.id == 'streambetter-audio-dublado',
+      );
+      final shouldSelect = !_hasManualSourceSelection &&
+          (dubbedIndex >= 0 ||
+              state.sourcesExhausted ||
+              current == null ||
+              _failedSourceIds.contains(current.id));
+      final alternativeIndex = dubbedIndex >= 0
+          ? dubbedIndex
+          : sources.indexWhere((item) =>
+              item.id == originSource?.id || item.id.startsWith('partner-'));
       emit(state.copyWith(
         sources: sources,
         sourceIndex: shouldSelect && alternativeIndex >= 0
@@ -431,6 +450,7 @@ class WatchCubit extends Cubit<WatchState> {
   }
 
   void selectSource(int index) {
+    _hasManualSourceSelection = true;
     _failedSourceIds.clear();
     emit(state.copyWith(
       sourceIndex: index,
@@ -485,6 +505,7 @@ class WatchCubit extends Cubit<WatchState> {
       (source) => source.id == previousSourceId,
     );
     _failedSourceIds.clear();
+    _hasManualSourceSelection = false;
     emit(state.copyWith(
       season: episode.seasonNumber,
       episode: episode.episodeNumber,
