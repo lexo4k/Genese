@@ -192,7 +192,7 @@ button:hover{filter:brightness(1.07)}
    const meta=(lang+' '+name).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
    if(/pt-pt|ptpt|portugal|european portuguese/.test(meta))return 0;
    if(/pt-br|ptbr|por-br|porbr|brazilian|brasil|brazil|portugues do brasil/.test(meta))return 300;
-   if(/(^|[\s_-])(pt|por|portuguese|portugues)([\s_-]|$)/.test(meta))return 200;
+   if(/(^|[\s_-])(pt|por|portuguese|portugues)([\s_-]|\$)/.test(meta))return 200;
    return 0;
  }
  function setupTracks(){
