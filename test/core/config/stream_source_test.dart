@@ -160,11 +160,11 @@ void main() {
       );
       expect(
         streamBetter.movieUrl(350),
-        'https://streambetter.me/filme/350',
+        'https://streambetter.me/filme/350?fonte=dublado',
       );
       expect(
         streamBetter.episodeUrl(1416, 15, 4),
-        'https://streambetter.me/serie/1416/15/4',
+        'https://streambetter.me/serie/1416/15/4?fonte=dublado',
       );
       expect(
         streamBetter.channelUrl('ESPN Brasil'),
