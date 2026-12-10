@@ -225,11 +225,11 @@ class InternetArchiveSource {
       // Some media hosts reject HEAD (405) or block it while allowing GET.
       // Probe only the first byte so a full movie is never downloaded here.
       if (status == 405 || status == 403 || status == 501) {
-        return _probeMediaWithRange(url);
+        return await _probeMediaWithRange(url);
       }
       return false;
     } on DioException {
-      return _probeMediaWithRange(url);
+      return await _probeMediaWithRange(url);
     } on FormatException {
       return false;
     }
