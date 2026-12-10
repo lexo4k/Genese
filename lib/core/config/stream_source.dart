@@ -104,17 +104,12 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // MyEmbed was the working playback provider configured for TelaViva.
-    // Keep its movie and episode routes available to the embedded player.
-    final sources = <StreamSource>[
-      const StreamSource(
-        id: 'myembed',
-        name: 'TelaViva Player',
-        movieTemplate: 'https://myembed.biz/filme/{id}',
-        tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
-      ),
-    ];
-    final ids = <String>{'myembed'};
+    // No third-party player is assumed to be live. The former MyEmbed
+    // hostname now resolves to an unrelated website, so it is not shipped as
+    // a default source. Only explicitly configured, reachable providers and
+    // the first-party licensed origin can be exposed to viewers.
+    final sources = <StreamSource>[];
+    final ids = <String>{};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
