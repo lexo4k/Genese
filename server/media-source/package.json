@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check viewer-access.mjs && node --check open-library-discovery.mjs && node --check stream-analysis.mjs && node --check stream-analysis.test.mjs && node --check open-library-discovery.test.mjs && node --check audio-tracks.mjs && node --check audio-tracks.integration.test.mjs && node --check hls-validation.mjs && node --check hls-validation.test.mjs && node --check partner-catalog.mjs && node --check rights-registry.mjs && node --check partner-catalog.test.mjs && node --check rights-registry.test.mjs",
-    "test": "node --test open-library-discovery.test.mjs stream-analysis.test.mjs source-discovery.test.mjs audio-tracks.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs"
+    "check": "node --check server.mjs && node --check streambetter-audio.mjs && node --check streambetter-audio.test.mjs && node --check viewer-access.mjs && node --check open-library-discovery.mjs && node --check stream-analysis.mjs && node --check stream-analysis.test.mjs && node --check open-library-discovery.test.mjs && node --check audio-tracks.mjs && node --check audio-tracks.integration.test.mjs && node --check hls-validation.mjs && node --check hls-validation.test.mjs && node --check partner-catalog.mjs && node --check rights-registry.mjs && node --check partner-catalog.test.mjs && node --check rights-registry.test.mjs",
+    "test": "node --test streambetter-audio.test.mjs open-library-discovery.test.mjs stream-analysis.test.mjs source-discovery.test.mjs audio-tracks.test.mjs hls-validation.test.mjs partner-catalog.test.mjs rights-registry.test.mjs"
   }
 }
