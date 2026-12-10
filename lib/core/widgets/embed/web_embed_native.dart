@@ -6,14 +6,23 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 const isEmbedSupported = true;
 
-Widget buildEmbed(String url) => _NativeWebEmbed(url: url);
-Widget buildMediaPlayer(String url, {ValueChanged<String>? onPlaybackError}) =>
-    _NativeWebEmbed(url: url);
+Widget buildEmbed(String url, {ValueChanged<String>? onPlaybackError}) =>
+    _NativeWebEmbed(url: url, onPlaybackError: onPlaybackError);
+
+Widget buildMediaPlayer(
+  String url, {
+  ValueChanged<String>? onPlaybackError,
+}) =>
+    _NativeWebEmbed(url: url, onPlaybackError: onPlaybackError);
 
 class _NativeWebEmbed extends StatefulWidget {
-  const _NativeWebEmbed({required this.url});
+  const _NativeWebEmbed({
+    required this.url,
+    this.onPlaybackError,
+  });
 
   final String url;
+  final ValueChanged<String>? onPlaybackError;
 
   @override
   State<_NativeWebEmbed> createState() => _NativeWebEmbedState();
@@ -22,6 +31,7 @@ class _NativeWebEmbed extends StatefulWidget {
 class _NativeWebEmbedState extends State<_NativeWebEmbed> {
   late final WebViewController _controller;
   late final Future<void> _configuration;
+  bool _hasReportedError = false;
 
   @override
   void initState() {
@@ -32,9 +42,8 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
   }
 
   Future<void> _configureController() async {
-    // Android WebView blocks media autoplay by default. That is especially
-    // problematic on Android TV, where the embedded provider's play button
-    // may not receive a touch event from the remote control.
+    // Android WebView blocks media autoplay by default. This setting is
+    // supported by the installed plugin version and helps Android TV remotes.
     final platformController = _controller.platform;
     if (platformController is AndroidWebViewController) {
       await platformController.setMediaPlaybackRequiresUserGesture(false);
@@ -50,9 +59,101 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
               (uri.scheme != 'https' && uri.scheme != 'http')) {
             return NavigationDecision.prevent;
           }
+          if (uri.host == 'myembed.biz' ||
+              uri.host.endsWith('.myembed.biz')) {
+            _reportPlaybackError(
+              'A antiga fonte MyEmbed não está mais disponível como player.',
+            );
+            return NavigationDecision.prevent;
+          }
           return NavigationDecision.navigate;
         },
+        onPageFinished: (_) {
+          if (!_isDirectVideoUrl(widget.url)) {
+            unawaited(_redirectPopupsIntoCurrentPage());
+          }
+        },
+        onWebResourceError: (error) {
+          if (error.isForMainFrame == true) {
+            _reportPlaybackError(error.description);
+          }
+        },
+        onHttpError: (error) {
+          final response = error.response;
+          final requestedUri = Uri.tryParse(widget.url);
+          final failedUri = response?.uri;
+          if (response != null &&
+              response.statusCode >= 400 &&
+              requestedUri != null &&
+              failedUri != null &&
+              failedUri.host == requestedUri.host) {
+            _reportPlaybackError(
+              'A fonte de vídeo respondeu HTTP ${response.statusCode}.',
+            );
+          }
+        },
       ),
+    );
+  }
+
+  /// Keeps provider popups and target=_blank links inside the TelaViva player.
+  /// This prevents an embedded provider from replacing the app with a new page.
+  Future<void> _redirectPopupsIntoCurrentPage() async {
+    if (!mounted) return;
+    try {
+      await _controller.runJavaScript(r'''
+(function () {
+  function openInsidePlayer(value) {
+    try {
+      var target = new URL(value, window.location.href);
+      if (target.protocol === 'https:' || target.protocol === 'http:') {
+        window.location.assign(target.href);
+      }
+    } catch (_) {}
+  }
+
+  try {
+    Object.defineProperty(window, 'open', {
+      configurable: true,
+      writable: true,
+      value: function (url) {
+        if (url) openInsidePlayer(url);
+        return window;
+      }
+    });
+  } catch (_) {}
+
+  document.querySelectorAll('a[target="_blank"]').forEach(function (link) {
+    link.setAttribute('target', '_self');
+  });
+
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    var link = target && target.closest
+      ? target.closest('a[target="_blank"]')
+      : null;
+    if (link) link.setAttribute('target', '_self');
+  }, true);
+
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (form && form.target === '_blank') form.target = '_self';
+  }, true);
+})();
+''');
+    } on Object {
+      // Some cross-origin providers reject injected scripts; keep the page
+      // running and let its own embedded player handle navigation.
+    }
+  }
+
+  void _reportPlaybackError(String message) {
+    if (!mounted || _hasReportedError) return;
+    _hasReportedError = true;
+    widget.onPlaybackError?.call(
+      message.trim().isEmpty
+          ? 'Não foi possível iniciar esta fonte de vídeo.'
+          : message,
     );
   }
 
@@ -92,6 +193,7 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
   void didUpdateWidget(covariant _NativeWebEmbed oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
+      _hasReportedError = false;
       unawaited(_load(widget.url));
     }
   }
