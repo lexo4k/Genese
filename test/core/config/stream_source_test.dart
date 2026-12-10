@@ -180,7 +180,7 @@ void main() {
       );
     });
 
-    test('keeps the first-party origin opt-in by default', () {
+    test('includes the configured first-party media origin by default', () {
       expect(StreamSources.all.any((item) => item.id == 'myembed'), isTrue);
       expect(StreamSources.all.any((item) => item.id == 'bingeapi'), isTrue);
       expect(
@@ -189,7 +189,7 @@ void main() {
       );
       expect(
         StreamSources.all.any((item) => item.id == 'telaviva-origin'),
-        isFalse,
+        isTrue,
       );
     });
   });
