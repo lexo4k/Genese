@@ -8,7 +8,7 @@ import 'package:telaviva/core/widgets/embed/web_embed_stub.dart'
 
 enum PlaybackAddressKind {
   progressive, hls, dash, providerPage, unknownHttp, nativeStream,
-  unsupportedProtocol, invalid,
+  unsupportedProtocol, unavailableProvider, invalid,
 }
 
 /// Routes direct media to the in-app player and provider pages to their
@@ -47,10 +47,15 @@ class WebEmbed extends StatelessWidget {
       return PlaybackAddressKind.progressive;
     }
     final host = uri.host.toLowerCase();
+    // The former MyEmbed domain now serves an unrelated finance website.
+    // Never load it as a video provider or allow it to hijack the watch view.
+    if (host == 'myembed.biz' || host.endsWith('.myembed.biz')) {
+      return PlaybackAddressKind.unavailableProvider;
+    }
     final knownPlayerPath = path.contains('/embed/') || path.contains('/player/') ||
       path.startsWith('/filme/') || path.startsWith('/serie/');
     final knownVideoSite = host == 'youtube.com' || host.endsWith('.youtube.com') || host == 'youtu.be';
-    const providerHosts = {'myembed.biz','pluto.tv','plex.tv','play.mercadolivre.com.br',
+    const providerHosts = {'pluto.tv','plex.tv','play.mercadolivre.com.br',
       'globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
     final knownProviderHost = providerHosts.any((domain)=>host==domain||host.endsWith('.$domain'));
     if (knownPlayerPath || knownVideoSite || knownProviderHost) return PlaybackAddressKind.providerPage;
@@ -84,7 +89,12 @@ class WebEmbed extends StatelessWidget {
       case PlaybackAddressKind.unknownHttp:
         return _MediaFirstFallback(url:url,headers:headers,onPlaybackError:onPlaybackError);
       case PlaybackAddressKind.providerPage:
-        return impl.buildEmbed(url);
+        return impl.buildEmbed(url, onPlaybackError: onPlaybackError);
+      case PlaybackAddressKind.unavailableProvider:
+        return const _SourceDiagnostic(
+          title: 'Fonte desativada',
+          detail: 'Este endereço deixou de ser um reprodutor de vídeo confiável e foi bloqueado.',
+        );
       case PlaybackAddressKind.unsupportedProtocol:
         return const _SourceDiagnostic(title:'Protocolo não suportado',
           detail:'O endereço usa um protocolo que não está habilitado nesta plataforma.');
