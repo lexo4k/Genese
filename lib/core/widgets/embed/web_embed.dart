@@ -107,8 +107,10 @@ class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
 
   void _switchToProvider(String error) {
     if (!mounted || _useProviderEmbed) return;
+    // This is a local fallback, not a fatal title failure. Reporting it to
+    // WatchCubit here immediately advances to the next source and disposes
+    // the provider embed before it can finish loading.
     setState(() => _useProviderEmbed = true);
-    widget.onPlaybackError?.call(error);
   }
 
   @override
