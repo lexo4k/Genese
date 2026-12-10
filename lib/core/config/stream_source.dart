@@ -108,43 +108,7 @@ abstract final class StreamSources {
   /// setting because most catalogue titles do not have an origin asset.
   static StreamSource? get firstPartyOrigin {
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
-      RegExp(r'/+
-    if (raw.isEmpty) return List.unmodifiable(sources);
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return List.unmodifiable(sources);
-      for (final item in decoded) {
-        if (item is! Map) continue;
-        final json = <String, dynamic>{
-          for (final entry in item.entries) entry.key.toString(): entry.value,
-        };
-        final id = json['id'];
-        final name = json['name'];
-        if (id is! String ||
-            name is! String ||
-            id.trim().isEmpty ||
-            name.trim().isEmpty) {
-          continue;
-        }
-        final source = StreamSource.fromJson(json);
-        if (source.isPromotional ||
-            (source.movieTemplate.isEmpty && source.tvTemplate.isEmpty)) {
-          continue;
-        }
-        if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
-        sources.add(source);
-      }
-      return List.unmodifiable(sources);
-    } on Object {
-      return List.unmodifiable(sources);
-    }
-  }
-
-  static bool _isSafeHeaders(Map<String, String> headers) =>
-      headers.keys.every((key) =>
-          key.trim().isNotEmpty && !key.contains('\r') && !key.contains('\n'));
-}
-),
+      RegExp(r'/+$'),
       '',
     );
     final uri = Uri.tryParse(origin);
@@ -168,10 +132,12 @@ abstract final class StreamSources {
     final sources = <StreamSource>[];
     final ids = <String>{};
     final raw = AppConfig.streamSourcesJson.trim();
-    if (raw.isEmpty) return List.unmodifiable(sources);
+    if (raw.isEmpty) return List<StreamSource>.unmodifiable(sources);
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return List.unmodifiable(sources);
+      if (decoded is! List) {
+        return List<StreamSource>.unmodifiable(sources);
+      }
       for (final item in decoded) {
         if (item is! Map) continue;
         final json = <String, dynamic>{
@@ -193,9 +159,9 @@ abstract final class StreamSources {
         if (!_isSafeHeaders(source.headers) || !ids.add(source.id)) continue;
         sources.add(source);
       }
-      return List.unmodifiable(sources);
+      return List<StreamSource>.unmodifiable(sources);
     } on Object {
-      return List.unmodifiable(sources);
+      return List<StreamSource>.unmodifiable(sources);
     }
   }
 
