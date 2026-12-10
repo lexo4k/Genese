@@ -129,6 +129,10 @@ void main() {
         WebEmbed.classify('https://cdn.myembed.biz/serie/1396/1/1'),
         PlaybackAddressKind.unavailableProvider,
       );
+      expect(
+        WebEmbed.classify('https://myembed.biz/master.m3u8'),
+        PlaybackAddressKind.unavailableProvider,
+      );
     });
 
     test('rejects unsupported schemes and malformed addresses', () {
