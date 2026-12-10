@@ -137,20 +137,22 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // MyEmbed was the working playback provider configured for TelaViva.
-    // Keep its movie and episode routes available to the embedded player.
+    // BingeAPI is tried first: its documented embed has no ads and
+    // automatic failover across multiple servers. MyEmbed stays immediately
+    // behind it as the known working fallback until live playback tests prove
+    // which provider is more reliable for TelaViva's audience.
     final sources = <StreamSource>[
       const StreamSource(
-        id: 'myembed',
-        name: 'MyEmbed · Player 1',
-        movieTemplate: 'https://myembed.biz/filme/{id}',
-        tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
+        id: 'bingeapi',
+        name: 'BingeAPI · Player 1',
+        movieTemplate: 'https://bingeapi.st/embed/movie/{id}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
+        tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
       ),
       const StreamSource(
-        id: 'bingeapi',
-        name: 'BingeAPI · Player 2',
-        movieTemplate: 'https://bingeapi.st/embed/movie/{id}?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
-        tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
+        id: 'myembed',
+        name: 'MyEmbed · Player 2',
+        movieTemplate: 'https://myembed.biz/filme/{id}',
+        tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
       ),
       const StreamSource(
         id: 'streambetter',
