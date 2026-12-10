@@ -144,6 +144,10 @@ void main() {
             item.tvTemplate.contains('myembed.biz')),
         isFalse,
       );
+      expect(
+        StreamSources.all.any((item) => item.id == 'telaviva-origin'),
+        isFalse,
+      );
     });
   });
 }
