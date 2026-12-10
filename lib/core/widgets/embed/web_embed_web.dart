@@ -68,7 +68,7 @@ Widget _buildFrame(String url, {required bool media}) {
         ..allowFullscreen = true
         ..allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'
         ..setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
-        ..setAttribute('loading', 'lazy');
+        ..setAttribute('loading', 'eager');
 
       if (media) {
         frame.setAttribute('sandbox',
@@ -124,7 +124,7 @@ button{cursor:pointer;background:linear-gradient(180deg,#e5c982,#c7a65b);border-
 button:hover{filter:brightness(1.07)}
 .transport{display:flex;gap:6px;align-items:center}
 .transport button{min-width:48px}
-.player:fullscreen{width:100vw;height:100vh;background:#000}
+.player:fullscreen{width:100vw;height:100vh;background:#000}\n.player.is-fullscreen{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;background:#000}
 .player:fullscreen video{flex:1;min-height:0}
 .player:fullscreen .controls{padding:14px 20px;gap:12px}
 @media(min-width:1100px) and (min-height:600px){.controls{gap:12px;padding:14px 20px}select,button{min-height:50px;padding:12px 17px;font-size:14px}.transport button{min-width:62px}.status{font-size:12px;padding:9px 13px}}
@@ -138,7 +138,7 @@ button:hover{filter:brightness(1.07)}
 </head>
 <body>
 <div class="player" id="player">
-<video id="video" controls playsinline autoplay crossorigin="anonymous"></video>
+<video id="video" controls playsinline webkit-playsinline autoplay></video>
 <div class="controls">
 <div class="transport" aria-label="Controles de reprodução">
 <button id="playPause" type="button" aria-label="Reproduzir ou pausar">Pausar</button>
@@ -232,13 +232,40 @@ button:hover{filter:brightness(1.07)}
  document.getElementById('forward10').addEventListener('click',()=>{if(Number.isFinite(video.duration))video.currentTime=Math.min(video.duration,video.currentTime+10);else video.currentTime+=10;});
  mute.addEventListener('click',()=>{video.muted=!video.muted;mute.textContent=video.muted?'Sem som':'Som';});
  video.addEventListener('volumechange',()=>{mute.textContent=video.muted?'Sem som':'Som';});
- document.getElementById('fullscreen').addEventListener('click',()=>{
-   if(document.fullscreenElement)document.exitFullscreen?.();
-   else (player.requestFullscreen||player.webkitRequestFullscreen)?.call(player);
+ const fullscreenButton=document.getElementById('fullscreen');
+ function enterFullscreen(){
+   const request=player.requestFullscreen||player.webkitRequestFullscreen;
+   if(request){
+     try{
+       const result=request.call(player);
+       if(result&&typeof result.catch==='function'){
+         result.catch(()=>{
+           if(typeof video.webkitEnterFullscreen==='function')video.webkitEnterFullscreen();
+           else player.classList.add('is-fullscreen');
+         });
+       }
+       return;
+     }catch(_){}
+   }
+   if(typeof video.webkitEnterFullscreen==='function')video.webkitEnterFullscreen();
+   else player.classList.add('is-fullscreen');
+ }
+ function exitFullscreen(){
+   if(document.fullscreenElement&&document.exitFullscreen){document.exitFullscreen().catch(()=>player.classList.remove('is-fullscreen'));}
+   else if(typeof video.webkitExitFullscreen==='function'){video.webkitExitFullscreen();}
+   else player.classList.remove('is-fullscreen');
+ }
+ fullscreenButton.addEventListener('click',()=>{
+   if(document.fullscreenElement||player.classList.contains('is-fullscreen'))exitFullscreen();
+   else enterFullscreen();
  });
- document.addEventListener('fullscreenchange',()=>{
-   document.getElementById('fullscreen').textContent=document.fullscreenElement?'Sair da tela cheia':'Tela cheia';
- });
+ function syncFullscreenButton(){
+   const active=!!document.fullscreenElement||player.classList.contains('is-fullscreen');
+   fullscreenButton.textContent=active?'Sair da tela cheia':'Tela cheia';
+ }
+ document.addEventListener('fullscreenchange',syncFullscreenButton);
+ video.addEventListener('webkitbeginfullscreen',syncFullscreenButton);
+ video.addEventListener('webkitendfullscreen',syncFullscreenButton);
  // TV remotes commonly send media keys or arrows to the focused video surface.
  document.addEventListener('keydown',(event)=>{
    const target=event.target;
@@ -256,8 +283,8 @@ button:hover{filter:brightness(1.07)}
    }else if(key==='arrowdown'){
      event.preventDefault();video.volume=Math.max(0,video.volume-0.05);
    }else if(key==='f'){
-     event.preventDefault();if(document.fullscreenElement)document.exitFullscreen?.();
-     else (player.requestFullscreen||player.webkitRequestFullscreen)?.call(player);
+     event.preventDefault();if(document.fullscreenElement||player.classList.contains('is-fullscreen'))exitFullscreen();
+     else enterFullscreen();
    }else if(key==='m'){
      event.preventDefault();video.muted=!video.muted;
    }
