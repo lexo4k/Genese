@@ -133,7 +133,7 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
     if (form && form.target === '_blank') form.target = '_self';
   }, true);
 })();
-''', baseUrl: 'https://lexo4k.github.io/Genese/');
+''');
     } on Object {
       // Some cross-origin providers reject injected scripts; keep the page
       // running and let its own embedded player handle navigation.
