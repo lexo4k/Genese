@@ -80,7 +80,7 @@ class StreamSource extends Equatable {
 
   String? _fillSlug(String template, String value) {
     if (template.isEmpty || value.trim().isEmpty) return null;
-    final slug = value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '-');
+    final slug = value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '-');
     return template
         .replaceAll('{name}', Uri.encodeComponent(slug))
         .replaceAll('{slug}', Uri.encodeComponent(slug));
