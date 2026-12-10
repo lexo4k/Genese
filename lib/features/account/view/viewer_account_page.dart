@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
@@ -298,6 +299,44 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         Text(access.displayName.isEmpty ? 'Bem-vindo ao TelaViva' : access.displayName, style: AppTypography.displayStyle(size: 25)),
         const SizedBox(height: Insets.xs),
         Text(access.email ?? access.phone ?? '', style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim)),
+        const SizedBox(height: Insets.sm),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: Insets.sm),
+          decoration: BoxDecoration(
+            color: AppColors.ink,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.ash),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.fingerprint_rounded, color: AppColors.lamp, size: 19),
+              const SizedBox(width: Insets.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('ID DO USUÁRIO', style: AppTypography.monoStyle(size: 9, letterSpacing: 1.5, color: AppColors.screenDim)),
+                    const SizedBox(height: 3),
+                    SelectableText(
+                      access.userId ?? 'ID indisponível',
+                      style: AppTypography.monoStyle(size: 11, color: AppColors.emulsion),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Copiar ID',
+                onPressed: access.userId == null ? null : () {
+                  Clipboard.setData(ClipboardData(text: access.userId!));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('ID copiado.')),
+                  );
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18),
+              ),
+            ],
+          ),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
