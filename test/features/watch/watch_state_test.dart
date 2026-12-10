@@ -59,6 +59,12 @@ void main() {
           season: null,
           episode: null,
         )).thenAnswer((_) async => const []);
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
 
     final cubit = WatchCubit(
       repository: repository,
@@ -116,6 +122,49 @@ void main() {
     await cubit.close();
   });
 
+  test('prefers StreamBetter dubbed audio when a licensed PT-BR version exists', () async {
+    final repository = _MockTmdbRepository();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => false);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+    const dubbed = StreamSource(
+      id: 'streambetter-audio-dublado',
+      name: 'StreamBetter · Dublado',
+      movieTemplate: 'https://cdn.example/temporary-dub.mp4?token=secret',
+      tvTemplate: '',
+    );
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const [dubbed]);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      discoverExternalSources: false,
+    );
+    await cubit.load();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(cubit.state.activeSource?.id, 'streambetter-audio-dublado');
+    expect(cubit.state.playbackUrl, contains('temporary-dub.mp4'));
+    await cubit.close();
+  });
+
   test('keeps MyEmbed selected while a remembered first-party source is checked', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
@@ -128,6 +177,12 @@ void main() {
           episode: null,
         )).thenAnswer((_) => originCheck.future);
     when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+    when(() => repository.streamBetterAudioSources(
           type: MediaType.movie,
           tmdbId: 603,
           season: null,
