@@ -11,6 +11,7 @@ import { validateHlsOutput } from './hls-validation.mjs';
 import { searchOpenArchive } from './open-library-discovery.mjs';
 import { analyzeStreamManifest } from './stream-analysis.mjs';
 import { resolveViewer } from './viewer-access.mjs';
+import { discoverStreamBetterAudioSources } from './streambetter-audio.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -480,6 +481,28 @@ async function handle(req, res) {
       return json(res, 200, result, { 'cache-control': 'public, max-age=300' });
     } catch (error) {
       return json(res, 502, { error: String(error.message || error), provider: 'internet_archive' });
+    }
+  }
+
+  const streamBetterAudioMatch = url.pathname.match(/^\\/v1\\/public\\/(movie\\/(\\d+)|tv\\/(\\d+)\\/(\\d+)\\/(\\d+))\\/audio-sources$/);
+  if (req.method === 'GET' && streamBetterAudioMatch) {
+    if (!process.env.STREAMBETTER_API_KEY) {
+      return json(res, 503, { error: 'streambetter_api_key_not_configured' }, { 'cache-control': 'no-store' });
+    }
+    const isMovie = streamBetterAudioMatch[2] !== undefined;
+    const tmdbId = Number(isMovie ? streamBetterAudioMatch[2] : streamBetterAudioMatch[3]);
+    const season = isMovie ? null : Number(streamBetterAudioMatch[4]);
+    const episode = isMovie ? null : Number(streamBetterAudioMatch[5]);
+    try {
+      const result = await discoverStreamBetterAudioSources({
+        tmdbId,
+        type: isMovie ? 'movie' : 'tv',
+        season,
+        episode,
+      });
+      return json(res, 200, { items: result.items }, { 'cache-control': 'no-store' });
+    } catch (error) {
+      return json(res, 502, { error: String(error.message || error) }, { 'cache-control': 'no-store' });
     }
   }
 
