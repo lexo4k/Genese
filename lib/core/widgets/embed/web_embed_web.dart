@@ -314,7 +314,15 @@ button:hover{filter:brightness(1.07)}
    dash=dashjs.MediaPlayer().create();
    dash.initialize(video,source,true);
    dash.updateSettings({streaming:{abr:{autoSwitchBitrate:{video:true}}}});
-   dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{\n     dashAudioTracks=dash.getTracksFor('audio')||[];\n     audio.innerHTML='<option value=\"-1\">Áudio padrão</option>';\n     dashAudioTracks.forEach((track,index)=>addOption(audio,index,audioLabel(track,index)));\n     const preferred=dashAudioTracks.map((track,index)=>({index,score:audioPriority(track)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];\n     if(preferred){dash.setCurrentTrack(dashAudioTracks[preferred.index]);audio.value=String(preferred.index);}\n     status.textContent='Transmissão pronta';\n   });
+   dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{
+     dashAudioTracks=dash.getTracksFor('audio')||[];
+     audio.innerHTML='<option value="-1">Áudio padrão</option>';
+     dashAudioTracks.forEach((track,index)=>addOption(audio,index,audioLabel(track,index)));
+     const preferred=dashAudioTracks.map((track,index)=>({index,score:audioPriority(track)}))
+       .filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
+     if(preferred){dash.setCurrentTrack(dashAudioTracks[preferred.index]);audio.value=String(preferred.index);}
+     status.textContent='Transmissão pronta';
+   });
    dash.on(dashjs.MediaPlayer.events.ERROR,()=>showError('Não foi possível iniciar a transmissão DASH.'));
  }else{
    video.src=source;
