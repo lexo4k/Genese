@@ -49,6 +49,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       ]);
       final trending = (await trendingFuture).items;
       final results = await secondaryFuture;
+      final today = DateTime(now.year, now.month, now.day);
+      final releasedMovies = results[0].items.where((item) {
+        final date = item.releaseDate;
+        return date != null && !date.isAfter(today);
+      }).toList();
+      final futureMovies = results[4].items.where((item) {
+        final date = item.releaseDate;
+        return date != null && date.isAfter(today);
+      }).toList();
 
       var partnerItems = <MediaItem>[];
       try {
@@ -84,8 +93,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               seeAll: latestBrazilian.browseLocation(MediaType.tv),
             ),
             HomeRail(
-              title: 'Em cartaz nos cinemas',
-              items: results[0].items,
+              title: 'Filmes já lançados',
+              items: releasedMovies,
               seeAll: '/movies',
             ),
             HomeRail(
@@ -101,7 +110,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               ).browseLocation(MediaType.movie),
             ),
             HomeRail(title: 'No ar', items: results[3].items),
-            HomeRail(title: 'Em breve', items: results[4].items),
+            HomeRail(
+              title: 'Próximas estreias',
+              items: futureMovies,
+              seeAll: '/movies',
+            ),
           ],
         ),
       );
