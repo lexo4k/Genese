@@ -486,8 +486,11 @@ async function handle(req, res) {
 
   const streamBetterAudioMatch = url.pathname.match(/^\/v1\/public\/(movie\/(\d+)|tv\/(\d+)\/(\d+)\/(\d+))\/audio-sources$/);
   if (req.method === 'GET' && streamBetterAudioMatch) {
+    // StreamBetter embeds remain usable without API credentials. Direct audio
+    // variants are optional; absence of a key is an empty result, not a player
+    // failure or a reason to block the other configured providers.
     if (!process.env.STREAMBETTER_API_KEY) {
-      return json(res, 503, { error: 'streambetter_api_key_not_configured' }, { 'cache-control': 'no-store' });
+      return json(res, 200, { configured: false, items: [] }, { 'cache-control': 'no-store' });
     }
     const isMovie = streamBetterAudioMatch[2] !== undefined;
     const tmdbId = Number(isMovie ? streamBetterAudioMatch[2] : streamBetterAudioMatch[3]);
