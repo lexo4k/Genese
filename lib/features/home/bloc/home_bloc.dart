@@ -39,11 +39,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       // the entire home screen.
       final trendingFuture = _repository.trending();
       final secondaryFuture = Future.wait([
-        _safePage(_repository.movies(MovieFeed.nowPlaying)),
+        _safePage(_repository.releasedMovies()),
         _safePage(_repository.series(SeriesFeed.popular)),
         _safePage(_repository.movies(MovieFeed.topRated)),
         _safePage(_repository.series(SeriesFeed.onTheAir)),
-        _safePage(_repository.movies(MovieFeed.upcoming)),
+        _safePage(_repository.upcomingMovies()),
         _safePage(_repository.discover(MediaType.movie, filter: latestBrazilian)),
         _safePage(_repository.discover(MediaType.tv, filter: latestBrazilian)),
       ]);
