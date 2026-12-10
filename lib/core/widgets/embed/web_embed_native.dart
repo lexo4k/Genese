@@ -170,7 +170,7 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 <video controls playsinline preload="metadata" autoplay src="$safeUrl"></video>
 </body>
 </html>
-''');
+''', baseUrl: 'https://lexo4k.github.io/Genese/');
     } else {
       // Provider endpoints such as StreamBetter are iframe-only. Loading
       // them as the top-level WebView shows their "open inside iframe" page.
@@ -195,7 +195,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
   referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </body>
 </html>
-''');
+''', baseUrl: 'https://lexo4k.github.io/Genese/');
     }
   }
 
