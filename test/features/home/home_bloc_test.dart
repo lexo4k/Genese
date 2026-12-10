@@ -46,15 +46,23 @@ void main() {
       (_) async => MediaPage(items: trending, page: 1, totalPages: 1),
     );
     when(
-      () => repository.movies(any(), page: any(named: 'page')),
-    ).thenAnswer((invocation) async {
-      final feed = invocation.positionalArguments.first as MovieFeed;
-      final today = DateTime.now();
-      final releaseDate = feed == MovieFeed.nowPlaying
-          ? today.subtract(const Duration(days: 2))
-          : today.add(const Duration(days: 30));
+      () => repository.releasedMovies(page: any(named: 'page')),
+    ).thenAnswer((_) async {
       return MediaPage(
-        items: [item(10, releaseDate: releaseDate)],
+        items: [
+          item(10, releaseDate: DateTime.now().subtract(const Duration(days: 2))),
+        ],
+        page: 1,
+        totalPages: 1,
+      );
+    });
+    when(
+      () => repository.upcomingMovies(page: any(named: 'page')),
+    ).thenAnswer((_) async {
+      return MediaPage(
+        items: [
+          item(11, releaseDate: DateTime.now().add(const Duration(days: 30))),
+        ],
         page: 1,
         totalPages: 1,
       );
@@ -104,7 +112,7 @@ void main() {
         final upcoming = bloc.state.rails.firstWhere(
           (r) => r.title == 'Próximas estreias',
         );
-        expect(upcoming.items.map((e) => e.id), [10]);
+        expect(upcoming.items.map((e) => e.id), [11]);
         // "See all" preserves the Brazilian region filter from the rail.
         final brazilian = bloc.state.rails.firstWhere(
           (r) => r.title == 'Cinema brasileiro recente',
