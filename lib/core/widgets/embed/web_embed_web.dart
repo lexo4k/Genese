@@ -76,7 +76,7 @@ Widget _buildFrame(String url, {required bool media}) {
         frame
           ..src = url
           ..setAttribute('sandbox',
-              'allow-scripts allow-same-origin allow-forms allow-presentation');
+              'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
       }
 
       frame.style
