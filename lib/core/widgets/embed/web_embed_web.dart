@@ -165,7 +165,7 @@ button:hover{filter:brightness(1.07)}
  const ratio=document.getElementById('ratio');
  const status=document.getElementById('status');
  const error=document.getElementById('error');
- let hls=null,dash=null,networkFailures=0,mediaRecoveries=0;
+ let hls=null,dash=null,dashAudioTracks=[],networkFailures=0,mediaRecoveries=0;
  // A source can hang forever without firing a media error. Bound startup so
  // Flutter can move on to the next candidate instead of showing 0:00 forever.
  let startupTimer=setTimeout(()=>{
@@ -208,7 +208,7 @@ button:hover{filter:brightness(1.07)}
    hls.subtitleTracks.forEach((track,index)=>addOption(subs,index,label(track,'Legenda '+(index+1))));
  }
  quality.addEventListener('change',()=>{if(hls)hls.currentLevel=Number(quality.value);});
- audio.addEventListener('change',()=>{if(hls&&Number(audio.value)>=0)hls.audioTrack=Number(audio.value);});
+ audio.addEventListener('change',()=>{const index=Number(audio.value);if(hls&&index>=0)hls.audioTrack=index;else if(dash&&dashAudioTracks[index])dash.setCurrentTrack(dashAudioTracks[index]);});
  subs.addEventListener('change',()=>{if(hls)hls.subtitleTrack=Number(subs.value);});
  ratio.addEventListener('change',()=>{
    const mode=ratio.value;
@@ -314,7 +314,7 @@ button:hover{filter:brightness(1.07)}
    dash=dashjs.MediaPlayer().create();
    dash.initialize(video,source,true);
    dash.updateSettings({streaming:{abr:{autoSwitchBitrate:{video:true}}}});
-   dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{status.textContent='Transmissão pronta';});
+   dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,()=>{\n     dashAudioTracks=dash.getTracksFor('audio')||[];\n     audio.innerHTML='<option value=\"-1\">Áudio padrão</option>';\n     dashAudioTracks.forEach((track,index)=>addOption(audio,index,audioLabel(track,index)));\n     const preferred=dashAudioTracks.map((track,index)=>({index,score:audioPriority(track)})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];\n     if(preferred){dash.setCurrentTrack(dashAudioTracks[preferred.index]);audio.value=String(preferred.index);}\n     status.textContent='Transmissão pronta';\n   });
    dash.on(dashjs.MediaPlayer.events.ERROR,()=>showError('Não foi possível iniciar a transmissão DASH.'));
  }else{
    video.src=source;
