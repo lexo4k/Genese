@@ -101,6 +101,41 @@ class TmdbRepository {
   Future<MediaPage> movies(MovieFeed feed, {int page = 1}) =>
       _page('/movie/${feed.path}', page: page, fallbackType: MediaType.movie);
 
+  /// Released films across the catalogue, not only the current cinema window.
+  Future<MediaPage> releasedMovies({int page = 1}) {
+    final today = _dateOnly(DateTime.now());
+    return _page(
+      '/discover/movie',
+      page: page,
+      fallbackType: MediaType.movie,
+      query: {
+        'include_adult': false,
+        'primary_release_date.lte': today,
+        'sort_by': 'primary_release_date.desc',
+      },
+    );
+  }
+
+  /// Films with a scheduled primary release strictly after today.
+  Future<MediaPage> upcomingMovies({int page = 1}) {
+    final tomorrow = _dateOnly(DateTime.now().add(const Duration(days: 1)));
+    return _page(
+      '/discover/movie',
+      page: page,
+      fallbackType: MediaType.movie,
+      query: {
+        'include_adult': false,
+        'primary_release_date.gte': tomorrow,
+        'sort_by': 'primary_release_date.asc',
+      },
+    );
+  }
+
+  static String _dateOnly(DateTime date) =>
+      '\${date.year.toString().padLeft(4, '0')}-'
+      '\${date.month.toString().padLeft(2, '0')}-'
+      '\${date.day.toString().padLeft(2, '0')}';
+
   Future<MediaPage> series(SeriesFeed feed, {int page = 1}) =>
       _page('/tv/${feed.path}', page: page, fallbackType: MediaType.tv);
 
