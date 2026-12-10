@@ -1,0 +1,77 @@
+name: TelaViva iOS and TV Web builds
+
+on:
+  push:
+    branches:
+      - telaviva-core-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Build Web / PWA for phones and Smart TV browsers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Test
+        run: flutter test
+      - name: Build Web PWA
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
+          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+        run: |
+          flutter build web --release --base-href /Genese/ \
+            --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
+            --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
+            --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES"
+          cd build
+          zip -qr telaviva-web-pwa.zip web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telaviva-web-pwa
+          path: build/telaviva-web-pwa.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    name: Build iOS app (unsigned)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build iOS without signing
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
+          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
+            --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
+            --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES"
+          cd build/ios/iphoneos
+          zip -qr telaviva-ios-unsigned.zip Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telaviva-ios-unsigned
+          path: build/ios/iphoneos/telaviva-ios-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
