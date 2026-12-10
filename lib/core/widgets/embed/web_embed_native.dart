@@ -133,7 +133,7 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
     if (form && form.target === '_blank') form.target = '_self';
   }, true);
 })();
-''');
+''', baseUrl: 'https://lexo4k.github.io/Genese/');
     } on Object {
       // Some cross-origin providers reject injected scripts; keep the page
       // running and let its own embedded player handle navigation.
@@ -181,7 +181,7 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
 <html lang="pt-BR">
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark">\n<meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
@@ -192,7 +192,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
 <iframe id="frame" src="$safeUrl"
   allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"
   allowfullscreen webkitallowfullscreen mozallowfullscreen
-  referrerpolicy="no-referrer-when-downgrade"></iframe>
+  referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </body>
 </html>
 ''');
