@@ -9,6 +9,7 @@ on:
       - 'lib/**'
       - 'android/**'
       - 'web/**'
+      - 'tv/**'
       - 'pubspec.yaml'
       - '.github/workflows/telaviva-tv.yml'
 
