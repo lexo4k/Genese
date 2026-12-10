@@ -42,7 +42,7 @@ void main() {
     },
   }, type: type);
 
-  test('does not mount a retired external player while origin availability is pending', () async {
+  test('keeps MyEmbed available while first-party origin availability is pending', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -70,7 +70,7 @@ void main() {
     await cubit.load();
 
     expect(cubit.state.status, WatchStatus.ready);
-    expect(cubit.state.activeSource, isNull);
+    expect(cubit.state.activeSource?.id, 'myembed');
 
     originCheck.complete(false);
     await Future<void>.delayed(Duration.zero);
@@ -112,7 +112,7 @@ void main() {
 
     expect(cubit.state.sources.map((source) => source.id),
         contains('partner-vip-play-asset-1'));
-    expect(cubit.state.activeSource?.id, 'telaviva-origin');
+    expect(cubit.state.activeSource?.id, 'myembed');
     await cubit.close();
   });
 
