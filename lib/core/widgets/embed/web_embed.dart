@@ -105,7 +105,7 @@ class _MediaFirstFallback extends StatefulWidget {
 class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
   bool _useProviderEmbed=false;
 
-  void _switchToProvider(String error) {
+  void _switchToProvider(String _) {
     if (!mounted || _useProviderEmbed) return;
     // This is a local fallback, not a fatal title failure. Reporting it to
     // WatchCubit here immediately advances to the next source and disposes
