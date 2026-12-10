@@ -140,8 +140,9 @@ void main() {
 
     test('includes MyEmbed, BingeAPI, and StreamBetter movie and episode routes', () {
       final sources = StreamSources.all;
-      final myEmbed = sources.firstWhere((item) => item.id == 'myembed');
       final bingeApi = sources.firstWhere((item) => item.id == 'bingeapi');
+      final myEmbed = sources.firstWhere((item) => item.id == 'myembed');
+      expect(sources.indexOf(bingeApi), lessThan(sources.indexOf(myEmbed)));
       final streamBetter =
           sources.firstWhere((item) => item.id == 'streambetter');
 
@@ -152,11 +153,11 @@ void main() {
       );
       expect(
         bingeApi.movieUrl(27205),
-        'https://bingeapi.st/embed/movie/27205?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
+        'https://bingeapi.st/embed/movie/27205?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
       );
       expect(
         bingeApi.episodeUrl(1396, 2, 7),
-        'https://bingeapi.st/embed/tv/1396/2/7?theme=dark&sub_lang=pob&sub_os=1&right_click=0',
+        'https://bingeapi.st/embed/tv/1396/2/7?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
       );
       expect(
         streamBetter.movieUrl(350),
