@@ -61,7 +61,7 @@ jobs:
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
           test -n "$ANDROID_KEY_PASSWORD"
-          flutter build apk --release --target-platform android-arm,android-arm64 \
+          flutter build apk --release --target-platform android-arm,android-arm64,android-x64 \
             --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
             --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
             --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" \
@@ -77,6 +77,7 @@ jobs:
           unzip -t "$APK" >/dev/null
           unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/'
+          unzip -l "$APK" | grep -q 'lib/x86_64/'
           TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           BADGING="$("$TOOLS/aapt" dump badging "$APK")"
           echo "$BADGING" | grep -F "package: name='com.telaviva.tv'"
@@ -87,7 +88,7 @@ jobs:
           "$TOOLS/zipalign" -c -v 4 "$APK"
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
           sha256sum "$APK"
-          echo 'Static APK checks passed for Android TV: API 21+ minimum, API 30 target, ARMv7 + ARM64, Leanback launcher, alignment and signature.'
+          echo 'Static APK checks passed for Android TV: API 21+ minimum, API 30 target, ARMv7 + ARM64 + x86_64, Leanback launcher, alignment and signature.'
       - name: Install and launch on Android 11 TV emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
