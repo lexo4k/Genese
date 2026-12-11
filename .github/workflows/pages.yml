@@ -114,13 +114,17 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta http-equiv="refresh" content="0;url=./public/">
-            <meta name="theme-color" content="#080809">
-            <title>TelaViva</title>
-            <script>window.location.replace(new URL('./public/', window.location.href).toString());</script>
+              <meta name="theme-color" content="#080809">
+            <title>TelaViva — Instalação</title>
           </head>
-          <body style="margin:0;background:#080809;color:#f8f7f5;font:16px system-ui;display:grid;min-height:100vh;place-items:center">
-            <a style="color:#f8f7f5" href="./public/">Abrir TelaViva</a>
+          <body style="margin:0;background:#080809;color:#f8f7f5;font:16px system-ui;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box">
+            <main style="max-width:520px;text-align:center">
+              <h1 style="letter-spacing:.08em">TELAVIVA</h1>
+              <p>Aplicativo para Android TV</p>
+              <p style="color:#bbb">Toque no botão abaixo para baixar o instalador APK.</p>
+              <a href="./download/telaviva.apk" download style="display:inline-block;background:#e50914;color:white;text-decoration:none;font-weight:700;padding:16px 24px;border-radius:10px;margin:12px">BAIXAR APK PARA TV</a>
+              <p><a style="color:#ddd" href="./public/">Abrir TelaViva no navegador</a></p>
+            </main>
           </body>
           </html>
           HTML
