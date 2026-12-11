@@ -7,6 +7,7 @@ on:
       - 'android/**'
       - 'pubspec.yaml'
       - '.github/workflows/telaviva-tv.yml'
+      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 permissions:
   contents: write
@@ -64,20 +65,26 @@ jobs:
             --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" \
             --dart-define=OMDB_API_KEY="$OMDB_API_KEY" \
             --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
-      - name: Verify package, both ARM ABIs, TV launcher and permanent signature
+      - name: Verify package, SDK range, ABIs, TV launcher, alignment and signature
         shell: bash
         run: |
+          set -euo pipefail
           APK=build/app/outputs/flutter-apk/app-release.apk
           test -s "$APK"
           unzip -t "$APK" >/dev/null
           unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/'
           TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          "$TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.telaviva.tv'"
-          "$TOOLS/aapt" dump badging "$APK" | grep -E "sdkVersion:'[0-9]+'"
+          BADGING="$("$TOOLS/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -F "package: name='com.telaviva.tv'"
+          echo "$BADGING" | grep -E "sdkVersion:'[0-9]+'"
+          echo "$BADGING" | grep -E "targetSdkVersion:'[0-9]+'"
           "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'LEANBACK_LAUNCHER'
-          echo 'Verified: ARMv7 + ARM64, package com.telaviva.tv, Android TV launcher and signed release APK.'
+          "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'android.hardware.touchscreen'
+          "$TOOLS/zipalign" -c -v 4 "$APK"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK"
+          echo 'Verified: package, min/target SDK metadata, ARMv7 + ARM64, TV launcher, touchscreen feature declaration, ZIP alignment and APK signature.'
       - name: Prepare direct-download filename
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
       - uses: actions/upload-artifact@v4
