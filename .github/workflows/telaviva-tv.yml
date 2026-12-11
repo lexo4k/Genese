@@ -30,7 +30,17 @@ jobs:
           java-version: '17'
           cache: gradle
       - run: flutter pub get
-      - name: Build ARMv7 APK
+      - name: Decode permanent Android signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/telaviva-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/telaviva-signing/release.jks"
+          test -s "$RUNNER_TEMP/telaviva-signing/release.jks"
+          chmod 600 "$RUNNER_TEMP/telaviva-signing/release.jks"
+      - name: Build ARMv7 APK with permanent signature
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
           TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -38,8 +48,15 @@ jobs:
           TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/telaviva-signing/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
           flutter build apk --release --target-platform android-arm \
             --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
             --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
@@ -47,7 +64,7 @@ jobs:
             --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" \
             --dart-define=OMDB_API_KEY="$OMDB_API_KEY" \
             --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
-      - name: Verify package, Android version, ARM ABI and TV launcher
+      - name: Verify package, ARM ABI, TV launcher and permanent signature
         shell: bash
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
@@ -59,7 +76,7 @@ jobs:
           "$TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.telaviva.tv'"
           "$TOOLS/aapt" dump badging "$APK" | grep -E "sdkVersion:'[0-9]+'"
           "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'LEANBACK_LAUNCHER'
-          echo 'Verified: ARMv7, package com.telaviva.tv, signed APK and Android TV launcher.'
+          echo 'Verified: ARMv7, package com.telaviva.tv, Android TV launcher and signed release APK.'
       - name: Prepare direct-download filename
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
       - uses: actions/upload-artifact@v4
