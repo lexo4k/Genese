@@ -68,17 +68,17 @@ jobs:
           activity = root / "app/src/main/kotlin/net/mrowser/MainActivity.kt"
           text = activity.read_text()
           old = '''            link != null -> openUrl(link)
-                      else -> showHome()
-                  }
-              }
-          
-              /** A link from another app'''
+            else -> showHome()
+        }
+    }
+
+    /** A link from another app'''
           new = '''            link != null -> openUrl(link)
-                      else -> openUrl("https://lexo4k.github.io/Genese/")
-                  }
-              }
-          
-              /** A link from another app'''
+            else -> openUrl("https://lexo4k.github.io/Genese/")
+        }
+    }
+
+    /** A link from another app'''
           if old not in text:
               raise SystemExit("Could not locate the launcher routing block; refusing a partial patch.")
           activity.write_text(text.replace(old, new, 1))
