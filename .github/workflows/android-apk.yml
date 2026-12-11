@@ -111,6 +111,8 @@ jobs:
             fi
           done
           exit 1
+      - name: Prepare named TV APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
       - uses: actions/upload-artifact@v4
         with:
           name: telaviva-android-release
@@ -122,8 +124,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
-          cp "$APK" build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
           APK="build/app/outputs/flutter-apk/TelaViva-Android-TV.apk"
           TAG="telaviva-tv-latest"
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -132,6 +132,6 @@ jobs:
             gh release create "$TAG" "$APK#TelaViva-Android-TV.apk" \
               --target "$GITHUB_SHA" \
               --title "TelaViva para Android TV" \
-              --notes "Instalador oficial do TelaViva para Android TV, Google TV e dispositivos compatíveis."
+              --notes "Instalador do TelaViva para Android TV, Google TV e dispositivos compatíveis."
           fi
           echo "Direct APK published: https://github.com/lexo4k/Genese/releases/download/$TAG/TelaViva-Android-TV.apk"
