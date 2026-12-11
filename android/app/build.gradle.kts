@@ -17,6 +17,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    lint {
+        // This APK is distributed directly, not through Google Play. Keep API 30 target for TCL Android TV 11 compatibility.
+        disable += "ExpiredTargetSdkVersion"
+    }
+
     defaultConfig {
         applicationId = "com.telaviva.tv"
         minSdk = 21
