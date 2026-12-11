@@ -13,9 +13,9 @@ permissions:
   contents: write
 jobs:
   android-tv-universal:
-    name: Build and verify universal APK for TCL Android TV
+    name: Build, install-test and publish TCL Android TV APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,7 +65,7 @@ jobs:
             --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" \
             --dart-define=OMDB_API_KEY="$OMDB_API_KEY" \
             --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
-      - name: Verify package, SDK range, ABIs, TV launcher, alignment and signature
+      - name: Verify package metadata, TV launcher, ABIs, alignment and signature
         shell: bash
         run: |
           set -euo pipefail
@@ -77,14 +77,32 @@ jobs:
           TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           BADGING="$("$TOOLS/aapt" dump badging "$APK")"
           echo "$BADGING" | grep -F "package: name='com.telaviva.tv'"
-          echo "$BADGING" | grep -E "sdkVersion:'[0-9]+'"
-          echo "$BADGING" | grep -E "targetSdkVersion:'[0-9]+'"
+          echo "$BADGING" | grep -F "sdkVersion:'21'"
+          echo "$BADGING" | grep -F "targetSdkVersion:'30'"
           "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'LEANBACK_LAUNCHER'
           "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'android.hardware.touchscreen'
           "$TOOLS/zipalign" -c -v 4 "$APK"
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
           sha256sum "$APK"
-          echo 'Verified: package, min/target SDK metadata, ARMv7 + ARM64, TV launcher, touchscreen feature declaration, ZIP alignment and APK signature.'
+          echo 'Static APK checks passed for Android TV: API 21+ minimum, API 30 target, ARMv7 + ARM64, Leanback launcher, alignment and signature.'
+      - name: Install and launch on Android 11 TV emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: tv_1080p
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK=build/app/outputs/flutter-apk/app-release.apk
+            adb wait-for-device
+            adb install "$APK"
+            adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER com.telaviva.tv
+            adb shell monkey -p com.telaviva.tv 1
+            sleep 15
+            adb shell dumpsys activity activities | grep -F 'com.telaviva.tv'
       - name: Prepare direct-download filename
         run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
       - uses: actions/upload-artifact@v4
@@ -93,7 +111,7 @@ jobs:
           path: build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Publish direct APK
+      - name: Publish direct APK only after emulator install test passes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
