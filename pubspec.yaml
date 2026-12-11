@@ -1,6 +1,6 @@
 name: telaviva
 description: TelaViva — plataforma de descoberta de filmes e séries.
-version: 1.0.0+1
+version: 1.0.1+2
 publish_to: none
 
 environment:
@@ -28,7 +28,6 @@ dependencies:
   media_kit_libs_video: ^1.0.7
   shared_preferences: ^2.5.5
   url_launcher: ^6.3.2
-  web: ^1.1.1
   video_player: ^2.10.1
   webview_flutter: ^4.13.0
   webview_flutter_wkwebview: ^3.22.0
