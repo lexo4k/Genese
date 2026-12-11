@@ -73,6 +73,14 @@ jobs:
               raise SystemExit("Could not locate the launcher routing block; refusing a partial patch.")
           activity.write_text(text.replace(old, new, 1))
 
+          player = root / "app/src/main/kotlin/net/mrowser/player/PlayerActivity.kt"
+          text = player.read_text()
+          old_audio = "val trackSelector = DefaultTrackSelector(this)"
+          new_audio = 'val trackSelector = DefaultTrackSelector(this).apply {\n            parameters = buildUponParameters()\n                .setPreferredAudioLanguage("pt-BR")\n                .build()\n        }'
+          if old_audio not in text:
+              raise SystemExit("Could not locate Media3 track selector; refusing to omit Brazilian Portuguese preference.")
+          player.write_text(text.replace(old_audio, new_audio, 1))
+
           release_fetcher = root / "app/src/main/kotlin/net/mrowser/update/ReleaseFetcher.kt"
           text = release_fetcher.read_text()
           text = text.replace(
