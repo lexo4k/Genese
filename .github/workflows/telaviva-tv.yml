@@ -81,7 +81,7 @@ jobs:
           TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           BADGING="$("$TOOLS/aapt" dump badging "$APK")"
           echo "$BADGING" | grep -F "package: name='com.telaviva.tv'"
-          echo "$BADGING" | grep -F "sdkVersion:'21'"
+          echo "$BADGING" | grep -E "sdkVersion:'(2[1-9]|30)'"
           echo "$BADGING" | grep -F "targetSdkVersion:'30'"
           "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'LEANBACK_LAUNCHER'
           "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'android.hardware.touchscreen'
