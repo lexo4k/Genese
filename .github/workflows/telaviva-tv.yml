@@ -11,6 +11,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: telaviva-tv-release-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android-tv-universal:
     name: Build, install-test and publish TCL Android TV APK
