@@ -7,7 +7,7 @@ concurrency:
   group: telaviva-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -117,3 +117,19 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish direct APK download for TV
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          TAG="telaviva-tv-latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK#TelaViva-Android-TV.apk" --clobber
+          else
+            gh release create "$TAG" "$APK#TelaViva-Android-TV.apk" \
+              --target "$GITHUB_SHA" \
+              --title "TelaViva para Android TV" \
+              --notes "Instalador oficial do TelaViva para Android TV, Google TV e dispositivos compatíveis."
+          fi
+          echo "Direct APK published: https://github.com/lexo4k/Genese/releases/download/$TAG/TelaViva-Android-TV.apk"
