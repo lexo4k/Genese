@@ -99,8 +99,9 @@ jobs:
           flutter build apk --release --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" --dart-define=OMDB_API_KEY="$OMDB_API_KEY" --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
       - name: Add direct APK download to Pages site
         run: |
-          mkdir -p site/download
+          mkdir -p site/download download
           cp build/app/outputs/flutter-apk/app-release.apk site/download/telaviva.apk
+          cp build/app/outputs/flutter-apk/app-release.apk download/telaviva.apk
       - name: Assemble the public TelaViva site
         shell: bash
         run: |
@@ -136,7 +137,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html .nojekyll public/
+          git add index.html .nojekyll public/ download/
           if ! git diff --cached --quiet; then
             git commit -m "Publish TelaViva web bundle [skip pages build]"
             git push origin HEAD:${GITHUB_REF_NAME}
