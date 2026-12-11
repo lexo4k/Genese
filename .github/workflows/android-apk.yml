@@ -96,7 +96,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if flutter build apk --release \
+            if flutter build apk --release --target-platform android-arm \
               --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
               --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
               --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" \
