@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.telaviva.app"
+        applicationId = "com.telaviva.tv"
         minSdk = 21
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
