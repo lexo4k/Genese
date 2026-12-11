@@ -77,9 +77,60 @@ jobs:
           unzip -t "$APK" >/dev/null
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          "$BUILD_TOOLS/apkanalyzer" manifest application-id "$APK" | grep -Fx "com.telaviva.app"
-          "$BUILD_TOOLS/apkanalyzer" manifest min-sdk "$APK" | grep -E '^[0-9]+$'
-          "$BUILD_TOOLS/apkanalyzer" manifest print "$APK" | grep -q "LEANBACK_LAUNCHER"
+          APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -perm -u+x | head -n 1)"
+          if [ -n "$APKANALYZER" ]; then
+            "$APKANALYZER" manifest application-id "$APK" | grep -Fx "com.telaviva.app"
+            "$APKANALYZER" manifest min-sdk "$APK" | grep -E '^[0-9]+
+      - name: Publish Android TV APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telaviva-android-tv-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  tv-web:
+    name: TV browser PWA
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: telaviva-core-integration
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build standalone TV web app
+        env:
+          TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
+            flutter build web --release --base-href / --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_API_READ_ACCESS_TOKEN"
+          elif [ -n "$TMDB_API_KEY" ]; then
+            flutter build web --release --base-href / --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
+          else
+            flutter build web --release --base-href /
+          fi
+      - name: Publish TV web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telaviva-tv-web
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 14
+
+            "$APKANALYZER" manifest print "$APK" | grep -q "LEANBACK_LAUNCHER"
+          else
+            AAPT="$BUILD_TOOLS/aapt"
+            "$AAPT" dump badging "$APK" | grep -F "package: name='com.telaviva.app'"
+            "$AAPT" dump badging "$APK" | grep -E "sdkVersion:'[0-9]+'"
+            "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -q "LEANBACK_LAUNCHER"
+          fi
           echo "APK integrity, package ID, SDK manifest, TV launcher and signature verified."
       - name: Publish Android TV APK artifact
         uses: actions/upload-artifact@v4
