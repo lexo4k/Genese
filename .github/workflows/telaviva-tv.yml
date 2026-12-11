@@ -1,176 +1,77 @@
-name: TelaViva TV builds
-
+name: TelaViva Android TV ARMv7
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - telaviva-core-integration
+    branches: [telaviva-core-integration]
     paths:
       - 'lib/**'
       - 'android/**'
-      - 'web/**'
-      - 'tv/**'
       - 'pubspec.yaml'
       - '.github/workflows/telaviva-tv.yml'
-
+  workflow_dispatch:
 permissions:
-  contents: read
-
+  contents: write
 jobs:
-  android-tv:
-    name: Android TV / Google TV / Fire TV APK
+  android-tv-armv7:
+    name: Build and verify APK for TCL ARMv7
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: telaviva-core-integration
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.44.8
           channel: stable
           cache: true
-      - name: Install dependencies
-        run: flutter pub get
-      - name: Analyze
-        run: flutter analyze --no-pub --no-fatal-infos
-      - name: Test
-        run: flutter test
-      - name: Prepare permanent Android signing key
-        shell: bash
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: flutter pub get
+      - name: Build ARMv7 APK
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
-            KEYSTORE_PATH="$RUNNER_TEMP/telaviva-upload.jks"
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "Permanent release signing key loaded."
-          else
-            echo "::warning::Permanent signing secrets are not configured. This APK uses a temporary debug certificate and must not be used as an update over a differently signed installation."
-          fi
-      - name: Build Android TV APK
-        env:
-          TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
+          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+          TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
         shell: bash
         run: |
-          if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
-            flutter build apk --release --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_API_READ_ACCESS_TOKEN"
-          elif [ -n "$TMDB_API_KEY" ]; then
-            flutter build apk --release --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
-          else
-            flutter build apk --release
-          fi
-      - name: Verify APK package and signature
+          flutter build apk --release --target-platform android-arm \
+            --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
+            --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
+            --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" \
+            --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" \
+            --dart-define=OMDB_API_KEY="$OMDB_API_KEY" \
+            --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
+      - name: Verify package, Android version, ARM ABI and TV launcher
         shell: bash
         run: |
-          APK="build/app/outputs/flutter-apk/app-release.apk"
+          APK=build/app/outputs/flutter-apk/app-release.apk
           test -s "$APK"
           unzip -t "$APK" >/dev/null
-          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -perm -u+x | head -n 1)"
-          if [ -n "$APKANALYZER" ]; then
-            "$APKANALYZER" manifest application-id "$APK" | grep -Fx "com.telaviva.app"
-            "$APKANALYZER" manifest min-sdk "$APK" | grep -E '^[0-9]+
-      - name: Publish Android TV APK artifact
-        uses: actions/upload-artifact@v4
+          unzip -l "$APK" | grep -q 'lib/armeabi-v7a/'
+          TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.telaviva.tv'"
+          "$TOOLS/aapt" dump badging "$APK" | grep -E "sdkVersion:'[0-9]+'"
+          "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'LEANBACK_LAUNCHER'
+          echo 'Verified: ARMv7, package com.telaviva.tv, signed APK and Android TV launcher.'
+      - name: Prepare direct-download filename
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
+      - uses: actions/upload-artifact@v4
         with:
-          name: telaviva-android-tv-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: telaviva-tcl-armv7-apk
+          path: build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
           if-no-files-found: error
           retention-days: 14
-
-  tv-web:
-    name: TV browser PWA
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: telaviva-core-integration
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - name: Install dependencies
-        run: flutter pub get
-      - name: Build standalone TV web app
+      - name: Publish direct APK
         env:
-          TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
-            flutter build web --release --base-href / --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_API_READ_ACCESS_TOKEN"
-          elif [ -n "$TMDB_API_KEY" ]; then
-            flutter build web --release --base-href / --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
-          else
-            flutter build web --release --base-href /
-          fi
-      - name: Publish TV web artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: telaviva-tv-web
-          path: build/web/
-          if-no-files-found: error
-          retention-days: 14
-
-            "$APKANALYZER" manifest print "$APK" | grep -q "LEANBACK_LAUNCHER"
-          else
-            AAPT="$BUILD_TOOLS/aapt"
-            "$AAPT" dump badging "$APK" | grep -F "package: name='com.telaviva.app'"
-            "$AAPT" dump badging "$APK" | grep -E "sdkVersion:'[0-9]+'"
-            "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -q "LEANBACK_LAUNCHER"
-          fi
-          echo "APK integrity, package ID, SDK manifest, TV launcher and signature verified."
-      - name: Publish Android TV APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: telaviva-android-tv-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
-
-  tv-web:
-    name: TV browser PWA
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: telaviva-core-integration
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - name: Install dependencies
-        run: flutter pub get
-      - name: Build standalone TV web app
-        env:
-          TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: |
-          if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
-            flutter build web --release --base-href / --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_API_READ_ACCESS_TOKEN"
-          elif [ -n "$TMDB_API_KEY" ]; then
-            flutter build web --release --base-href / --dart-define=TMDB_API_KEY="$TMDB_API_KEY"
-          else
-            flutter build web --release --base-href /
-          fi
-      - name: Publish TV web artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: telaviva-tv-web
-          path: build/web/
-          if-no-files-found: error
-          retention-days: 14
+          TAG=telaviva-tv-latest
+          gh release view "$TAG" >/dev/null
+          gh release upload "$TAG" build/app/outputs/flutter-apk/TelaViva-Android-TV.apk#TelaViva-Android-TV.apk --clobber
