@@ -33,17 +33,34 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Analyze (fail only on errors and warnings)
-        shell: bash
-        run: |
-          set -o pipefail
-          flutter analyze --no-pub --no-fatal-infos 2>&1 | tee /tmp/telaviva-analyze.log
+      - name: Analyze
+        run: flutter analyze --no-pub --no-fatal-infos
       - name: Test
         run: flutter test
+      - name: Prepare permanent Android signing key
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/telaviva-upload.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Permanent release signing key loaded."
+          else
+            echo "::warning::Permanent signing secrets are not configured. This APK uses a temporary debug certificate and must not be used as an update over a differently signed installation."
+          fi
       - name: Build Android TV APK
         env:
           TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        shell: bash
         run: |
           if [ -n "$TMDB_API_READ_ACCESS_TOKEN" ]; then
             flutter build apk --release --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_API_READ_ACCESS_TOKEN"
@@ -52,6 +69,18 @@ jobs:
           else
             flutter build apk --release
           fi
+      - name: Verify APK package and signature
+        shell: bash
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/apkanalyzer" manifest application-id "$APK" | grep -Fx "com.telaviva.app"
+          "$BUILD_TOOLS/apkanalyzer" manifest min-sdk "$APK" | grep -E '^[0-9]+$'
+          "$BUILD_TOOLS/apkanalyzer" manifest print "$APK" | grep -q "LEANBACK_LAUNCHER"
+          echo "APK integrity, package ID, SDK manifest, TV launcher and signature verified."
       - name: Publish Android TV APK artifact
         uses: actions/upload-artifact@v4
         with:
