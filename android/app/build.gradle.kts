@@ -19,7 +19,8 @@ android {
         applicationId = "com.telaviva.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Explicit broad Android TV baseline; dependency compatibility is validated in CI.
+        minSdk = 21
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
