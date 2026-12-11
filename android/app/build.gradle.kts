@@ -20,13 +20,13 @@ android {
     defaultConfig {
         applicationId = "com.telaviva.tv"
         minSdk = 21
-        targetSdk = flutter.targetSdkVersion
+        // Keep the installed app's platform target aligned with the TCL
+        // Android TV 11 (API 30) baseline. compileSdk remains Flutter-managed.
+        targetSdk = 30
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
-    // Release builds use the permanent upload key supplied by GitHub Actions
-    // secrets. Never commit the keystore or its passwords to the repository.
     val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
     val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
     val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
@@ -49,8 +49,6 @@ android {
 
     buildTypes {
         release {
-            // Temporary debug signing is only a fallback until the permanent
-            // keystore secrets are configured in the repository.
             signingConfig = if (hasPermanentReleaseKey) {
                 signingConfigs.getByName("permanentRelease")
             } else {
