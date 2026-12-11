@@ -74,7 +74,7 @@ jobs:
 
               /** A link from another app'''
           new = '''            link != null -> openUrl(link)
-                      else -> openUrl("https://lexo4k.github.io/Genese/public/public/")
+                      else -> openUrl("https://lexo4k.github.io/Genese/public/")
                   }
               }
 
