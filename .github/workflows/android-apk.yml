@@ -1,4 +1,4 @@
-name: Build TelaViva Android APK
+name: Build TelaViva Android ARM32 validation APK
 on:
   push:
     branches: [telaviva-core-integration]
@@ -7,7 +7,7 @@ concurrency:
   group: telaviva-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -85,7 +85,7 @@ jobs:
           except Exception as exc:
               print(f"::warning::Playback source config is invalid JSON or has an invalid shape: {exc}")
           PY
-      - name: Build TelaViva APK
+      - name: Build ARM32 validation APK
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
           TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -111,27 +111,9 @@ jobs:
             fi
           done
           exit 1
-      - name: Prepare named TV APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: telaviva-android-release
-          path: build/app/outputs/flutter-apk/TelaViva-Android-TV.apk
+          name: telaviva-android-arm32-ci-only
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Publish direct APK download for TV
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          APK="build/app/outputs/flutter-apk/TelaViva-Android-TV.apk"
-          TAG="telaviva-tv-latest"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK#TelaViva-Android-TV.apk" --clobber
-          else
-            gh release create "$TAG" "$APK#TelaViva-Android-TV.apk" \
-              --target "$GITHUB_SHA" \
-              --title "TelaViva para Android TV" \
-              --notes "Instalador do TelaViva para Android TV, Google TV e dispositivos compatíveis."
-          fi
-          echo "Direct APK published: https://github.com/lexo4k/Genese/releases/download/$TAG/TelaViva-Android-TV.apk"
