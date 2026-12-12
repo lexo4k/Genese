@@ -46,8 +46,8 @@ jobs:
 
       - name: Validate TMDB credential
         env:
-          TMDB_READ_TOKEN: \${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
-          TMDB_V3_KEY: \${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
         shell: bash
         run: |
           set -euo pipefail
@@ -73,12 +73,12 @@ jobs:
 
       - name: Build universal Android TV APK
         env:
-          TMDB_READ_TOKEN: \${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
-          TMDB_V3_KEY: \${{ secrets.TMDB_API_KEY }}
-          TELAVIVA_SOURCES: \${{ secrets.TELAVIVA_SOURCES }}
-          TELAVIVA_MEDIA_SOURCE_URL: \${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
-          OMDB_API_KEY: \${{ secrets.OMDB_API_KEY }}
-          THETVDB_API_KEY: \${{ secrets.THETVDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
+          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+          TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
         run: |
           set -euo pipefail
           flutter build apk --release --flavor television \
@@ -108,7 +108,7 @@ jobs:
       - name: Install and launch on Android 11 emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          TELAVIVA_APK: \${{ github.workspace }}/build/app/outputs/flutter-apk/app-television-release.apk
+          TELAVIVA_APK: ${{ github.workspace }}/build/app/outputs/flutter-apk/app-television-release.apk
         with:
           api-level: 30
           target: google_apis
