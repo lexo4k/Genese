@@ -370,8 +370,9 @@ class _PlayerBar extends StatelessWidget {
                 ),
                 const SizedBox(width: Insets.xs),
               ],
-              GestureDetector(
+              InkWell(
                 onTap: () => context.go('/'),
+                borderRadius: BorderRadius.circular(Radii.sm),
                 child: const MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: Wordmark(size: 17),
