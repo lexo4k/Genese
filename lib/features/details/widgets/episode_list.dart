@@ -72,25 +72,24 @@ class _SeasonTab extends StatelessWidget {
             focusColor: Colors.white12,
             child: AnimatedContainer(
               duration: Motion.fast,
-            padding: const EdgeInsets.symmetric(horizontal: Insets.md),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? AppColors.lamp : AppColors.soot,
-              borderRadius: BorderRadius.circular(Radii.sm),
-              border: Border.all(
-                color: active ? AppColors.lamp : AppColors.ash,
+              padding: const EdgeInsets.symmetric(horizontal: Insets.md),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? AppColors.lamp : AppColors.soot,
+                borderRadius: BorderRadius.circular(Radii.sm),
+                border: Border.all(
+                  color: active ? AppColors.lamp : AppColors.ash,
+                ),
               ),
-            ),
-            child: Text(
-              label,
-              style: AppTypography.monoStyle(
-                size: 12,
-                weight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: active ? AppColors.ink : AppColors.screen,
+              child: Text(
+                label,
+                style: AppTypography.monoStyle(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: active ? AppColors.ink : AppColors.screen,
+                ),
               ),
-              ),
-            ),
             ),
           ),
         ),
@@ -185,86 +184,87 @@ class _EpisodeTile extends HookWidget {
           focusColor: Colors.white12,
           child: AnimatedContainer(
             duration: Motion.fast,
-          padding: const EdgeInsets.all(Insets.sm),
-          decoration: BoxDecoration(
-            color: active ? AppColors.soot2 : AppColors.soot,
-            borderRadius: BorderRadius.circular(Radii.md),
-            border: Border.all(
-              color: isPlaying
-                  ? AppColors.lamp
-                  : (active ? AppColors.screenDim : AppColors.ash),
+            padding: const EdgeInsets.all(Insets.sm),
+            decoration: BoxDecoration(
+              color: active ? AppColors.soot2 : AppColors.soot,
+              borderRadius: BorderRadius.circular(Radii.md),
+              border: Border.all(
+                color: isPlaying
+                    ? AppColors.lamp
+                    : (active ? AppColors.screenDim : AppColors.ash),
+              ),
             ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 44,
-                child: Text(
-                  episode.episodeNumber.toString().padLeft(2, '0'),
-                  style: AppTypography.monoStyle(
-                    size: 18,
-                    weight: FontWeight.w700,
-                    color: active ? AppColors.lamp : AppColors.screenDim,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 44,
+                  child: Text(
+                    episode.episodeNumber.toString().padLeft(2, '0'),
+                    style: AppTypography.monoStyle(
+                      size: 18,
+                      weight: FontWeight.w700,
+                      color: active ? AppColors.lamp : AppColors.screenDim,
+                    ),
                   ),
                 ),
-              ),
-              if (!isCompact) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(Radii.sm),
-                  child: SizedBox(
-                    width: 132,
-                    height: 74,
-                    child: NetImage(url: episode.still),
+                if (!isCompact) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.sm),
+                    child: SizedBox(
+                      width: 132,
+                      height: 74,
+                      child: NetImage(url: episode.still),
+                    ),
                   ),
-                ),
-                const SizedBox(width: Insets.md),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      episode.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyStyle(
-                        size: 14.5,
-                        weight: 600,
-                        color: AppColors.emulsion,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    MetaBar(
-                      entries: [
-                        if (isPlaying) 'Reproduzindo',
-                        if (episode.runtime != null) '${episode.runtime}m',
-                        if (episode.airDate != null) '${episode.airDate!.year}',
-                        if (!episode.hasAired) 'Unaired',
-                      ],
-                      size: 10,
-                      color: isPlaying ? AppColors.lamp : AppColors.screen,
-                    ),
-                    if (episode.overview.isNotEmpty) ...[
-                      const SizedBox(height: Insets.xs),
+                  const SizedBox(width: Insets.md),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        episode.overview,
-                        maxLines: 2,
+                        episode.name,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodyStyle(size: 13, height: 1.45),
+                        style: AppTypography.bodyStyle(
+                          size: 14.5,
+                          weight: 600,
+                          color: AppColors.emulsion,
+                        ),
                       ),
+                      const SizedBox(height: 3),
+                      MetaBar(
+                        entries: [
+                          if (isPlaying) 'Reproduzindo',
+                          if (episode.runtime != null) '${episode.runtime}m',
+                          if (episode.airDate != null) '${episode.airDate!.year}',
+                          if (!episode.hasAired) 'Unaired',
+                        ],
+                        size: 10,
+                        color: isPlaying ? AppColors.lamp : AppColors.screen,
+                      ),
+                      if (episode.overview.isNotEmpty) ...[
+                        const SizedBox(height: Insets.xs),
+                        Text(
+                          episode.overview,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodyStyle(size: 13, height: 1.45),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: Insets.sm),
-              Icon(
-                isPlaying
-                    ? Icons.play_circle_filled_rounded
-                    : Icons.play_circle_outline_rounded,
-                color: active ? AppColors.lamp : AppColors.screenDim,
-              ),
-            ],
+                const SizedBox(width: Insets.sm),
+                Icon(
+                  isPlaying
+                      ? Icons.play_circle_filled_rounded
+                      : Icons.play_circle_outline_rounded,
+                  color: active ? AppColors.lamp : AppColors.screenDim,
+                ),
+              ],
+            ),
           ),
         ),
       ),
