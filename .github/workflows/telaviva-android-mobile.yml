@@ -64,10 +64,15 @@ jobs:
             exit 1
           fi
 
-      - name: Install dependencies and run tests
+      - name: Install dependencies and generate official TelaViva icons
         run: |
           flutter pub get
-          flutter test
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          bash scripts/generate_brand_icons.sh
+
+      - name: Run Flutter tests
+        run: flutter test
 
       - name: Restore and validate permanent release signing key
         env:
