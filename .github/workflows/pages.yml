@@ -2,7 +2,7 @@ name: Publish TelaViva to GitHub Pages
 # Rebuild after preserving Flutter deep-link routes
 on:
   push:
-    branches: [telaviva-core-integration]
+    branches: [telaviva-native-tv]
   workflow_dispatch:
 permissions:
   contents: write
