@@ -311,6 +311,19 @@ async function handle(req, res) {
     });
   }
 
+  if (url.pathname === '/v1/admin/catalog/manifest') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
+    if (req.method === 'GET') return json(res, 200, await partnerCatalog.manifest());
+    if (req.method === 'POST') {
+      const chunks = []; let size = 0;
+      for await (const chunk of req) { size += chunk.length; if (size > 10 * 1024 * 1024) return json(res, 413, { error: 'manifest_too_large' }); chunks.push(chunk); }
+      let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'invalid_json' }); }
+      try { return json(res, 200, await partnerCatalog.importManifest(body)); }
+      catch (error) { return json(res, 400, { error: String(error.message || error) }); }
+    }
+    return json(res, 405, { error: 'method_not_allowed' });
+  }
+
   const partnerConfigMatch = url.pathname.match(/^\/v1\/admin\/partners\/([a-z0-9][a-z0-9_-]{1,39})\/config$/);
   if (partnerConfigMatch) {
     if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
