@@ -18,18 +18,29 @@ android {
     }
 
     lint {
-        // This APK is distributed directly, not through Google Play. Keep API 30 target for TCL Android TV 11 compatibility.
+        // Direct distribution remains compatible with the Android 11 TV baseline.
         disable += "ExpiredTargetSdkVersion"
     }
 
     defaultConfig {
-        applicationId = "com.telaviva.tv"
+        // The mobile and TV clients have distinct install identities.
+        applicationId = "com.telaviva.app"
         minSdk = 21
-        // Keep the installed app's platform target aligned with the TCL
-        // Android TV 11 (API 30) baseline. compileSdk remains Flutter-managed.
         targetSdk = 30
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    flavorDimensions += "device"
+    productFlavors {
+        create("mobile") {
+            dimension = "device"
+            applicationId = "com.telaviva.app"
+        }
+        create("television") {
+            dimension = "device"
+            applicationId = "com.telaviva.tv"
+        }
     }
 
     val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -57,6 +68,7 @@ android {
             signingConfig = if (hasPermanentReleaseKey) {
                 signingConfigs.getByName("permanentRelease")
             } else {
+                // CI artifacts remain sideloadable; production updates require a permanent keystore.
                 signingConfigs.getByName("debug")
             }
         }
