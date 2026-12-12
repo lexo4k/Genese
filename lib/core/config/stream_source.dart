@@ -143,19 +143,19 @@ abstract final class StreamSources {
     final sources = <StreamSource>[
       const StreamSource(
         id: 'myembed',
-        name: 'MyEmbed · Player 1',
+        name: 'TelaViva · Player 1',
         movieTemplate: 'https://myembed.biz/filme/{id}',
         tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
       ),
       const StreamSource(
         id: 'bingeapi',
-        name: 'BingeAPI · Player 2',
+        name: 'TelaViva · Player 2',
         movieTemplate: 'https://bingeapi.st/embed/movie/{id}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
         tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
       ),
       const StreamSource(
         id: 'streambetter',
-        name: 'StreamBetter · Player 3',
+        name: 'TelaViva · Player 3',
         movieTemplate: 'https://streambetter.me/filme/{id}?fonte=dublado',
         tvTemplate: 'https://streambetter.me/serie/{id}/{season}/{episode}?fonte=dublado',
         channelTemplate: 'https://streambetter.me/canal/{name}',
