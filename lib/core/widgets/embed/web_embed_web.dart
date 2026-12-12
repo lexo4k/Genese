@@ -72,7 +72,7 @@ Widget _buildFrame(String url, {required bool media}) {
 
       if (media) {
         frame.setAttribute('sandbox',
-            'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
+            'allow-scripts allow-same-origin allow-forms allow-presentation');
         frame.setAttribute('srcdoc', _playerDocument(url));
         _mediaFrames[viewType] = frame;
       } else {
@@ -87,7 +87,7 @@ Widget _buildFrame(String url, {required bool media}) {
         frame.src = url;
         if (!requiresUnsandboxedFrame) {
           frame.setAttribute('sandbox',
-              'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation');
+              'allow-scripts allow-same-origin allow-forms allow-presentation');
         }
       }
 
