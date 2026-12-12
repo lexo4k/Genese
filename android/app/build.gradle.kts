@@ -63,6 +63,10 @@ android {
         }
     }
 
+    if (System.getenv("REQUIRE_PERMANENT_ANDROID_SIGNING") == "true" && !hasPermanentReleaseKey) {
+        error("Permanent Android release signing is required, but the keystore configuration is incomplete.")
+    }
+
     buildTypes {
         release {
             signingConfig = if (hasPermanentReleaseKey) {
