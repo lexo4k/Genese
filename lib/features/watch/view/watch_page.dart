@@ -605,7 +605,7 @@ class _BelowStage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'PLAYER EXTERNO',
+                  'PLAYER TELAVIVA',
                   style: AppTypography.bodyStyle(
                     size: 10,
                     weight: 700,
@@ -614,7 +614,7 @@ class _BelowStage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Escolha uma opção dentro do reprodutor. Se nenhuma iniciar o vídeo, tente outra fonte abaixo.',
+                  'A reprodução acontece nesta tela. Se o vídeo não iniciar, tente outra fonte abaixo.',
                   style: AppTypography.bodyStyle(
                     size: 12,
                     weight: 500,
