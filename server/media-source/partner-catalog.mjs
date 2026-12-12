@@ -58,7 +58,7 @@ export async function createPartnerCatalog(dataDir) {
     const entries = await all();
     const configured = Object.keys(await savedConfig()).filter(provider => isValidProvider(provider) && !RETIRED_PARTNERS.has(provider));
     const providers = [...new Set([...DEFAULT_PARTNERS, ...configured])].sort();
-    return Promise.all(providers.map(async provider => {
+    const partnerStatuses = await Promise.all(providers.map(async provider => {
       const config = await providerConfig(provider);
       const providerItems = entries.filter(item => item.provider === provider);
       const feedConfigured = Boolean(config.feedUrl && config.apiToken && config.feedHosts.length);
@@ -74,6 +74,19 @@ export async function createPartnerCatalog(dataDir) {
         ).length,
       };
     }));
+    // These sources are configured as ID-based embed resolvers in the Flutter
+    // app. They are not distributor feeds and must not be shown as missing
+    // feed credentials.
+    const appEmbedSources = [
+      { provider: 'myembed', displayName: 'MyEmbed', sourceType: 'app_embed', registered: true, integrationConfigured: true, feedRequired: false, feedConfigured: null, playbackConfigured: true, importedTitles: null, playableFreeTitles: null },
+      { provider: 'bingeapi', displayName: 'BingeAPI', sourceType: 'app_embed', registered: true, integrationConfigured: true, feedRequired: false, feedConfigured: null, playbackConfigured: true, importedTitles: null, playableFreeTitles: null },
+      { provider: 'streambetter', displayName: 'StreamBetter', sourceType: 'app_embed', registered: true, integrationConfigured: true, feedRequired: false, feedConfigured: null, playbackConfigured: true, importedTitles: null, playableFreeTitles: null },
+    ];
+    return [...appEmbedSources, ...partnerStatuses.map(item => ({
+      ...item, displayName: item.provider.replace(/_/g, ' ').replace(/\\b\\w/g, value => value.toUpperCase()),
+      sourceType: 'partner_feed', registered: true, integrationConfigured: item.feedConfigured && item.playbackConfigured,
+      feedRequired: true,
+    }))];
   }
 
   async function configure(provider, input) {
