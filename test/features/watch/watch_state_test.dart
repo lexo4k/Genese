@@ -84,6 +84,50 @@ void main() {
     await cubit.close();
   });
 
+  test('preserves a manually selected player when the TelaViva origin is inserted', () async {
+    final repository = _MockTmdbRepository();
+    final originCheck = Completer<bool>();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) => originCheck.future);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      discoverExternalSources: false,
+    );
+    await cubit.load();
+    expect(cubit.state.activeSource?.id, 'myembed');
+
+    cubit.selectSource(1);
+    expect(cubit.state.activeSource?.id, 'bingeapi');
+
+    originCheck.complete(true);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.sources.first.id, 'telaviva-origin');
+    expect(cubit.state.activeSource?.id, 'bingeapi');
+    await cubit.close();
+  });
+
   test('selects the verified TelaViva origin ahead of MyEmbed and keeps partner sources as alternatives', () async {
     final repository = _MockTmdbRepository();
     when(() => repository.detail(MediaType.movie, 603))
