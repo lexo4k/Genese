@@ -275,6 +275,7 @@ class WatchCubit extends Cubit<WatchState> {
       final shouldSelect = !_hasManualSourceSelection &&
           (dubbedIndex >= 0 ||
               available ||
+              partnerSources.isNotEmpty ||
               state.sourcesExhausted ||
               current == null ||
               _failedSourceIds.contains(current.id));
