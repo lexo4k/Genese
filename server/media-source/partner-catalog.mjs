@@ -83,7 +83,7 @@ export async function createPartnerCatalog(dataDir) {
       { provider: 'streambetter', displayName: 'StreamBetter', sourceType: 'app_embed', registered: true, integrationConfigured: true, feedRequired: false, feedConfigured: null, playbackConfigured: true, importedTitles: null, playableFreeTitles: null },
     ];
     return [...appEmbedSources, ...partnerStatuses.map(item => ({
-      ...item, displayName: item.provider.replace(/_/g, ' ').replace(/\\b\\w/g, value => value.toUpperCase()),
+      ...item, displayName: item.provider.replace(/_/g, ' ').replace(/\b\w/g, value => value.toUpperCase()),
       sourceType: 'partner_feed', registered: true, integrationConfigured: item.feedConfigured && item.playbackConfigured,
       feedRequired: true,
     }))];
