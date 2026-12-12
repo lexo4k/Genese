@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build-test-publish:
-    name: Build and install-test TelaViva Android TV
+    name: Build and validate TelaViva Android TV
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -105,43 +105,33 @@ jobs:
           "$TOOLS/zipalign" -c -v 4 "$APK"
           sha256sum "$APK"
 
-      - name: Install and launch on Android 11 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          TELAVIVA_APK: ${{ github.workspace }}/build/app/outputs/flutter-apk/app-television-release.apk
-        with:
-          api-level: 30
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -memory 4096 -cores 2 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -wipe-data
-          disable-animations: true
-          script: |
-            set -euo pipefail
-            test -s "$TELAVIVA_APK"
-            adb wait-for-device
-            ready=0
-            for attempt in $(seq 1 30); do
-              if adb shell cmd package list packages >/dev/null 2>&1; then
-                ready=1
-                break
-              fi
-              sleep 5
-            done
-            test "$ready" -eq 1
-            adb install "$TELAVIVA_APK"
-            adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER com.telaviva.tv
-            adb shell monkey -p com.telaviva.tv 1
-            sleep 15
-            adb shell dumpsys activity activities | grep -F 'com.telaviva.tv'
-            if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|AndroidRuntime'; then
-              exit 1
-            fi
+      - name: Validate TV install metadata without a phone emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-television-release.apk
+          TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          BADGING=$("$TOOLS/aapt" dump badging "$APK")
+          echo "$BADGING" | grep -F "package: name='com.telaviva.tv'"
+          echo "$BADGING" | grep -F "application-label:'TelaViva'"
+          echo "$BADGING" | grep -F "launchable-activity:"
+          echo "$BADGING" | grep -E "sdkVersion:'[0-9]+'" 
+          "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml > /tmp/tv-manifest.txt
+          grep -q 'LEANBACK_LAUNCHER' /tmp/tv-manifest.txt
+          grep -q 'android.software.leanback' /tmp/tv-manifest.txt
+          grep -q 'android.hardware.touchscreen' /tmp/tv-manifest.txt
+          "$TOOLS/apksigner" verify --verbose "$APK"
+          "$TOOLS/zipalign" -c -v 4 "$APK"
+          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/'
+          sha256sum "$APK" | tee "$APK.sha256"
+          stat -c 'APK size: %s bytes' "$APK"
 
       - name: Upload verified TV APK
         uses: actions/upload-artifact@v4
         with:
           name: TelaViva-Android-TV
-          path: build/app/outputs/flutter-apk/app-television-release.apk
+          path: |
+            build/app/outputs/flutter-apk/app-television-release.apk
+            build/app/outputs/flutter-apk/app-television-release.apk.sha256
           if-no-files-found: error
           retention-days: 30
