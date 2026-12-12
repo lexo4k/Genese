@@ -209,8 +209,7 @@ class TmdbRepository {
         }
         // /v1/catalog already rights-filters first-party assets.
         // Partner entries explicitly flag public-player eligibility.
-        return item['playableInPublicPlayer'] == true ||
-            item['businessModel'] == null;
+        return item['businessModel'] == null;
       });
     } on Object {
       return false;
