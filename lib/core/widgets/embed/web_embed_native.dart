@@ -105,46 +105,41 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
 
   /// Keeps provider popups and target=_blank links inside the TelaViva player.
   /// This prevents an embedded provider from replacing the app with a new page.
+  /// Prevents provider popups and target=_blank ad links from taking over
+  /// the in-app player. This does not remove ads rendered inside the provider's
+  /// own video frame; those require an ad-free licensed source.
   Future<void> _redirectPopupsIntoCurrentPage() async {
     if (!mounted) return;
     try {
       await _controller.runJavaScript(r'''
 (function () {
-  function openInsidePlayer(value) {
-    try {
-      var target = new URL(value, window.location.href);
-      if (target.protocol === 'https:' || target.protocol === 'http:') {
-        window.location.assign(target.href);
-      }
-    } catch (_) {}
-  }
-
+  // Provider popups frequently replace the playing page with an advert.
+  // Keep the viewer in TelaViva instead of navigating the player to that page.
   try {
     Object.defineProperty(window, 'open', {
       configurable: true,
       writable: true,
-      value: function (url) {
-        if (url) openInsidePlayer(url);
-        return window;
-      }
+      value: function () { return null; }
     });
   } catch (_) {}
-
-  document.querySelectorAll('a[target="_blank"]').forEach(function (link) {
-    link.setAttribute('target', '_self');
-  });
 
   document.addEventListener('click', function (event) {
     var target = event.target;
     var link = target && target.closest
       ? target.closest('a[target="_blank"]')
       : null;
-    if (link) link.setAttribute('target', '_self');
+    if (link) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   }, true);
 
   document.addEventListener('submit', function (event) {
     var form = event.target;
-    if (form && form.target === '_blank') form.target = '_self';
+    if (form && form.target === '_blank') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   }, true);
 })();
 ''');
