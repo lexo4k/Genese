@@ -725,10 +725,15 @@ class _PlaybackChip extends StatelessWidget {
         message: isDefault ? 'Sua fonte padrão' : label,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: Motion.fast,
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(Radii.sm),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(Radii.sm),
+              focusColor: Colors.white12,
+              child: AnimatedContainer(
+                duration: Motion.fast,
               padding: const EdgeInsets.symmetric(
                 horizontal: Insets.sm,
                 vertical: 8,
@@ -773,6 +778,7 @@ class _PlaybackChip extends StatelessWidget {
                     Icon(Icons.star_rounded, size: 14, color: foreground),
                   ],
                 ],
+                ),
               ),
             ),
           ),
