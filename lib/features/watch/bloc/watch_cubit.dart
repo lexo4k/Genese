@@ -282,11 +282,16 @@ class WatchCubit extends Cubit<WatchState> {
       final preferredIndex = dubbedIndex >= 0
           ? dubbedIndex
           : (available ? originIndex : partnerIndex);
+      // Inserting our origin at the front shifts indices. Preserve the
+      // currently active source when the viewer has made a manual choice.
+      final retainedIndex = current == null
+          ? state.sourceIndex
+          : sources.indexWhere((item) => item.id == current.id);
       emit(state.copyWith(
         sources: sources,
         sourceIndex: shouldSelect && preferredIndex >= 0
             ? preferredIndex
-            : state.sourceIndex,
+            : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
         sourcesExhausted: false,
       ));
     } on Object {
