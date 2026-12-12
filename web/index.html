@@ -52,6 +52,13 @@
 
     #boot.done { opacity: 0; pointer-events: none; }
 
+    #boot .brand-mark {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 26px rgba(229, 9, 32, .18));
+    }
+
     #boot .mark {
       font-size: 34px;
       font-weight: 850;
@@ -97,6 +104,7 @@
 </head>
 <body>
   <div id="boot" aria-label="TelaViva carregando">
+    <img class="brand-mark" src="assets/branding/telaviva-mark.svg" alt="Símbolo TelaViva">
     <div class="mark">TELA<b>VIVA</b></div>
     <div class="gate"></div>
     <div class="note">Seu próximo título começa aqui</div>
