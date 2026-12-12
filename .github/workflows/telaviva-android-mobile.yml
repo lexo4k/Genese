@@ -1,0 +1,113 @@
+name: TelaViva Android Mobile
+
+on:
+  push:
+    branches: [telaviva-native-tv]
+    paths:
+      - '.github/workflows/telaviva-android-mobile.yml'
+      - 'android/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telaviva-android-mobile
+  cancel-in-progress: true
+
+jobs:
+  build-and-install-test:
+    name: Build and verify Android phone APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: telaviva-native-tv
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Validate TMDB credential
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$TMDB_READ_TOKEN" ] && [ -z "$TMDB_V3_KEY" ]; then
+            echo "::error::Configure TMDB_API_READ_ACCESS_TOKEN or TMDB_API_KEY in repository Actions secrets."
+            exit 1
+          fi
+          if [ -n "$TMDB_V3_KEY" ]; then
+            CODE=$(curl -sS -o /tmp/tmdb.json -w "%{http_code}" --get --data-urlencode "api_key=$TMDB_V3_KEY" https://api.themoviedb.org/3/configuration)
+          else
+            CODE=$(curl -sS -o /tmp/tmdb.json -w "%{http_code}" -H "Authorization: Bearer $TMDB_READ_TOKEN" https://api.themoviedb.org/3/configuration)
+          fi
+          if [ "$CODE" != "200" ]; then
+            echo "::error::TMDB rejected the configured credential (HTTP $CODE)."
+            cat /tmp/tmdb.json
+            exit 1
+          fi
+
+      - name: Install dependencies and run tests
+        run: |
+          flutter pub get
+          flutter test
+
+      - name: Build arm64 mobile APK
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
+          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
+          TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
+        run: |
+          set -euo pipefail
+          flutter build apk --release --flavor mobile --target-platform android-arm64 \
+            --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
+            --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
+            --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" \
+            --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" \
+            --dart-define=OMDB_API_KEY="$OMDB_API_KEY" \
+            --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
+
+      - name: Verify package identity and phone launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-mobile-release.apk
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          BADGING=$("$TOOLS/aapt" dump badging "$APK")
+          echo "$BADGING" | grep -F "package: name='com.telaviva.app'"
+          echo "$BADGING" | grep -F "application-label:'TelaViva'"
+          if "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'LEANBACK_LAUNCHER'; then
+            echo "::error::Mobile APK unexpectedly exposes the Android TV launcher category."
+            exit 1
+          fi
+          "$TOOLS/apksigner" verify --verbose "$APK"
+          sha256sum "$APK"
+
+      - name: Upload installable mobile APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TelaViva-Android-Mobile-arm64
+          path: build/app/outputs/flutter-apk/app-mobile-release.apk
+          if-no-files-found: error
+          retention-days: 30
