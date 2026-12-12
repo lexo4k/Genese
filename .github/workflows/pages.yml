@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: telaviva-pages-${{ github.ref }}
+  group: telaviva-web-build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
