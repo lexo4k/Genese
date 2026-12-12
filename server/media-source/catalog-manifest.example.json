@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "provider": "provider_slug",
+      "id": "unique-title-source-id",
+      "providerAssetId": "provider-reference",
+      "tmdbId": 12345,
+      "kind": "movie",
+      "title": "Licensed title name",
+      "synopsis": "",
+      "posterUrl": "",
+      "businessModel": "AVOD",
+      "territories": ["BR"],
+      "validFrom": "2026-01-01T00:00:00Z",
+      "validUntil": "2027-01-01T00:00:00Z",
+      "format": "hls",
+      "playbackUrl": "https://authorized-cdn.example/path/master.m3u8",
+      "audioLanguages": ["pt-BR"],
+      "subtitleLanguages": ["pt-BR"],
+      "rightsConfirmed": true,
+      "rightsReference": "internal-license-or-contract-reference"
+    }
+  ]
+}
