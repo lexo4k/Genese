@@ -21,6 +21,11 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Generate official TelaViva launcher and PWA icons
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          bash scripts/generate_brand_icons.sh
       - name: Validate TMDB credentials
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
