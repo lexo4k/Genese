@@ -65,13 +65,13 @@ test('imports only rights-declared Brazil HLS assets and exposes free models', a
       null,
     );
     const status = await catalog.status();
-    assert.deepEqual(status.find(item => item.provider === 'sofa_dgtl'), {
-      provider: 'sofa_dgtl',
-      feedConfigured: false,
-      playbackConfigured: true,
-      importedTitles: 3,
-      playableFreeTitles: 2,
-    });
+    const sofaStatus = status.find(item => item.provider === 'sofa_dgtl');
+    assert.equal(sofaStatus.feedConfigured, false);
+    assert.equal(sofaStatus.playbackConfigured, true);
+    assert.equal(sofaStatus.importedTitles, 3);
+    assert.equal(sofaStatus.playableFreeTitles, 2);
+    assert.equal(sofaStatus.sourceType, 'partner_feed');
+    assert.equal(sofaStatus.feedRequired, true);
     assert.equal(JSON.stringify(status).includes('contract-001'), false);
     assert.equal(JSON.stringify(status).includes('cdn.sofa_dgtl.example'), false);
   } finally {
@@ -285,6 +285,27 @@ test('exports and imports one versioned manifest for the complete partner catalo
   } finally {
     if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
     else process.env.SOFA_DGTL_STREAM_HOSTS = previous;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
+
+
+test('reports built-in ID-based embed sources as configured without pretending they are partner feeds', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-embed-status-'));
+  try {
+    const catalog = await createPartnerCatalog(dataDir);
+    const status = await catalog.status();
+    for (const provider of ['myembed', 'bingeapi', 'streambetter']) {
+      const source = status.find(item => item.provider === provider);
+      assert.ok(source, provider + ' should be registered');
+      assert.equal(source.sourceType, 'app_embed');
+      assert.equal(source.registered, true);
+      assert.equal(source.integrationConfigured, true);
+      assert.equal(source.feedRequired, false);
+      assert.equal(source.playbackConfigured, true);
+      assert.equal(source.feedConfigured, null);
+    }
+  } finally {
     await rm(dataDir, { recursive: true, force: true });
   }
 });
