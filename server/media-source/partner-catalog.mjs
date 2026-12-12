@@ -95,6 +95,32 @@ export async function createPartnerCatalog(dataDir) {
     return { provider, configured: true, feedHost: parsed.hostname, feedHosts, streamHosts };
   }
 
+  // One portable manifest represents the complete partner catalogue.
+  // Runtime storage remains one validated record per title.
+  async function manifest() {
+    const items = (await all()).filter(item => !RETIRED_PARTNERS.has(item.provider));
+    return { schemaVersion: 1, generatedAt: new Date().toISOString(), items };
+  }
+
+  async function importManifest(body) {
+    if (body?.schemaVersion !== 1 || !Array.isArray(body.items) || body.items.length > 5000) {
+      throw new Error('catalog_manifest_schema_v1_items_required_max_5000');
+    }
+    const groups = new Map();
+    for (const item of body.items) {
+      const provider = String(item?.provider || '').toLowerCase();
+      if (!isValidProvider(provider) || RETIRED_PARTNERS.has(provider)) throw new Error('valid_active_provider_required');
+      if (!groups.has(provider)) groups.set(provider, []);
+      const { provider: ignored, ...record } = item;
+      groups.get(provider).push(record);
+    }
+    const results = [];
+    for (const [provider, items] of groups) results.push(await ingest(provider, { items }));
+    return { schemaVersion: 1, providers: results, received: body.items.length,
+      imported: results.reduce((sum, result) => sum + result.imported, 0),
+      rejected: results.reduce((sum, result) => sum + result.rejected, 0) };
+  }
+
   async function adminItems() {
     return (await all()).filter(item => !RETIRED_PARTNERS.has(item.provider)).map(item => ({
       id: item.id, provider: item.provider, providerAssetId: item.providerAssetId,
@@ -277,5 +303,5 @@ export async function createPartnerCatalog(dataDir) {
     return candidate ? { ...candidate, health: { available: true, status: null, contentType: null, checked: false } } : null;
   }
 
-  return { configure, adminItems, ingest, sync, status, publicItems, resolvePlayback, resolvePlaybackCandidates, discoverPlayableSource, discoverPlayableSources };
+  return { configure, adminItems, manifest, importManifest, ingest, sync, status, publicItems, resolvePlayback, resolvePlaybackCandidates, discoverPlayableSource, discoverPlayableSources };
 }
