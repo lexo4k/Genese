@@ -145,6 +145,9 @@ void main() {
       expect(sources.indexOf(myEmbed), lessThan(sources.indexOf(bingeApi)));
       final streamBetter =
           sources.firstWhere((item) => item.id == 'streambetter');
+      expect(myEmbed.name, 'TelaViva · Player 1');
+      expect(bingeApi.name, 'TelaViva · Player 2');
+      expect(streamBetter.name, 'TelaViva · Player 3');
 
       expect(myEmbed.movieUrl(27205), 'https://myembed.biz/filme/27205');
       expect(
