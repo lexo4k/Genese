@@ -87,21 +87,6 @@ jobs:
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
         run: flutter build web --release --base-href "/Genese/public/" --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" --dart-define=OMDB_API_KEY="$OMDB_API_KEY" --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
-      - name: Build direct-install Android APK
-        env:
-          TMDB_READ_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
-          TMDB_V3_KEY: ${{ secrets.TMDB_API_KEY }}
-          TELAVIVA_SOURCES: ${{ secrets.TELAVIVA_SOURCES }}
-          TELAVIVA_MEDIA_SOURCE_URL: ${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
-          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
-          THETVDB_API_KEY: ${{ secrets.THETVDB_API_KEY }}
-        run: |
-          flutter build apk --release --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" --dart-define=OMDB_API_KEY="$OMDB_API_KEY" --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
-      - name: Add direct APK download to Pages site
-        run: |
-          mkdir -p site/download download
-          cp build/app/outputs/flutter-apk/app-release.apk site/download/telaviva.apk
-          cp build/app/outputs/flutter-apk/app-release.apk download/telaviva.apk
       - name: Assemble the public TelaViva site
         shell: bash
         run: |
@@ -121,10 +106,9 @@ jobs:
           <body style="margin:0;background:#080809;color:#f8f7f5;font:16px system-ui;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box">
             <main style="max-width:520px;text-align:center">
               <h1 style="letter-spacing:.08em">TELAVIVA</h1>
-              <p>Aplicativo para Android TV</p>
-              <p style="color:#bbb">Toque no botão abaixo para baixar o instalador APK.</p>
-              <a href="./download/telaviva.apk" download style="display:inline-block;background:#e50914;color:white;text-decoration:none;font-weight:700;padding:16px 24px;border-radius:10px;margin:12px">BAIXAR APK PARA TV</a>
-              <p><a style="color:#ddd" href="./public/">Abrir TelaViva no navegador</a></p>
+              <p>Filmes e séries em uma experiência feita para sua tela.</p>
+              <p style="color:#bbb">Acesse a versão web do TelaViva.</p>
+              <a href="./public/" style="display:inline-block;background:#e50914;color:white;text-decoration:none;font-weight:700;padding:16px 24px;border-radius:10px;margin:12px">ABRIR TELAVIVA</a>
             </main>
           </body>
           </html>
@@ -137,7 +121,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html .nojekyll public/ download/
+          git add index.html .nojekyll public/
           if ! git diff --cached --quiet; then
             git commit -m "Publish TelaViva web bundle [skip pages build]"
             git push origin HEAD:${GITHUB_REF_NAME}
