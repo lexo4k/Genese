@@ -250,7 +250,8 @@ class WatchCubit extends Cubit<WatchState> {
       if (available &&
           originSource != null &&
           !sources.any((item) => item.id == originSource.id)) {
-        sources.add(originSource);
+        // TelaViva's own verified origin is the primary playback route.
+        sources.insert(0, originSource);
       }
       sources.addAll(partnerSources.where(
         (candidate) => !sources.any((item) => item.id == candidate.id),
@@ -260,25 +261,30 @@ class WatchCubit extends Cubit<WatchState> {
       ));
       if (sources.length == state.sources.length) return;
       final current = state.activeSource;
-      // A verified dubbed version is preferred as soon as it is available,
-      // unless the viewer explicitly chose a player. Other partner sources
-      // only take over when there is no current source or it has failed.
+      // Prefer a verified PT-BR dub when supplied; otherwise use our own
+      // hosted asset first, then authorized partner sources and embeds.
       final dubbedIndex = sources.indexWhere(
         (item) => item.id == 'streambetter-audio-dublado',
       );
+      final originIndex = sources.indexWhere(
+        (item) => item.id == originSource?.id,
+      );
+      final partnerIndex = sources.indexWhere(
+        (item) => item.id.startsWith('partner-'),
+      );
       final shouldSelect = !_hasManualSourceSelection &&
           (dubbedIndex >= 0 ||
+              available ||
               state.sourcesExhausted ||
               current == null ||
               _failedSourceIds.contains(current.id));
-      final alternativeIndex = dubbedIndex >= 0
+      final preferredIndex = dubbedIndex >= 0
           ? dubbedIndex
-          : sources.indexWhere((item) =>
-              item.id == originSource?.id || item.id.startsWith('partner-'));
+          : (available ? originIndex : partnerIndex);
       emit(state.copyWith(
         sources: sources,
-        sourceIndex: shouldSelect && alternativeIndex >= 0
-            ? alternativeIndex
+        sourceIndex: shouldSelect && preferredIndex >= 0
+            ? preferredIndex
             : state.sourceIndex,
         sourcesExhausted: false,
       ));
