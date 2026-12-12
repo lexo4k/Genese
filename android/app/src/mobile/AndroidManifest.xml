@@ -3,10 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
     <application>
         <activity android:name=".MainActivity">
-            <intent-filter>
-                <category
-                    android:name="android.intent.category.LEANBACK_LAUNCHER"
-                    tools:node="remove" />
+            <!-- Replace the combined TV launcher filter with a phone-only launcher filter. -->
+            <intent-filter tools:node="replace">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
     </application>
