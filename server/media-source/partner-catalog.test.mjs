@@ -259,3 +259,32 @@ test('partner source discovery does not hide valid signed-redirect playback URLs
     await rm(dataDir, { recursive: true, force: true });
   }
 });
+
+
+test('exports and imports one versioned manifest for the complete partner catalogue', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-manifest-'));
+  const previous = process.env.SOFA_DGTL_STREAM_HOSTS;
+  process.env.SOFA_DGTL_STREAM_HOSTS = 'cdn.sofa_dgtl.example';
+  try {
+    const catalog = await createPartnerCatalog(dataDir);
+    const imported = await catalog.importManifest({ schemaVersion: 1, items: [{
+      provider: 'sofa_dgtl', id: 'manifest-film-001', tmdbId: 88001,
+      kind: 'movie', title: 'Manifest licensed film', businessModel: 'AVOD',
+      territories: ['BR'], playbackUrl: 'https://cdn.sofa_dgtl.example/film/master.m3u8',
+      rightsConfirmed: true, rightsReference: 'rights-manifest-001',
+    }] });
+    assert.equal(imported.received, 1);
+    assert.equal(imported.imported, 1);
+    assert.equal(imported.rejected, 0);
+    const manifest = await catalog.manifest();
+    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.items.length, 1);
+    assert.equal(manifest.items[0].tmdbId, 88001);
+    assert.equal((await catalog.publicItems()).length, 1);
+    await assert.rejects(catalog.importManifest({ schemaVersion: 2, items: [] }), /catalog_manifest_schema_v1/);
+  } finally {
+    if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
+    else process.env.SOFA_DGTL_STREAM_HOSTS = previous;
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
