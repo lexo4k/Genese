@@ -63,10 +63,15 @@ class _SeasonTab extends StatelessWidget {
       selected: active,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: Motion.fast,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(Radii.sm),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(Radii.sm),
+            focusColor: Colors.white12,
+            child: AnimatedContainer(
+              duration: Motion.fast,
             padding: const EdgeInsets.symmetric(horizontal: Insets.md),
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -84,6 +89,8 @@ class _SeasonTab extends StatelessWidget {
                 letterSpacing: 0.6,
                 color: active ? AppColors.ink : AppColors.screen,
               ),
+              ),
+            ),
             ),
           ),
         ),
@@ -160,17 +167,24 @@ class _EpisodeTile extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final hovered = useState(false);
-    final active = hovered.value || isPlaying;
+    final focused = useState(false);
+    final active = hovered.value || focused.value || isPlaying;
     final isCompact = MediaQuery.sizeOf(context).width < Breakpoints.compact;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => hovered.value = true,
       onExit: (_) => hovered.value = false,
-      child: GestureDetector(
-        onTap: onPlay,
-        child: AnimatedContainer(
-          duration: Motion.fast,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(Radii.md),
+        child: InkWell(
+          onTap: onPlay,
+          onFocusChange: (value) => focused.value = value,
+          borderRadius: BorderRadius.circular(Radii.md),
+          focusColor: Colors.white12,
+          child: AnimatedContainer(
+            duration: Motion.fast,
           padding: const EdgeInsets.all(Insets.sm),
           decoration: BoxDecoration(
             color: active ? AppColors.soot2 : AppColors.soot,
@@ -178,7 +192,7 @@ class _EpisodeTile extends HookWidget {
             border: Border.all(
               color: isPlaying
                   ? AppColors.lamp
-                  : (hovered.value ? AppColors.screenDim : AppColors.ash),
+                  : (active ? AppColors.screenDim : AppColors.ash),
             ),
           ),
           child: Row(
