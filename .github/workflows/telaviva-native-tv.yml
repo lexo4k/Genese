@@ -1,15 +1,19 @@
-name: TelaViva Native Android TV
+name: TelaViva Android TV
 
 on:
   push:
     branches: [telaviva-native-tv]
     paths:
       - '.github/workflows/telaviva-native-tv.yml'
-      - 'native-tv/**'
+      - 'android/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: telaviva-native-tv
@@ -17,7 +21,7 @@ concurrency:
 
 jobs:
   build-test-publish:
-    name: Build native TelaViva and install-test Android 11 TV
+    name: Build and install-test TelaViva Android TV
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -26,91 +30,12 @@ jobs:
         with:
           ref: telaviva-native-tv
 
-      - name: Checkout MIT-licensed Android TV playback base
-        shell: bash
-        run: |
-          set -euo pipefail
-          git clone https://github.com/m-salehi-v/mrowser.git "$RUNNER_TEMP/telaviva-native"
-          git -C "$RUNNER_TEMP/telaviva-native" checkout 1639d3a5ddf8dd5e7cc9b7c736524ddd3ad39a52
-
-      - name: Apply TelaViva identity and catalog integration
-        shell: bash
-        run: |
-          set -euo pipefail
-          APP="$RUNNER_TEMP/telaviva-native"
-          python3 - "$APP" <<'PY'
-          from pathlib import Path
-          import sys
-
-          root = Path(sys.argv[1])
-          gradle = root / "app/build.gradle.kts"
-          text = gradle.read_text()
-          text = text.replace('applicationId = "net.mrowser"', 'applicationId = "com.telaviva.tv"')
-          text = text.replace('versionCode = 10', 'versionCode = 1')
-          text = text.replace('versionName = "1.5.0"', 'versionName = "1.0.0"')
-          gradle.write_text(text)
-
-          strings = root / "app/src/main/res/values/strings.xml"
-          text = strings.read_text().replace("mrowser", "TelaViva").replace("Mrowser", "TelaViva")
-          strings.write_text(text)
-
-          favorites = root / "app/src/main/kotlin/net/mrowser/data/DefaultFavorites.kt"
-          favorites.write_text("""package net.mrowser.data
-
-          /** TelaViva opens its catalog on first launch. */
-          object DefaultFavorites {
-              val ALL: List<Favorite> = listOf(
-                  Favorite("TelaViva", "https://lexo4k.github.io/Genese/public/")
-              )
-          }
-          """)
-
-          activity = root / "app/src/main/kotlin/net/mrowser/MainActivity.kt"
-          text = activity.read_text()
-          old = '            else -> showHome()\n        }\n    }\n\n    /** A link from another app'
-          new = '            else -> openUrl("https://lexo4k.github.io/Genese/public/")\n        }\n    }\n\n    /** A link from another app'
-          if old not in text:
-              raise SystemExit("Could not locate the launcher routing block; refusing a partial patch.")
-          activity.write_text(text.replace(old, new, 1))
-
-          player = root / "app/src/main/kotlin/net/mrowser/player/PlayerActivity.kt"
-          text = player.read_text()
-          old_audio = "val trackSelector = DefaultTrackSelector(this)"
-          new_audio = 'val trackSelector = DefaultTrackSelector(this).apply {\n            parameters = buildUponParameters()\n                .setPreferredAudioLanguage("pt-BR")\n                .build()\n        }'
-          if old_audio not in text:
-              raise SystemExit("Could not locate Media3 track selector; refusing to omit Brazilian Portuguese preference.")
-          player.write_text(text.replace(old_audio, new_audio, 1))
-
-          release_fetcher = root / "app/src/main/kotlin/net/mrowser/update/ReleaseFetcher.kt"
-          text = release_fetcher.read_text()
-          text = text.replace(
-              "https://api.github.com/repos/m-salehi-v/mrowser/releases/latest",
-              "https://api.github.com/repos/lexo4k/Genese/releases/latest"
-          ).replace('mrowser/$installedVersion', 'TelaViva/$installedVersion')
-          release_fetcher.write_text(text)
-
-          settings = root / "settings.gradle.kts"
-          settings.write_text(settings.read_text().replace('rootProject.name = "mrowser"', 'rootProject.name = "TelaVivaNativeTV"'))
-
-          banner = root / "app/src/main/res/drawable/banner.xml"
-          banner.write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="320dp" android:height="180dp"
-              android:viewportWidth="320" android:viewportHeight="180">
-              <path android:fillColor="#080809" android:pathData="M0,0 H320 V180 H0 Z"/>
-              <path android:fillColor="#E50920" android:pathData="M126,45 H194 Q205,45 205,56 V124 Q205,135 194,135 H126 Q115,135 115,124 V56 Q115,45 126,45 Z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M145,68 L179,90 L145,112 Z"/>
-          </vector>
-          """)
-
-          # Keep the upstream MIT notice and bundled third-party notices with the derived app.
-          assets = root / "app/src/main/assets/open-source-notices"
-          assets.mkdir(parents=True, exist_ok=True)
-          import subprocess
-          for name in ("LICENSE", "THIRD-PARTY-NOTICES.md"):
-              source = root / name
-              if source.exists():
-                  (assets / name).write_bytes(source.read_bytes())
-          PY
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+          cache: true
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -119,24 +44,60 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Run unit tests and build universal debug APK
-        working-directory: ${{ runner.temp }}/telaviva-native
+      - name: Validate TMDB credential
+        env:
+          TMDB_READ_TOKEN: \${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: \${{ secrets.TMDB_API_KEY }}
         shell: bash
         run: |
           set -euo pipefail
-          chmod +x ./gradlew
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug
+          if [ -z "$TMDB_READ_TOKEN" ] && [ -z "$TMDB_V3_KEY" ]; then
+            echo "::error::Configure TMDB_API_READ_ACCESS_TOKEN or TMDB_API_KEY in repository Actions secrets."
+            exit 1
+          fi
+          if [ -n "$TMDB_V3_KEY" ]; then
+            CODE=$(curl -sS -o /tmp/tmdb.json -w "%{http_code}" --get --data-urlencode "api_key=$TMDB_V3_KEY" https://api.themoviedb.org/3/configuration)
+          else
+            CODE=$(curl -sS -o /tmp/tmdb.json -w "%{http_code}" -H "Authorization: Bearer $TMDB_READ_TOKEN" https://api.themoviedb.org/3/configuration)
+          fi
+          if [ "$CODE" != "200" ]; then
+            echo "::error::TMDB rejected the configured credential (HTTP $CODE)."
+            cat /tmp/tmdb.json
+            exit 1
+          fi
 
-      - name: Verify APK identity, TV launcher and signature
-        working-directory: ${{ runner.temp }}/telaviva-native
+      - name: Install dependencies and run tests
+        run: |
+          flutter pub get
+          flutter test
+
+      - name: Build universal Android TV APK
+        env:
+          TMDB_READ_TOKEN: \${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          TMDB_V3_KEY: \${{ secrets.TMDB_API_KEY }}
+          TELAVIVA_SOURCES: \${{ secrets.TELAVIVA_SOURCES }}
+          TELAVIVA_MEDIA_SOURCE_URL: \${{ secrets.TELAVIVA_MEDIA_SOURCE_URL || 'https://telaviva-media-source.onrender.com' }}
+          OMDB_API_KEY: \${{ secrets.OMDB_API_KEY }}
+          THETVDB_API_KEY: \${{ secrets.THETVDB_API_KEY }}
+        run: |
+          set -euo pipefail
+          flutter build apk --release --flavor television \
+            --dart-define=TMDB_API_READ_ACCESS_TOKEN="$TMDB_READ_TOKEN" \
+            --dart-define=TMDB_API_KEY="$TMDB_V3_KEY" \
+            --dart-define=TELAVIVA_SOURCES="$TELAVIVA_SOURCES" \
+            --dart-define=TELAVIVA_MEDIA_SOURCE_URL="$TELAVIVA_MEDIA_SOURCE_URL" \
+            --dart-define=OMDB_API_KEY="$OMDB_API_KEY" \
+            --dart-define=THETVDB_API_KEY="$THETVDB_API_KEY"
+
+      - name: Verify TV package, launcher, alignment and signature
         shell: bash
         run: |
           set -euo pipefail
-          APK=app/build/outputs/apk/debug/app-debug.apk
+          APK=build/app/outputs/flutter-apk/app-television-release.apk
           test -s "$APK"
           unzip -t "$APK" >/dev/null
           TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          BADGING="$("$TOOLS/aapt" dump badging "$APK")"
+          BADGING=$("$TOOLS/aapt" dump badging "$APK")
           echo "$BADGING" | grep -F "package: name='com.telaviva.tv'"
           echo "$BADGING" | grep -F "application-label:'TelaViva'"
           "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -q 'LEANBACK_LAUNCHER'
@@ -144,23 +105,21 @@ jobs:
           "$TOOLS/zipalign" -c -v 4 "$APK"
           sha256sum "$APK"
 
-      - name: Install and launch on Android 11 TV emulator
+      - name: Install and launch on Android 11 emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
-          TELAVIVA_APK: ${{ runner.temp }}/telaviva-native/app/build/outputs/apk/debug/app-debug.apk
+          TELAVIVA_APK: \${{ github.workspace }}/build/app/outputs/flutter-apk/app-television-release.apk
         with:
           api-level: 30
           target: google_apis
           arch: x86_64
-          profile: tv_1080p
+          profile: pixel_2
           emulator-options: -memory 4096 -cores 2 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -wipe-data
-          disable-animations: false
+          disable-animations: true
           script: |
             set -euo pipefail
             test -s "$TELAVIVA_APK"
             adb wait-for-device
-            # Wait for Android's package manager to become responsive; emulator boot-complete alone is insufficient.
             ready=0
             for attempt in $(seq 1 30); do
               if adb shell cmd package list packages >/dev/null 2>&1; then
@@ -170,42 +129,19 @@ jobs:
               sleep 5
             done
             test "$ready" -eq 1
-            installed=0
-            for attempt in 1 2 3; do
-              if adb install "$TELAVIVA_APK"; then
-                installed=1
-                break
-              fi
-              adb wait-for-device
-              sleep 10
-            done
-            test "$installed" -eq 1
+            adb install "$TELAVIVA_APK"
             adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER com.telaviva.tv
             adb shell monkey -p com.telaviva.tv 1
-            sleep 20
+            sleep 15
             adb shell dumpsys activity activities | grep -F 'com.telaviva.tv'
-            adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|AndroidRuntime' && exit 1 || true
+            if adb logcat -d -t 3000 | grep -E 'FATAL EXCEPTION|AndroidRuntime'; then
+              exit 1
+            fi
 
-      - name: Prepare direct APK
-        run: |
-          mkdir -p dist
-          cp "$RUNNER_TEMP/telaviva-native/app/build/outputs/apk/debug/app-debug.apk" dist/TelaViva-Android-TV.apk
-          sha256sum dist/TelaViva-Android-TV.apk
-
-      - name: Upload tested APK artifact
+      - name: Upload verified TV APK
         uses: actions/upload-artifact@v4
         with:
           name: TelaViva-Android-TV
-          path: dist/TelaViva-Android-TV.apk
+          path: build/app/outputs/flutter-apk/app-television-release.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish direct APK after emulator install passes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          TAG=telaviva-tv-latest
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" dist/TelaViva-Android-TV.apk --title "TelaViva Android TV" --notes "Build nativa Android TV do TelaViva. Base Android TV licenciada sob MIT; avisos de licença incluídos no aplicativo."
-          gh release upload "$TAG" dist/TelaViva-Android-TV.apk#TelaViva-Android-TV.apk --clobber
