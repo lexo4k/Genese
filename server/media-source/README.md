@@ -62,6 +62,17 @@ Content-Type: application/octet-stream
 
 4. Publicly cleared assets are served through stable catalogue routes: movie `/v1/public/movie/{tmdbId}/master.m3u8`; episode `/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8`. Only processed assets with a registered rights reference are exposed. These URLs are public: upload only content whose license permits public streaming.
 
+## Unified partner catalogue manifest
+
+TelaViva supports one portable JSON manifest for the complete set of imported partner titles. The example structure is in `catalog-manifest.example.json`. Each row identifies its provider, movie/episode ID, Brazil territory, business model, authorized HTTPS playback URL, audio/subtitle languages, validity window, and rights reference. A series can have one row per episode; several sources for the same TMDB title are separate rows with different provider/source IDs.
+
+- Export the current complete manifest: authenticated `GET /v1/admin/catalog/manifest`.
+- Import a manifest: authenticated `POST /v1/admin/catalog/manifest` with the JSON body from the example.
+- The importer validates each provider's configured CDN allowlist and the title's rights/territory fields. It reports imported and rejected counts per provider.
+- The public `GET /v1/catalog` combines ready first-party assets and eligible partner titles. The player resolves sources for the exact movie or episode ID.
+
+The manifest is a single interchange file; the service stores validated title records separately under its data directory so one update does not overwrite unrelated titles. An empty manifest means no provider title records have actually been delivered yet. The schema does not fabricate media URLs, rights records, feed credentials, or titles. Feed URL/token/host configuration still comes from each distributor's real delivery agreement and is saved through the admin provider configuration endpoint.
+
 ## SoFast and O2 Play partner catalog feeds
 
 The media origin accepts a normalized partner feed after the provider has supplied its feed/API credentials and delivery specification. The importer is deliberately server-side: provider credentials and stream URLs are never compiled into the Flutter APK.
