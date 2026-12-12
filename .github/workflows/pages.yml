@@ -1,4 +1,4 @@
-name: Publish TelaViva to GitHub Pages
+name: Build and publish TelaViva web bundle
 # Rebuild after preserving Flutter deep-link routes
 on:
   push:
@@ -6,8 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
-  id-token: write
 concurrency:
   group: telaviva-pages-${{ github.ref }}
   cancel-in-progress: true
@@ -114,6 +112,7 @@ jobs:
           </html>
           HTML
           cp -a build/web/. public/
+          cp build/web/index.html public/404.html
           cp site/index.html index.html
       - name: Publish branch-root fallback for GitHub Pages
         env:
@@ -128,20 +127,3 @@ jobs:
           else
             echo "Published web bundle is already current."
           fi
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Preserve Flutter routes on GitHub Pages
-        run: cp build/web/index.html build/web/404.html
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deployment
