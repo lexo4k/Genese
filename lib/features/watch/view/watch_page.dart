@@ -343,7 +343,7 @@ class _PlayerBar extends StatelessWidget {
                           detail.year,
                           switch (state.kind) {
                             PlaybackKind.source =>
-                              state.activeSource?.name ?? 'Fonte',
+                              'Player ${state.sourceIndex + 1}',
                             PlaybackKind.trailer => 'YouTube · Trailer',
                             PlaybackKind.nothing => 'Nada para reproduzir',
                           },
@@ -636,7 +636,7 @@ class _BelowStage extends StatelessWidget {
           const SizedBox(height: Insets.sm),
         ],
         if (hasChoice) ...[
-          const Eyebrow('Fontes encontradas'),
+          const Eyebrow('Opções de reprodução'),
           const SizedBox(height: Insets.xs),
           _PlaybackSwitcher(state: state),
           const SizedBox(height: Insets.xs),
@@ -674,7 +674,7 @@ class _PlaybackSwitcher extends StatelessWidget {
       children: [
         for (var i = 0; i < state.sources.length; i++)
           _PlaybackChip(
-            label: state.sources[i].name,
+            label: 'Player ${i + 1}',
             icon: Icons.play_arrow_rounded,
             selected: onSource && i == state.sourceIndex,
             isDefault: state.sources[i].id == defaultSourceId,
