@@ -290,21 +290,17 @@ test('exports and imports one versioned manifest for the complete partner catalo
 });
 
 
-test('reports built-in ID-based embed sources as configured without pretending they are partner feeds', async () => {
-  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-embed-status-'));
+test('does not report retired third-party embed pages as configured distributor integrations', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'telaviva-source-status-'));
   try {
     const catalog = await createPartnerCatalog(dataDir);
     const status = await catalog.status();
-    for (const provider of ['myembed', 'bingeapi', 'streambetter']) {
-      const source = status.find(item => item.provider === provider);
-      assert.ok(source, provider + ' should be registered');
-      assert.equal(source.sourceType, 'app_embed');
-      assert.equal(source.registered, true);
-      assert.equal(source.integrationConfigured, true);
-      assert.equal(source.feedRequired, false);
-      assert.equal(source.playbackConfigured, true);
-      assert.equal(source.feedConfigured, null);
-    }
+    const providerIds = status.map(item => item.provider);
+    assert.equal(providerIds.includes('myembed'), false);
+    assert.equal(providerIds.includes('bingeapi'), false);
+    assert.equal(providerIds.includes('streambetter'), false);
+    assert.ok(status.every(item => item.sourceType === 'partner_feed'));
+    assert.ok(status.every(item => item.feedRequired === true));
   } finally {
     await rm(dataDir, { recursive: true, force: true });
   }
