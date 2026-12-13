@@ -19,7 +19,7 @@ A SoFast informa que fornece pacotes VOD para AVOD, SVOD e TVOD, com direitos po
 ### Encripta — prioridade para conversa técnica/comercial
 Site: https://encripta.com.br/
 
-A Encripta informa atuar com licenciamento/agregação, processamento, dublagem/legendas, metadados XML/DDEX/CableLabs, plataforma de streaming e DRM Widevine/FairPlay/PlayReady. Próximo passo: pedir catálogo licenciável no Brasil, modelo SVOD, preços mínimos, especificação do feed/API, amostras HLS/DASH, faixas de áudio/legendas e condições de white-label/integração. Nenhum acesso foi fornecido ao TelaViva.
+A Encripta informa atuar com licenciamento/agregação, processamento, dublagem/legendas, metadados XML/DDEX/CableLabs, plataforma de streaming e DRM Widevine/FairPlay/PlayReady. A empresa também se apresenta como Preferred Fulfillment Partner da Netflix — uma relação de preparação e entrega técnica de conteúdo, não uma API pública da Netflix nem uma licença automática para o TelaViva. Próximo passo: pedir catálogo licenciável no Brasil, modelo SVOD, preços mínimos, especificação do feed/API, amostras HLS/DASH, faixas de áudio/legendas e condições de white-label/integração. Nenhum acesso foi fornecido ao TelaViva.
 
 ### JustWatch — descoberta de disponibilidade, não reprodução
 Documentação B2B: https://apis.justwatch.com/docs/content_partner/
@@ -29,7 +29,7 @@ A integração para parceiros fornece dados de disponibilidade/ofertas em servi�
 ### TMDB — metadados
 Documentação: https://developer.themoviedb.org/
 
-Continuar usando para metadados, imagens, busca e detalhes, conforme os termos e atribuição. Não é uma fonte de filmes, séries completas, direitos de exibição ou streams.
+O código do TelaViva já consulta `/{tipo}/{id}/watch/providers` e `/watch/providers/{tipo}?watch_region=BR`. Esses dados de disponibilidade do TMDB são fornecidos pela JustWatch e ajudam a descobrir onde assistir legalmente; não retornam o vídeo nem concedem direito de retransmissão. Continuar usando TMDB para metadados, imagens, busca e detalhes, conforme os termos e atribuição.
 
 ## Estado de integração
 
