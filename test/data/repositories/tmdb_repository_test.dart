@@ -16,7 +16,7 @@ void main() {
 
   setUp(() {
     client = _MockTmdbClient();
-    repository = TmdbRepository(client: client);
+    repository = TmdbRepository(client: client, includePublicCatalog: false);
   });
 
   test('trending feed excludes people and keeps movies and series', () async {
