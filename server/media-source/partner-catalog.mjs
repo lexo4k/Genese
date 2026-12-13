@@ -8,7 +8,7 @@ const RETIRED_PARTNERS = new Set(['o2play']);
 
 // Small starter shelf of feature films whose release dates place them in the
 // public domain in Brazil and whose Internet Archive item metadata carries
-// the Creative Commons Public Domain Mark. These are not commercial feeds.
+// a Creative Commons Public Domain Mark or CC0 declaration. These are not commercial feeds.
 // Playback is resolved separately by the app's exact-title archive adapter.
 const PUBLIC_DOMAIN_FILMS = [
   {
