@@ -137,64 +137,27 @@ void main() {
   });
 
   group('StreamSources', () {
-
-    test('includes MyEmbed, BingeAPI, and StreamBetter movie and episode routes', () {
+    test('uses the first-party TelaViva media origin by default', () {
       final sources = StreamSources.all;
-      final bingeApi = sources.firstWhere((item) => item.id == 'bingeapi');
-      final myEmbed = sources.firstWhere((item) => item.id == 'myembed');
-      expect(sources.indexOf(myEmbed), lessThan(sources.indexOf(bingeApi)));
-      final streamBetter =
-          sources.firstWhere((item) => item.id == 'streambetter');
-      expect(myEmbed.name, 'TelaViva · Player 1');
-      expect(bingeApi.name, 'TelaViva · Player 2');
-      expect(streamBetter.name, 'TelaViva · Player 3');
+      final origin = sources.where((item) => item.id == 'telaviva-origin');
 
-      expect(myEmbed.movieUrl(27205), 'https://myembed.biz/filme/27205');
+      expect(origin, hasLength(1));
+      expect(origin.single.name, 'TelaViva · Catálogo próprio');
       expect(
-        myEmbed.episodeUrl(1396, 1, 1),
-        'https://myembed.biz/serie/1396/1/1',
+        origin.single.movieUrl(550),
+        'https://telaviva-media-source.onrender.com/v1/public/movie/550/master.m3u8',
       );
       expect(
-        bingeApi.movieUrl(27205),
-        'https://bingeapi.st/embed/movie/27205?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
-      );
-      expect(
-        bingeApi.episodeUrl(1396, 2, 7),
-        'https://bingeapi.st/embed/tv/1396/2/7?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
-      );
-      expect(
-        streamBetter.movieUrl(350),
-        'https://streambetter.me/filme/350?fonte=dublado',
-      );
-      expect(
-        streamBetter.episodeUrl(1416, 15, 4),
-        'https://streambetter.me/serie/1416/15/4?fonte=dublado',
-      );
-      expect(
-        streamBetter.channelUrl('ESPN Brasil'),
-        'https://streambetter.me/canal/espn-brasil',
-      );
-      expect(
-        streamBetter.gameUrl('Corinthians x Internacional'),
-        'https://streambetter.me/jogo/corinthians-x-internacional',
-      );
-      expect(
-        streamBetter.eventUrl('UFC JonJones vs Poatan'),
-        'https://streambetter.me/evento/ufc-jonjones-vs-poatan',
+        origin.single.episodeUrl(1396, 1, 1),
+        'https://telaviva-media-source.onrender.com/v1/public/tv/1396/1/1/master.m3u8',
       );
     });
 
-    test('includes the configured first-party media origin by default', () {
-      expect(StreamSources.all.any((item) => item.id == 'myembed'), isTrue);
-      expect(StreamSources.all.any((item) => item.id == 'bingeapi'), isTrue);
-      expect(
-        StreamSources.all.any((item) => item.id == 'streambetter'),
-        isTrue,
-      );
-      expect(
-        StreamSources.all.any((item) => item.id == 'telaviva-origin'),
-        isTrue,
-      );
+    test('does not ship third-party embed pages as default playback sources', () {
+      final ids = StreamSources.all.map((item) => item.id).toSet();
+
+      expect(ids, contains('telaviva-origin'));
+      expect(ids.intersection({'myembed', 'bingeapi', 'streambetter'}), isEmpty);
     });
   });
 }
