@@ -59,6 +59,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         return date != null && date.isAfter(today);
       }).toList();
 
+      MediaItem? spiderManItem;
+      try {
+        // Metadata-only editorial listing. No playback source or distribution
+        // rights are implied by the TMDB catalogue entry.
+        spiderManItem = (await _repository.detail(MediaType.movie, 969681))
+            .asItem;
+      } on Object {
+        // Keep the home feed available if this single metadata request fails.
+      }
+
       var partnerItems = <MediaItem>[];
       try {
         // Partner entries are shown only when the backend actually returns
@@ -79,6 +89,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               .take(6)
               .toList(),
           rails: [
+            if (spiderManItem != null)
+              HomeRail(
+                title: 'Em destaque · Homem-Aranha: Um Novo Dia',
+                items: [spiderManItem],
+              ),
             if (partnerItems.isNotEmpty)
               HomeRail(title: 'Filmes para assistir · TelaViva', items: partnerItems),
             HomeRail(title: 'Em alta nesta semana', items: trending),
