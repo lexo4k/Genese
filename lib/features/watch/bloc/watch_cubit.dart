@@ -211,14 +211,31 @@ class WatchCubit extends Cubit<WatchState> {
     int? season,
     int? episode,
   }) async {
-    try {
-      final results = await Future.wait([
-        _repository.hasPlayableFirstPartyAsset(
+    bool isCurrentTitle() =>
+        !isClosed &&
+        state.detail?.id == detail.id &&
+        state.detail?.type == type &&
+        state.season == season &&
+        state.episode == episode;
+
+    Future<bool> checkFirstPartyAsset() async {
+      try {
+        return await _repository.hasPlayableFirstPartyAsset(
           type: type,
           tmdbId: detail.id,
           season: season,
           episode: episode,
-        ),
+        );
+      } on Object {
+        return false;
+      }
+    }
+
+    // Start the first-party availability check independently. A sleeping
+    // origin must not hold back already-authorized partner sources.
+    final firstPartyFuture = checkFirstPartyAsset();
+    try {
+      final partnerResults = await Future.wait([
         _repository.partnerPlaybackSources(
           type: type,
           tmdbId: detail.id,
@@ -232,70 +249,78 @@ class WatchCubit extends Cubit<WatchState> {
           episode: episode,
         ),
       ]);
-      final available = results[0] as bool;
-      final partnerSources = results[1] as List<StreamSource>;
-      final streamBetterSources = results[2] as List<StreamSource>;
-      if ((!available && partnerSources.isEmpty && streamBetterSources.isEmpty) ||
-          isClosed ||
-          state.detail?.id != detail.id ||
-          state.detail?.type != type ||
-          state.season != season ||
-          state.episode != episode) {
-        return;
-      }
-      final originSource = StreamSources.all
-          .where((source) => source.id == 'telaviva-origin')
-          .firstOrNull;
+      if (!isCurrentTitle()) return;
+
+      final partnerSources = partnerResults[0] as List<StreamSource>;
+      final audioSources = partnerResults[1] as List<StreamSource>;
       final sources = [...state.sources];
-      if (available &&
-          originSource != null &&
-          !sources.any((item) => item.id == originSource.id)) {
-        // TelaViva's own verified origin is the primary playback route.
-        sources.insert(0, originSource);
-      }
       sources.addAll(partnerSources.where(
         (candidate) => !sources.any((item) => item.id == candidate.id),
       ));
-      sources.addAll(streamBetterSources.where(
+      sources.addAll(audioSources.where(
         (candidate) => !sources.any((item) => item.id == candidate.id),
       ));
-      if (sources.length == state.sources.length) return;
+
+      if (sources.length > state.sources.length) {
+        final current = state.activeSource;
+        final dubbedIndex = sources.indexWhere(
+          (item) => item.id == 'streambetter-audio-dublado',
+        );
+        final partnerIndex = sources.indexWhere(
+          (item) => item.id.startsWith('partner-'),
+        );
+        final shouldSelect = !_hasManualSourceSelection &&
+            (dubbedIndex >= 0 ||
+                partnerIndex >= 0 ||
+                state.sourcesExhausted ||
+                current == null ||
+                _failedSourceIds.contains(current.id));
+        final preferredIndex =
+            dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
+        final retainedIndex = current == null
+            ? state.sourceIndex
+            : sources.indexWhere((item) => item.id == current.id);
+        emit(state.copyWith(
+          sources: sources,
+          sourceIndex: shouldSelect && preferredIndex >= 0
+              ? preferredIndex
+              : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
+          sourcesExhausted: false,
+        ));
+      }
+
+      // Once partner choices are available, the first-party check can finish
+      // independently. If it is verified, promote it unless the viewer has
+      // explicitly chosen another player.
+      final available = await firstPartyFuture;
+      if (!available || !isCurrentTitle()) return;
+      final originSource = StreamSources.all
+          .where((source) => source.id == 'telaviva-origin')
+          .firstOrNull;
+      if (originSource == null ||
+          state.sources.any((item) => item.id == originSource.id)) {
+        return;
+      }
       final current = state.activeSource;
-      // Prefer a verified PT-BR dub when supplied; otherwise use our own
-      // hosted asset first, then authorized partner sources and embeds.
-      final dubbedIndex = sources.indexWhere(
-        (item) => item.id == 'streambetter-audio-dublado',
-      );
-      final originIndex = sources.indexWhere(
-        (item) => item.id == originSource?.id,
-      );
-      final partnerIndex = sources.indexWhere(
-        (item) => item.id.startsWith('partner-'),
-      );
-      final shouldSelect = !_hasManualSourceSelection &&
-          (dubbedIndex >= 0 ||
-              available ||
-              partnerSources.isNotEmpty ||
-              state.sourcesExhausted ||
-              current == null ||
-              _failedSourceIds.contains(current.id));
-      final preferredIndex = dubbedIndex >= 0
-          ? dubbedIndex
-          : (available ? originIndex : partnerIndex);
-      // Inserting our origin at the front shifts indices. Preserve the
-      // currently active source when the viewer has made a manual choice.
+      final merged = [originSource, ...state.sources];
       final retainedIndex = current == null
           ? state.sourceIndex
-          : sources.indexWhere((item) => item.id == current.id);
+          : merged.indexWhere((item) => item.id == current.id);
+      final shouldSelectOrigin = !_hasManualSourceSelection &&
+          (current == null ||
+              current.id.startsWith('partner-') ||
+              current.id.startsWith('streambetter-audio-') ||
+              _failedSourceIds.contains(current.id) ||
+              state.sourcesExhausted);
       emit(state.copyWith(
-        sources: sources,
-        sourceIndex: shouldSelect && preferredIndex >= 0
-            ? preferredIndex
+        sources: merged,
+        sourceIndex: shouldSelectOrigin
+            ? 0
             : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
         sourcesExhausted: false,
       ));
     } on Object {
-      // The optional first-party origin must never interrupt an active source.
+      // Optional partner discovery must never interrupt an active source.
     }
   }
 
