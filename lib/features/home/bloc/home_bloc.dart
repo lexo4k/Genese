@@ -59,6 +59,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         return date != null && date.isAfter(today);
       }).toList();
 
+      var publicDomainItems = <MediaItem>[];
+      try {
+        publicDomainItems = await _repository
+            .publicDomainClassics()
+            .timeout(const Duration(seconds: 9));
+      } on Object {
+        // A falha de um catálogo aberto não pode derrubar a página inicial.
+      }
+
       var partnerItems = <MediaItem>[];
       try {
         // Partner entries are shown only when the backend actually returns
@@ -81,6 +90,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           rails: [
             if (partnerItems.isNotEmpty)
               HomeRail(title: 'Filmes para assistir · TelaViva', items: partnerItems),
+            if (publicDomainItems.isNotEmpty)
+              HomeRail(
+                title: 'Clássicos de domínio público',
+                items: publicDomainItems,
+              ),
             HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
               'Cinema brasileiro recente',
