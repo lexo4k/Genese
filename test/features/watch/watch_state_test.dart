@@ -121,6 +121,7 @@ void main() {
       discoverExternalSources: false,
     );
     await cubit.load();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(cubit.state.activeSource?.id, 'partner-authorized-asset');
 
     cubit.selectSource(0);
