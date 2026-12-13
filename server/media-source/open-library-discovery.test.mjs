@@ -8,8 +8,9 @@ test('returns only accessible media with a commercial-compatible public license'
     calls.push(String(url));
     if (String(url).includes('advancedsearch.php')) return Response.json({
       response: { docs: [
-        { identifier: 'allowed-film', title: 'Allowed Film', licenseurl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
-        { identifier: 'noncommercial-film', title: 'NC Film', licenseurl: 'https://creativecommons.org/licenses/by-nc/4.0/' },
+        { identifier: 'allowed-film', title: 'Test Movie', licenseurl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+        { identifier: 'noncommercial-film', title: 'Test Movie', licenseurl: 'https://creativecommons.org/licenses/by-nc/4.0/' },
+        { identifier: 'unrelated-film', title: 'Test Movie Index', licenseurl: 'https://creativecommons.org/publicdomain/mark/1.0/' },
       ] },
     });
     if (String(url).includes('/metadata/')) return Response.json({
@@ -24,6 +25,7 @@ test('returns only accessible media with a commercial-compatible public license'
   assert.equal(result.items[0].format, 'mp4');
   assert.ok(calls.some(url => url.includes('allowed-film')));
   assert.ok(!calls.some(url => url.includes('noncommercial-film')));
+  assert.ok(!calls.some(url => url.includes('unrelated-film')));
 });
 
 test('rejects empty search and clamps result count', async () => {
