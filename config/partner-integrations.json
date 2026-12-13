@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "territory": "BR",
+  "defaultBusinessModels": [
+    "SVOD"
+  ],
+  "policy": "deny-by-default",
+  "providers": [
+    {
+      "id": "sofast",
+      "name": "SoFast",
+      "role": "vod_aggregator",
+      "integration": "partner_feed_api_or_files",
+      "status": "awaiting_contract_credentials_and_delivery_spec",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_or_package_availability",
+        "rights_window",
+        "language_tracks"
+      ],
+      "website": "https://www.sofast.tv/pt/vod/index.html"
+    },
+    {
+      "id": "encripta",
+      "name": "Encripta",
+      "role": "licensing_processing_distribution",
+      "integration": "partner_feed_api_or_files",
+      "status": "connector_prepared_awaiting_contract_credentials_and_delivery_spec",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_availability",
+        "rights_window",
+        "language_tracks"
+      ],
+      "website": "https://encripta.com.br/"
+    },
+    {
+      "id": "sofa_dgtl",
+      "name": "SOFA DGTL",
+      "role": "content_distribution_partner",
+      "integration": "partner_feed_api_or_files",
+      "status": "connector_prepared_awaiting_contract_credentials_and_delivery_spec",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_availability",
+        "rights_window"
+      ]
+    },
+    {
+      "id": "box_brazil_media_mundus",
+      "name": "Box Brazil / Media Mundus",
+      "role": "content_distribution_partner",
+      "integration": "partner_feed_api_or_files",
+      "status": "connector_prepared_awaiting_contract_credentials_and_delivery_spec",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_availability",
+        "rights_window"
+      ]
+    },
+    {
+      "id": "sato_company",
+      "name": "Sato Company",
+      "role": "content_distributor",
+      "integration": "partner_feed_api_or_files",
+      "status": "connector_prepared_awaiting_contract_credentials_and_delivery_spec",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_availability",
+        "rights_window"
+      ]
+    },
+    {
+      "id": "synapse_distribution",
+      "name": "Synapse Distribution",
+      "role": "content_distributor",
+      "integration": "partner_feed_api_or_files",
+      "status": "connector_prepared_awaiting_contract_credentials_and_delivery_spec",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_availability",
+        "rights_window"
+      ]
+    },
+    {
+      "id": "filmhub",
+      "name": "Filmhub",
+      "role": "licensing_marketplace",
+      "integration": "manual_rights_deal_then_delivery",
+      "status": "acquisition_channel_not_connected",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_license",
+        "delivery_spec",
+        "rights_window"
+      ],
+      "website": "https://filmhub.com/buyers"
+    },
+    {
+      "id": "vuulr",
+      "name": "Vuulr",
+      "role": "rights_marketplace",
+      "integration": "manual_rights_deal_then_delivery",
+      "status": "acquisition_channel_not_connected",
+      "enabled": false,
+      "rightsRequired": [
+        "BR",
+        "SVOD_or_selected_models",
+        "title_level_license",
+        "delivery_spec",
+        "rights_window"
+      ],
+      "website": "https://vuulr.com/buy/"
+    }
+  ]
+}
