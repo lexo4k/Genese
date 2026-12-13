@@ -562,7 +562,7 @@ class TmdbRepository {
   /// Curated films whose underlying works are in the public domain in Brazil.
   /// Video discovery still verifies a playable Commons/Archive source at watch time.
   Future<List<MediaItem>> publicDomainClassics() async {
-    const ids = [775, 32673, 2963, 234];
+    const ids = [775, 32673, 2963, 234, 653];
     final results = await Future.wait(ids.map((id) async {
       try {
         final json = await _client.get('/movie/$id');
