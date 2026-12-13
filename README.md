@@ -1,112 +1,73 @@
 # TelaViva
 
-TelaViva is a cross-platform movie and series discovery app built with Flutter. TMDB supplies catalogue metadata and artwork only; it does not provide film, series or live-event video streams.
+TelaViva é uma aplicação Flutter multiplataforma para descoberta de filmes e séries, com catálogo de metadados do TMDB e um serviço próprio de mídia.
 
-## Playback engine
+## Ambientes publicados
 
-The native Android/iOS/desktop player uses MediaKit with libmpv/FFmpeg for broad container, codec and network-protocol support. It includes:
+- Web: https://telaviva-web.onrender.com
+- Serviço de mídia: https://telaviva-media-source.onrender.com
+- Branch Web: `telaviva-native-tv`
+- Branch do serviço de mídia: `telaviva-core-integration`
 
-- MP4, MOV, MKV, WebM, MPEG-TS and other media containers supported by the bundled FFmpeg build.
-- HLS and DASH playback where the stream and platform support them.
-- Native RTSP/RTP, RTMP variants, UDP/UDPLite, TCP/SCTP, SRT/SRTP, RIST, FTP/FTPS, Icecast, MMSH/MMST and other bundled FFmpeg protocol attempts.
-- Native local-file URI playback where Android grants the app access to the file.
-- Play/pause, seeking, fullscreen and playback speed.
-- Audio-track and subtitle-track selection, external audio/subtitle URLs, and subtitle rendering.
-- HLS bitrate policy selection on native platforms.
-- A bounded source-open timeout and an in-player retry action for transient network failures.
-- Per-source HTTP headers for authorized endpoints that require authentication, a referrer or a custom user agent.
+A branch padrão do repositório não é a branch de publicação do TelaViva. Não altere a branch padrão para publicar este projeto.
 
-On the web, playback is handled by browser media capabilities. Browser codec support, HLS/DASH support, cross-origin rules and autoplay policies vary. Native protocols such as RTSP and RTMP are not available in ordinary browser playback.
+## Catálogo e direitos
 
-**No player can guarantee compatibility with every source.** DRM-protected services require their own licensed DRM systems and credentials; provider sites can block embedding or require authentication. TelaViva does not bypass DRM, paywalls, access controls or provider restrictions. Playback success depends on the actual stream, codecs, network, headers, permissions and platform.
+O TMDB fornece metadados, imagens, identificadores, sinopses e informações de títulos. O TMDB não fornece os filmes, episódios nem direitos de exibição.
 
-## Configure authorized playback sources
+O catálogo público do serviço de mídia contém apenas:
+- arquivos próprios cujo processo de comprovação de direitos foi aprovado e cuja janela territorial/modelo de negócio permite exibição gratuita pública; e
+- títulos de parceiros importados com direitos para o Brasil, janela válida e modelo AVOD/FVOD.
 
-TelaViva includes the MyEmbed provider-page routes by default. Additional licensed or self-hosted sources can be configured at build time using `TELAVIVA_SOURCES`:
+Títulos SVOD/TVOD podem aparecer nos dados administrativos do parceiro, mas não são liberados pelo player público. A liberação de SVOD exige contrato por título/território/janela, validação de assinatura no servidor e emissão de autorização de reprodução de curta duração. Não habilite SVOD alterando apenas um filtro.
 
-```json
-[
-  {
-    "id": "my-library",
-    "name": "My Library",
-    "movie": "https://media.example.com/movie/{id}/master.m3u8",
-    "tv": "https://media.example.com/tv/{id}/{season}/{episode}/master.m3u8",
-    "headers": {
-      "Authorization": "Bearer SHORT_LIVED_TOKEN",
-      "Referer": "https://media.example.com/"
-    }
-  }
-]
-```
+## Player
 
-Headers are forwarded by the native player to the configured stream server. Do not embed permanent secrets in a distributed client. Use short-lived tokens or a server-side authorization service.
+- Android e outras plataformas nativas: MediaKit/libmpv/FFmpeg, sujeito aos codecs, protocolos, cabeçalhos e DRM suportados.
+- Web: reprodução baseada no navegador, com HLS.js/DASH.js no player web quando aplicável. A compatibilidade depende do navegador, codec, CORS e formato.
+- O player web oferece controles de reprodução, qualidade, áudio, legendas, proporção e tela cheia.
+- O app prioriza faixas identificadas como português brasileiro quando a fonte fornece metadados de idioma confiáveis.
+- Nenhum player pode garantir compatibilidade com qualquer origem. Não há bypass de DRM, paywall ou restrições de provedores.
 
-The movie discovery layer searches Wikimedia Commons (Public Domain/CC0), the Library of Congress National Screening Room (records with explicit no-known-restrictions/public-domain/free-use advisories), and Internet Archive (Public Domain/CC0 metadata). Internet Archive discovery retains up to five matching items and now searches a TV episode by its individual episode title; an episode is never reused as every episode of a series. Other archive adapters remain film-only. This does not create access to commercial catalogues or guarantee that every title has an authorized public copy. If a source fails during playback, TelaViva automatically attempts the next source that has not yet failed for that title/episode. These records are candidate sources, not a blanket legal guarantee: the uploader-supplied rights statement and the specific asset's terms must still be checked. The player attempts extensionless HTTP(S) media URLs before falling back to an in-app provider embed. Provider pages remain subject to the provider's own embedding policy.
+## Integrações de parceiros
 
-### MyEmbed movie and series routes
+O serviço contém conectores preparados para SOFA DGTL, Encripta, Box Brazil/Media Mundus, Sato Company e Synapse Distribution. A presença de um parceiro na lista significa apenas que o conector está preparado; não significa que exista contrato, feed, credencial, catálogo importado ou autorização ativa.
 
-TelaViva registers `myembed.biz` as a built-in provider-page source. Movie and episode URLs are opened in the provider's embedded player, rather than being misclassified as direct MP4/HLS streams:
+A sincronização depende de URL de feed, token e allowlists de hosts fornecidos pelo parceiro. Nunca invente credenciais nem use URLs de streams sem autorização.
 
-```json
-[
-  {
-    "id": "myembed",
-    "name": "MyEmbed · player externo",
-    "movie": "https://myembed.biz/filme/{id}",
-    "tv": "https://myembed.biz/serie/{id}/{season}/{episode}"
-  }
-]
-```
+Páginas de embed de terceiros, incluindo MyEmbed, não são fontes padrão do player. Elas podem incluir anúncios, rastreamento, redirecionamentos e regras externas; não podem ser apresentadas como reprodução própria, livre de anúncios ou licenciada pelo TelaViva.
 
-The `{id}` placeholder is populated with the catalogue item's TMDB ID, which the provider accepts: TMDB 550 resolves to `https://myembed.biz/filme/550`. A series episode needs all three identifiers: series ID, season and episode; Breaking Bad S01E01 (TMDB 1396) resolves to `https://myembed.biz/serie/1396/1/1`. The provider also accepts IMDb IDs; this app's catalogue currently supplies TMDB IDs. Provider embeds load content from a third party, so playback behavior and availability are controlled by that provider. TelaViva opens the provider page as supplied and does not extract protected media or bypass access controls.
+## Serviço de mídia
 
-## Features
+O serviço Node.js usa FFmpeg/FFprobe para analisar arquivos e empacotar HLS, incluindo múltiplas faixas de áudio quando presentes. A ingestão de mídia e o recebimento de obras de criadores permanecem bloqueados enquanto não houver armazenamento persistente durável confirmado.
 
-Home spotlight and trending rails; separate "Filmes já lançados" (TMDB now-playing feed, filtered to dates up to today) and "Próximas estreias" (TMDB upcoming feed, filtered to future dates); movie/series catalogue; advanced filters; multi-search; detail pages with cast, crew, seasons and episodes; recommendations; watchlist; watched history; continue watching; upcoming episodes; profile settings; random discovery; shareable deep links; configurable playback sources; responsive web, Android and iOS UI.
+Endpoints de diagnóstico:
+- `GET /` — identificação do serviço
+- `GET /health` — saúde do processo
+- `GET /v1/catalog` — catálogo público autorizado
+- `GET /v1/partners/status` — estado dos conectores
+- `GET /v1/viewer/me` — sessão e entitlement do usuário autenticado
 
-## Setup
+Endpoints administrativos exigem `ADMIN_TOKEN`. Nunca exponha tokens, chaves, credenciais ou segredos no cliente.
 
-Install Flutter 3.44.8. Copy `.env.example` to `.env` and set either `TMDB_API_READ_ACCESS_TOKEN` (v4 JWT) or `TMDB_API_KEY` (v3 key). Configure only authorized playback endpoints in `TELAVIVA_SOURCES`. Then run:
+## Verificação e builds
 
-```sh
-flutter pub get
-flutter run
-flutter build web --release --base-href "/Genese/"
-flutter build apk --release
-```
+O workflow de CI executa:
+- `flutter analyze`
+- `flutter test`
+- verificações e testes unitários do serviço de mídia
+- build do container com FFmpeg
+- validação de empacotamento HLS multiáudio
+- build Web
 
-Upstream: https://github.com/iamnabink/Freeplix. Its MIT license and copyright notice are retained in LICENSE. See THIRD_PARTY_NOTICES.md for dependency notices. TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB.
+Os builds Android são workflows separados. Um build concluído comprova compilação e testes automatizados, não instalação em aparelho real nem reprodução de um catálogo comercial.
 
-## Distribuição multiplataforma
+## Configuração
 
-O projeto mantém uma única base Flutter para Android, iOS e Web:
+Use Flutter 3.44.8 e Node.js 22 ou superior. Configure TMDB e Supabase pelos mecanismos de ambiente já existentes. Segredos de parceiros, tokens administrativos e segredos de assinatura devem permanecer no servidor.
 
-- **Android / Android TV:** o manifesto declara suporte opcional a Leanback, remove a exigência de touchscreen e registra a categoria `LEANBACK_LAUNCHER`. O mesmo APK pode ser instalado em dispositivos Android TV compatíveis.
-- **iPhone / iPad:** a versão Web/PWA pode ser adicionada à Tela de Início pelo Safari agora. O app iOS nativo foi compilado sem assinatura apenas para validação; instalação nativa e App Store ainda exigem assinatura Apple, provisioning profile e conta Apple Developer.
-- **Samsung Tizen / LG webOS:** abra `https://lexo4k.github.io/Genese/` no navegador da TV se o modelo oferecer navegador compatível. O app não é ainda um pacote nativo Tizen/webOS instalado pela loja da TV; isso exige projetos e submissões separados.
-- **Outras Smart TVs:** usar a versão Web quando o navegador da TV oferecer suporte suficiente ao Flutter Web e ao player.
+Antes de habilitar ingestão, configure armazenamento persistente durável e valide backup, restauração, limites de upload e política de retenção. Não defina `PERSISTENT_STORAGE_CONFIRMED=true` sem essa validação.
 
-### Builds de CI
+## Publicação comercial
 
-O workflow `.github/workflows/telaviva-ios-web-tv.yml` valida testes e análise, gera o build Web/PWA e compila o app iOS sem assinatura em runner macOS. O workflow Android existente gera o APK que também declara entrada Android TV.
-
-A geração de um IPA assinado, publicação na App Store, Samsung TV Store ou LG Content Store não pode ser concluída apenas pelo CI sem as contas, certificados, perfis e aprovações exigidos pelas plataformas. A versão Web pode ser publicada como PWA, mas a instalação em cada modelo de TV depende do navegador e do fabricante.
-
-### Instalação no iPhone/iPad
-
-Abra `https://lexo4k.github.io/Genese/` no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”. Isso instala a experiência PWA no ícone da tela inicial; não é o mesmo que instalar um app nativo da App Store.
-
-### Instalação em Smart TVs
-
-Em Android TV / Google TV compatível, instale o APK Android por transferência USB ou por um método de sideload permitido pelo aparelho. Em Samsung, LG e outras TVs sem Android, abra `https://lexo4k.github.io/Genese/` no navegador integrado. A opção de adicionar à tela inicial e o suporte a vídeo variam por fabricante, modelo e versão do sistema; quando o navegador não oferece suporte ao Flutter Web ou ao formato do vídeo, a TV não será compatível com a PWA.
-
-### Gerar o IPA nativo assinado para iPhone/iPad
-
-O workflow manual `.github/workflows/telaviva-ios-signed.yml` gera um IPA de distribuição App Store Connect. Antes de executá-lo, configure em **GitHub → Settings → Secrets and variables → Actions** os seguintes *repository secrets*:
-
-- `IOS_CERTIFICATE_P12_BASE64`: certificado Apple Distribution exportado em formato P12 e convertido para Base64.
-- `IOS_CERTIFICATE_PASSWORD`: senha usada ao exportar o P12.
-- `IOS_PROVISIONING_PROFILE_BASE64`: provisioning profile App Store para o identificador `com.telaviva.app`, convertido para Base64.
-- `APPLE_TEAM_ID`: Team ID da conta Apple Developer proprietária do certificado e do perfil.
-
-A conta precisa estar inscrita no Apple Developer Program. O certificado e o perfil devem pertencer à mesma equipe e o perfil deve corresponder ao Bundle ID `com.telaviva.app`. Não envie certificados, senhas, chaves privadas ou perfis por chat nem os grave no repositório. Depois de cadastrar os secrets, execute **Actions → TelaViva iOS signed IPA → Run workflow**. O arquivo `telaviva-ios-signed-ipa` será publicado como artifact da execução. A exportação App Store Connect gera o pacote para envio ao App Store Connect/TestFlight; a disponibilização pelo TestFlight ou App Store ainda exige a configuração e aprovação da Apple.
+Antes de vender assinaturas, confirme com assessoria contábil/jurídica a estrutura empresarial e as obrigações regulatórias aplicáveis no Brasil. O projeto aprovado no Senado em dezembro de 2026 ainda precisa ser acompanhado quanto à sanção, regulamentação e entrada em vigor. A publicação de um app ou a existência de um catálogo TMDB não substitui contratos de licenciamento.
