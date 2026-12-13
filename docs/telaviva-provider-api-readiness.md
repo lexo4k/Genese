@@ -14,24 +14,25 @@ Atualizado em 2026-12-12. Este documento separa capacidades públicas verificáv
 
 | Fornecedor | Capacidade pública identificada | Interface técnica pública | Situação TelaViva |
 |---|---|---|---|
+| SoFast (sofast.tv) | Fornece bibliotecas VOD AVOD/SVOD/TVOD, com direitos, metadados e artes; informa entrega por arquivos, feeds ou API. Também anuncia HLS/DASH/SRT, API e revenue share. | Confirma publicamente que possui APIs, mas não publica schema VOD, autenticação, endpoints, sandbox nem especificação de avails. | **Prioridade comercial/técnica para consulta.** Ainda não conectada: falta proposta, documentação, credenciais, confirmação de direitos Brasil e amostra autorizada. Não confundir com SOFA DGTL. |
 | Box Brazil / Media Mundus | Licenciamento, agregação, distribuição digital, encoding, metadados XML, ingestão para plataformas VOD/OTT | Não foi localizada documentação pública de API de comprador. A entrega e o formato devem ser definidos com a equipe comercial/técnica. | Contato comercial já iniciado; aguardar catálogo, proposta técnica e credenciais. |
 | Encripta | Agregação/licenciamento SVOD/TVOD/AVOD, encoding, múltiplos áudios/legendas, XML/DDEX/CableLabs, FTP/Aspera, DRM | A página pública descreve formatos e capacidades, mas não publica especificação de API de parceiro. | Contato comercial já iniciado; pedir documentação de feed/API, amostra e condições SVOD Brasil. |
 | SOFA DGTL | Distribuição SVOD/TVOD/AVOD/FAST em Brasil, América Latina e mercado hispânico | Não foi localizada documentação pública de API/SDK para compradores. | Contato comercial já iniciado; aguardar confirmação de entrega e direitos por título. |
 | Sato Company | Distribuição de conteúdo; foco de negociação deve ser catálogo e direitos de anime/tokusatsu | Nenhuma API pública de comprador confirmada nesta auditoria. | Consulta comercial enviada; aguardar resposta técnica. |
 | Synapse Distribution | Distribuição de filmes | Nenhuma API pública de comprador confirmada nesta auditoria. | Consulta comercial já iniciada; aguardar resposta técnica. |
-| SoFast (sofast.tv) | Página pública anuncia catálogo VOD, SVOD/AVOD/TVOD, streams HLS/DASH/SRT, EPG XMLTV/JSON e revenue share | Não foi localizada especificação pública de API VOD, autenticação ou schema de catálogo. | Novo candidato para diligência comercial; não confundir com SOFA DGTL. Não habilitar no player sem contrato, feed e direitos Brasil. |
 | Vuulr | Marketplace para descoberta e negociação de direitos; entrega ocorre conforme acordo entre comprador e vendedor | Não é, por si só, uma API de reprodução nem host de streaming. | Canal de aquisição/licenciamento, não fonte automática de streams. |
 | Filmhub | Catálogo para canais compradores; disponibilidade e tipo de licença variam por título/território; entrega por S3/SFTP após onboarding | Fluxo de entrega de ativos, não uma API pública universal de reprodução. | Canal de aquisição/licenciamento e ingestão de arquivos autorizados. |
 
 ## Fontes públicas consultadas
 
+- SoFast VOD: https://www.sofast.tv/pt/vod/index.html
+- SoFast tecnologia/API: https://www.sofast.tv/pt/technology/index.html
+- SoFast para plataformas/distribuidores: https://www.sofast.tv/pt/for-distributors/index.html
 - Box Brazil: https://boxbrazil.tv.br/
 - Media Mundus: https://www.mediamundus.com/home
 - Encripta: https://encripta.com.br/
 - Encripta Plataforma: https://www.encripta.com.br/plataforma
 - SOFA DGTL: https://www.sofadigital.com/
-- SoFast para distribuidores: https://www.sofast.tv/pt/for-distributors/index.html
-- SoFast catálogo: https://www.sofast.tv/pt/catalogue/index.html
 - Vuulr: https://vuulr.com/
 - Filmhub Buyers: https://filmhub.com/buyers
 
