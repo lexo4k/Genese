@@ -70,4 +70,4 @@ Antes de habilitar ingestão, configure armazenamento persistente durável e val
 
 ## Publicação comercial
 
-Antes de vender assinaturas, confirme com assessoria contábil/jurídica a estrutura empresarial e as obrigações regulatórias aplicáveis no Brasil. O projeto aprovado no Senado em dezembro de 2026 ainda precisa ser acompanhado quanto à sanção, regulamentação e entrada em vigor. A publicação de um app ou a existência de um catálogo TMDB não substitui contratos de licenciamento.
+Antes de vender assinaturas, valide com assessoria contábil/jurídica a estrutura empresarial e as obrigações regulatórias aplicáveis no Brasil. A publicação de um app ou a existência de um catálogo TMDB não substitui contratos de licenciamento.
