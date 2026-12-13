@@ -60,11 +60,22 @@ class TmdbRepository {
     final titles = result.items
         .where((item) => item.type != MediaType.person)
         .toList(growable: false);
+    // Put actual playable titles from TelaViva's open-licensed catalogue on
+    // the first home rail instead of making viewers know the exact search term.
+    final publicShelf = page == 1
+        ? await partnerCatalog(limit: 12)
+        : const <MediaItem>[];
+    final merged = <String, MediaItem>{
+      for (final item in titles) '${item.type.wire}/${item.id}': item,
+    };
+    for (final item in publicShelf) {
+      merged.putIfAbsent('${item.type.wire}/${item.id}', () => item);
+    }
     return MediaPage(
-      items: titles,
+      items: merged.values.toList(growable: false),
       page: result.page,
       totalPages: result.totalPages,
-      totalResults: result.totalResults,
+      totalResults: result.totalResults + publicShelf.length,
     );
   }
 
