@@ -50,8 +50,8 @@ Deno.serve(async (req: Request) => {
   form.set("client_reference_id", user.id);
   form.set("metadata[user_id]", user.id);
   form.set("metadata[application]", "telaviva");
-  form.set("success_url", "https://lexo4k.github.io/Genese/account?payment=success&session_id={CHECKOUT_SESSION_ID}");
-  form.set("cancel_url", "https://lexo4k.github.io/Genese/account?payment=cancelled");
+  form.set("success_url", "https://telaviva-web.onrender.com/account?payment=success&session_id={CHECKOUT_SESSION_ID}");
+  form.set("cancel_url", "https://telaviva-web.onrender.com/account?payment=cancelled");
   if (user.email) form.set("customer_email", user.email);
 
   const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
