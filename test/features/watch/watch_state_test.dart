@@ -42,7 +42,7 @@ void main() {
     },
   }, type: type);
 
-  test('keeps MyEmbed available while first-party origin availability is pending', () async {
+  test('does not expose an unverified third-party player while first-party availability is pending', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -76,11 +76,11 @@ void main() {
     await cubit.load();
 
     expect(cubit.state.status, WatchStatus.ready);
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
 
     originCheck.complete(false);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
     await cubit.close();
   });
 
@@ -95,12 +95,18 @@ void main() {
           season: null,
           episode: null,
         )).thenAnswer((_) => originCheck.future);
+    const partner = StreamSource(
+      id: 'partner-authorized-asset',
+      name: 'Licensed partner',
+      movieTemplate: 'https://media.example/asset/master.m3u8',
+      tvTemplate: '',
+    );
     when(() => repository.partnerPlaybackSources(
           type: MediaType.movie,
           tmdbId: 603,
           season: null,
           episode: null,
-        )).thenAnswer((_) async => const []);
+        )).thenAnswer((_) async => const [partner]);
     when(() => repository.streamBetterAudioSources(
           type: MediaType.movie,
           tmdbId: 603,
@@ -115,20 +121,20 @@ void main() {
       discoverExternalSources: false,
     );
     await cubit.load();
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource?.id, 'partner-authorized-asset');
 
-    cubit.selectSource(1);
-    expect(cubit.state.activeSource?.id, 'bingeapi');
+    cubit.selectSource(0);
+    expect(cubit.state.activeSource?.id, 'partner-authorized-asset');
 
     originCheck.complete(true);
     await Future<void>.delayed(Duration.zero);
 
     expect(cubit.state.sources.first.id, 'telaviva-origin');
-    expect(cubit.state.activeSource?.id, 'bingeapi');
+    expect(cubit.state.activeSource?.id, 'partner-authorized-asset');
     await cubit.close();
   });
 
-  test('selects the verified TelaViva origin ahead of MyEmbed and keeps partner sources as alternatives', () async {
+  test('selects the verified TelaViva origin and keeps authorized partner sources as alternatives', () async {
     final repository = _MockTmdbRepository();
     when(() => repository.detail(MediaType.movie, 603))
         .thenAnswer((_) async => detail());
@@ -173,7 +179,7 @@ void main() {
     await cubit.close();
   });
 
-  test('selects an authorized partner source before MyEmbed when no local asset exists', () async {
+  test('selects an authorized partner source when no local asset exists', () async {
     final repository = _MockTmdbRepository();
     when(() => repository.detail(MediaType.movie, 603))
         .thenAnswer((_) async => detail());
@@ -259,7 +265,7 @@ void main() {
     await cubit.close();
   });
 
-  test('restores the remembered TelaViva origin when its asset is verified', () async {
+  test('selects the remembered TelaViva origin when its asset is verified', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -292,7 +298,7 @@ void main() {
     );
 
     await cubit.load();
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
 
     originCheck.complete(true);
     await Future<void>.delayed(Duration.zero);
