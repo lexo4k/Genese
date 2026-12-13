@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://telaviva.app/schemas/rights-record.schema.json",
+  "title": "TelaViva Rights Record",
+  "description": "Evidence register only. A record does not itself create or grant copyright permissions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "assetId",
+    "title",
+    "rightsStatus",
+    "evidenceType",
+    "territories",
+    "businessModels",
+    "platforms",
+    "validFrom",
+    "validUntil",
+    "evidenceReference",
+    "reviewedAt"
+  ],
+  "properties": {
+    "assetId": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "season": { "type": ["integer", "null"], "minimum": 1 },
+    "episode": { "type": ["integer", "null"], "minimum": 1 },
+    "rightsStatus": {
+      "type": "string",
+      "enum": ["PENDING_REVIEW", "VERIFIED_ACTIVE", "EXPIRED", "REJECTED"]
+    },
+    "evidenceType": {
+      "type": "string",
+      "enum": ["SIGNED_LICENSE", "PUBLIC_DOMAIN", "OPEN_LICENSE", "NOT_VERIFIED"]
+    },
+    "rightsHolder": { "type": ["string", "null"] },
+    "licensor": { "type": ["string", "null"] },
+    "territories": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "businessModels": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["SVOD", "AVOD", "TVOD", "FREE_PUBLIC"] },
+      "minItems": 1
+    },
+    "platforms": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["WEB", "ANDROID", "ANDROID_TV", "IOS"] },
+      "minItems": 1
+    },
+    "audioLanguages": { "type": "array", "items": { "type": "string" } },
+    "subtitleLanguages": { "type": "array", "items": { "type": "string" } },
+    "validFrom": { "type": "string", "format": "date" },
+    "validUntil": { "type": "string", "format": "date" },
+    "exclusive": { "type": "boolean", "default": false },
+    "evidenceReference": { "type": "string", "minLength": 1 },
+    "documentChecksum": { "type": ["string", "null"] },
+    "reviewedBy": { "type": ["string", "null"] },
+    "reviewedAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": ["string", "null"] }
+  }
+}
