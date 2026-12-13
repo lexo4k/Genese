@@ -81,10 +81,9 @@ class WikimediaCommonsSource {
         }
 
         final pageId = raw['pageid']?.toString() ?? filename.hashCode.toString();
-        const licenseLabel = 'CC0 1.0 declarado';
         return StreamSource(
           id: 'wikimedia-commons-$pageId',
-          name: 'Wikimedia Commons · $licenseLabel',
+          name: 'TelaViva · Acervo livre',
           movieTemplate: url,
           tvTemplate: '',
         );
