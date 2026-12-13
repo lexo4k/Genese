@@ -11,8 +11,9 @@ enum PlaybackAddressKind {
   unsupportedProtocol, invalid,
 }
 
-/// Routes direct media to the in-app player and provider pages to their
-/// official embedded player. Browser playback uses HLS.js/DASH.js where needed.
+/// Routes media URLs to TelaViva's own playback engine. Provider pages are
+/// deliberately rejected: an iframe cannot guarantee an ad-free experience,
+/// and is not a source that TelaViva controls.
 class WebEmbed extends StatelessWidget {
   const WebEmbed({
     required this.url,
@@ -50,8 +51,8 @@ class WebEmbed extends StatelessWidget {
     final knownPlayerPath = path.contains('/embed/') || path.contains('/player/') ||
       path.startsWith('/filme/') || path.startsWith('/serie/');
     final knownVideoSite = host == 'youtube.com' || host.endsWith('.youtube.com') || host == 'youtu.be';
-    const providerHosts = {'myembed.biz','pluto.tv','plex.tv','play.mercadolivre.com.br',
-      'globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
+    const providerHosts = {'myembed.biz','playerflix.ink','pluto.tv','plex.tv',
+      'play.mercadolivre.com.br','globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
     final knownProviderHost = providerHosts.any((domain)=>host==domain||host.endsWith('.$domain'));
     if (knownPlayerPath || knownVideoSite || knownProviderHost) return PlaybackAddressKind.providerPage;
     return PlaybackAddressKind.unknownHttp;
@@ -75,16 +76,18 @@ class WebEmbed extends StatelessWidget {
       case PlaybackAddressKind.progressive:
       case PlaybackAddressKind.hls:
       case PlaybackAddressKind.dash:
+      case PlaybackAddressKind.unknownHttp:
         if (kIsWeb) return impl.buildMediaPlayer(url, onPlaybackError: onPlaybackError);
         return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError);
       case PlaybackAddressKind.nativeStream:
         if (!kIsWeb) return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError);
         return const _SourceDiagnostic(title:'Protocolo não disponível no navegador',
           detail:'Este protocolo requer o mecanismo nativo do TelaViva. Abra a versão Android para tentar reproduzi-lo.');
-      case PlaybackAddressKind.unknownHttp:
-        return _MediaFirstFallback(url:url,headers:headers,onPlaybackError:onPlaybackError);
       case PlaybackAddressKind.providerPage:
-        return impl.buildEmbed(url, onPlaybackError: onPlaybackError);
+        return const _SourceDiagnostic(
+          title: 'Fonte externa não permitida',
+          detail: 'O TelaViva não abre páginas de terceiros dentro do player. Esta fonte pode exibir anúncios e não é controlada pelo TelaViva.',
+        );
       case PlaybackAddressKind.unsupportedProtocol:
         return const _SourceDiagnostic(title:'Protocolo não suportado',
           detail:'O endereço usa um protocolo que não está habilitado nesta plataforma.');
@@ -95,38 +98,6 @@ class WebEmbed extends StatelessWidget {
   }
 }
 
-class _MediaFirstFallback extends StatefulWidget {
-  const _MediaFirstFallback({required this.url,required this.headers,this.onPlaybackError});
-  final String url;
-  final Map<String,String> headers;
-  final ValueChanged<String>? onPlaybackError;
-  @override State<_MediaFirstFallback> createState()=>_MediaFirstFallbackState();
-}
-class _MediaFirstFallbackState extends State<_MediaFirstFallback> {
-  bool _useProviderEmbed=false;
-
-  void _switchToProvider(String _) {
-    if (!mounted || _useProviderEmbed) return;
-    // This is a local fallback, not a fatal title failure. Reporting it to
-    // WatchCubit here immediately advances to the next source and disposes
-    // the provider embed before it can finish loading.
-    setState(() => _useProviderEmbed = true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_useProviderEmbed) return impl.buildEmbed(widget.url);
-    final onError = _switchToProvider;
-    if (kIsWeb) {
-      return impl.buildMediaPlayer(widget.url, onPlaybackError: onError);
-    }
-    return TelaVivaPlayer(
-      url: widget.url,
-      headers: widget.headers,
-      onPlaybackError: onError,
-    );
-  }
-}
 class _SourceDiagnostic extends StatelessWidget {
   const _SourceDiagnostic({required this.title, required this.detail});
   final String title;
