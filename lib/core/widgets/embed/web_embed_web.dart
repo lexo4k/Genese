@@ -131,7 +131,7 @@ button:hover{filter:brightness(1.07)}
 @media(min-width:1100px) and (min-height:600px){.controls{gap:12px;padding:14px 20px}select,button{min-height:50px;padding:12px 17px;font-size:14px}.transport button{min-width:62px}.status{font-size:12px;padding:9px 13px}}
 @media(orientation:landscape) and (min-width:800px){.player{background:#000}.controls{padding:12px 18px}}
 
-.status{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 10px;border:1px solid #303438;border-radius:999px;background:#171a1c;color:#b8b9b6;font-size:10px;font-weight:600;letter-spacing:.02em}
+.shield{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid rgba(215,182,107,.28);border-radius:999px;background:rgba(215,182,107,.08);color:#d7c59b;font-size:10px;font-weight:600;letter-spacing:.02em}\n.status{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 10px;border:1px solid #303438;border-radius:999px;background:#171a1c;color:#b8b9b6;font-size:10px;font-weight:600;letter-spacing:.02em}
 .status:before{content:"";width:6px;height:6px;border-radius:50%;background:#d7b66b;box-shadow:0 0 10px rgba(215,182,107,.45)}
 .error{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#17191b 0%,#050607 76%);color:#eee;font-size:14px;line-height:1.55}
 @media(max-width:520px){.controls{gap:6px;padding:8px}.controls select,.controls button{flex:1 1 calc(50% - 6px);min-width:0}.status{width:100%;justify-content:center;margin:2px 0 0}.error{font-size:13px;padding:18px}}
@@ -152,7 +152,7 @@ button:hover{filter:brightness(1.07)}
 <select id="subs" aria-label="Legendas"><option value="-1">Sem legenda</option></select>
 <select id="ratio" aria-label="Proporção da tela"><option value="auto">Proporção automática</option><option value="contain">Ajustar à tela</option><option value="cover">Preencher tela</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="fill">Esticar imagem</option></select>
 <button id="fullscreen" type="button">Tela cheia</button>
-<span class="status" id="status">Preparando reprodução…</span>
+<span class="shield" title="Pop-ups e navegação externa bloqueados neste player">Shield ativo</span>\n<span class="status" id="status">Preparando reprodução…</span>
 </div>
 <div class="error" id="error" role="alert"></div>
 </div>
