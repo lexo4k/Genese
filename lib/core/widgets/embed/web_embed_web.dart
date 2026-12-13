@@ -110,7 +110,7 @@ String _playerDocument(String url) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.dashjs.org; style-src 'unsafe-inline'; connect-src https: blob:; media-src https: blob:; img-src https: data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.dashjs.org; worker-src blob:; style-src 'unsafe-inline'; connect-src https: blob:; media-src https: blob:; img-src https: data: blob:; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15"></script>
 <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
 <style>
