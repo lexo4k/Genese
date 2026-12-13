@@ -15,6 +15,17 @@ const MEDIA_EXTENSIONS = new Set(['.mp4', '.webm', '.ogv']);
 function cleanQuery(value) {
   return String(value || '').trim().replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\s+/g, ' ').slice(0, 120);
 }
+function normalizeTitle(value) {
+  return String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function isExactTitleMatch(candidate, query) {
+  const actual = normalizeTitle(candidate);
+  const wanted = normalizeTitle(query);
+  if (actual === wanted) return true;
+  const suffix = actual.startsWith(wanted + ' ') ? actual.slice(wanted.length + 1) : '';
+  return /^(18|19|20)\\d{2}$/.test(suffix);
+}
 function isArchiveUrl(value) {
   try {
     const url = new URL(value);
@@ -64,7 +75,7 @@ export async function searchOpenArchive(query, options = {}) {
   for (const doc of docs) {
     if (results.length >= limit) break;
     const license = String(doc.licenseurl || '');
-    if (!ALLOWED_LICENSES.has(license)) continue;
+    if (!ALLOWED_LICENSES.has(license) || !isExactTitleMatch(doc.title, term)) continue;
     const identifier = String(doc.identifier || '');
     if (!/^[a-zA-Z0-9._-]{1,100}$/.test(identifier)) continue;
     let metadata;
