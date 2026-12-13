@@ -10,6 +10,7 @@ import 'package:telaviva/features/live/view/live_page.dart';
 import 'package:telaviva/features/providers/view/vod_platforms_page.dart';
 import 'package:telaviva/features/search/view/search_page.dart';
 import 'package:telaviva/features/watch/view/watch_page.dart';
+import 'package:telaviva/features/watch/view/player_preview_page.dart';
 import 'package:telaviva/features/watchlist/view/watchlist_page.dart';
 import 'package:telaviva/features/watchlist/view/watch_history_page.dart';
 import 'package:telaviva/shell/view/app_shell.dart';
@@ -110,6 +111,11 @@ GoRouter createRouter() {
       GoRoute(
         path: '/admin/vip',
         pageBuilder: (context, state) => _fade(state, const ViewerAdminPage()),
+      ),
+      GoRoute(
+        path: '/player-preview',
+        pageBuilder: (context, state) =>
+            _fade(state, const PlayerPreviewPage()),
       ),
       // The player takes the whole window — no shell chrome over the picture.
       GoRoute(
