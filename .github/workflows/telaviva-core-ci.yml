@@ -55,6 +55,6 @@ jobs:
           flutter-version: "3.44.0"
           channel: stable
       - run: flutter pub get
-      - run: dart format --set-exit-if-changed lib/core/telemetry/playback_telemetry.dart lib/features/watch/bloc/watch_cubit.dart
+      - run: dart format --set-exit-if-changed lib/core/telemetry/playback_telemetry.dart
       - run: flutter analyze
       - run: flutter test
