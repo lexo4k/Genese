@@ -1,0 +1,68 @@
+name: TelaViva — daily operations monitor
+
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - "Lexo/NutriFit"
+    paths:
+      - ".github/workflows/telaviva-ops-monitor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telaviva-ops-monitor
+  cancel-in-progress: true
+
+jobs:
+  public-smoke-check:
+    name: Check public web and media API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check TelaViva endpoints
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          check_url() {
+            local label="$1"
+            local url="$2"
+            local code
+            local seconds
+            local attempt
+
+            for attempt in 1 2 3; do
+              local result
+              result="$(curl --silent --show-error --location --max-time 25 \
+                --output /dev/null --write-out '%{http_code} %{time_total}' "$url")" || result="000 0"
+              code="${result%% *}"
+              seconds="${result#* }"
+
+              if [[ "$code" =~ ^2[0-9][0-9]$ ]]; then
+                printf 'PASS %-24s HTTP %s in %ss\\n' "$label" "$code" "$seconds"
+                return 0
+              fi
+
+              printf 'Attempt %s/3: %-24s HTTP %s\\n' "$attempt" "$label" "$code"
+              sleep "$attempt"
+            done
+
+            printf 'FAIL %-24s URL: %s\\n' "$label" "$url"
+            return 1
+          }
+
+          failures=0
+          check_url "TelaViva Web" "https://telaviva-web.onrender.com/" || failures=$((failures + 1))
+          check_url "Media catalog API" "https://telaviva-media-source.onrender.com/v1/catalog" || failures=$((failures + 1))
+          check_url "Partner status API" "https://telaviva-media-source.onrender.com/v1/partners/status" || failures=$((failures + 1))
+
+          if (( failures > 0 )); then
+            echo "::error::TelaViva public smoke check failed for $failures endpoint(s). Inspect Render logs and the latest deployment before rollback."
+            exit 1
+          fi
+
+          echo "All public smoke checks passed. This confirms HTTP availability only, not playback rights, video quality, or capacity."
