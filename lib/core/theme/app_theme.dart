@@ -60,18 +60,19 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.lamp,
-          foregroundColor: Colors.white,
+          backgroundColor: const Color(0xFFE6E3DF),
+          foregroundColor: AppColors.ink,
+          elevation: 0,
           padding: const EdgeInsets.symmetric(
-            horizontal: Insets.lg,
-            vertical: Insets.md,
+            horizontal: Insets.md,
+            vertical: Insets.sm,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(Radii.pill),
           ),
           textStyle: AppTypography.bodyStyle(
-            size: 15,
-            weight: 700,
+            size: 14,
+            weight: 600,
             color: AppColors.emulsion,
           ),
         ),
@@ -79,17 +80,17 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.emulsion,
-          side: const BorderSide(color: AppColors.ash),
+          side: BorderSide(color: AppColors.screenDim.withValues(alpha: 0.30)),
           padding: const EdgeInsets.symmetric(
-            horizontal: Insets.lg,
-            vertical: Insets.md,
+            horizontal: Insets.md,
+            vertical: Insets.sm,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.md),
+            borderRadius: BorderRadius.circular(Radii.pill),
           ),
           textStyle: AppTypography.bodyStyle(
-            size: 15,
-            weight: 600,
+            size: 14,
+            weight: 500,
             color: AppColors.emulsion,
           ),
         ),
