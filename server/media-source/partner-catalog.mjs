@@ -5,6 +5,53 @@ const SAFE_ID = /^[a-zA-Z0-9_-]{3,100}$/;
 const MODELS = new Set(['AVOD', 'SVOD', 'TVOD', 'FVOD']);
 const DEFAULT_PARTNERS = ['sofast', 'sofa_dgtl', 'encripta', 'box_brazil', 'sato_company', 'synapse_distribution'];
 const RETIRED_PARTNERS = new Set(['o2play']);
+
+// Small starter shelf of feature films whose release dates place them in the
+// public domain in Brazil and whose Internet Archive item metadata carries
+// the Creative Commons Public Domain Mark. These are not commercial feeds.
+// Playback is resolved separately by the app's exact-title archive adapter.
+const PUBLIC_DOMAIN_FILMS = [
+  {
+    id: 'public-domain-the-general-1926',
+    provider: 'public_domain_archive',
+    providerAssetId: 'the-general-1926-by-buster-keaton',
+    tmdbId: 961,
+    kind: 'movie',
+    title: 'The General',
+    synopsis: "Durante a Guerra Civil Americana, espiões da União roubam a locomotiva de Johnnie Gray e sequestram sua amada junto com o trem. Ele parte para recuperar os dois.",
+    posterUrl: 'https://image.tmdb.org/t/p/w500/4NmV1Wei4LxT2lpjViCAScgCZLq.jpg',
+    audioLanguages: ['en'],
+    subtitleLanguages: [],
+    businessModel: 'PUBLIC_DOMAIN',
+    format: 'mp4',
+    territories: ['BR'],
+    validFrom: null,
+    validUntil: null,
+    playableInPublicPlayer: true,
+    rightsEvidenceUrl: 'https://archive.org/metadata/the-general-1926-by-buster-keaton',
+    license: 'https://creativecommons.org/publicdomain/mark/1.0/',
+  },
+  {
+    id: 'public-domain-his-girl-friday-1940',
+    provider: 'public_domain_archive',
+    providerAssetId: 'his-girl-friday_202402',
+    tmdbId: 3085,
+    kind: 'movie',
+    title: 'His Girl Friday',
+    synopsis: 'Um editor de jornal tenta reconquistar sua ex-esposa e principal repórter quando ela decide abandonar a redação e se casar novamente.',
+    posterUrl: 'https://image.tmdb.org/t/p/w500/lu86Y9zTPH3neCiUzLzHCEFHf7f.jpg',
+    audioLanguages: ['en'],
+    subtitleLanguages: [],
+    businessModel: 'PUBLIC_DOMAIN',
+    format: 'webm',
+    territories: ['BR'],
+    validFrom: null,
+    validUntil: null,
+    playableInPublicPlayer: true,
+    rightsEvidenceUrl: 'https://archive.org/metadata/his-girl-friday_202402',
+    license: 'https://creativecommons.org/publicdomain/mark/1.0/',
+  },
+];
 const assertActiveProvider = provider => {
   if (RETIRED_PARTNERS.has(provider)) throw new Error('partner_replaced_in_tela_viva');
 };
@@ -250,7 +297,7 @@ export async function createPartnerCatalog(dataDir) {
   }
 
   async function publicItems() {
-    return (await all()).filter(item =>
+    const partnerItems = (await all()).filter(item =>
       !RETIRED_PARTNERS.has(item.provider) && item.territories?.includes('BR') && isWithinRightsWindow(item)
     ).map(item => ({
       id: item.id, provider: item.provider, providerAssetId: item.providerAssetId,
@@ -261,6 +308,7 @@ export async function createPartnerCatalog(dataDir) {
       territories: item.territories, validFrom: item.validFrom, validUntil: item.validUntil,
       playableInPublicPlayer: ['AVOD', 'FVOD'].includes(item.businessModel),
     }));
+    return [...PUBLIC_DOMAIN_FILMS, ...partnerItems];
   }
 
   async function resolvePlaybackCandidates({ tmdbId, kind, seasonNumber, episodeNumber, territory = 'BR' }) {
