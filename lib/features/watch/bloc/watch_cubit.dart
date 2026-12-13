@@ -317,6 +317,38 @@ class WatchCubit extends Cubit<WatchState> {
       ]);
     }
 
+    // Resolve the direct, rights-filtered Archive MP4 independently so a
+    // slow third-party provider cannot delay the in-app source. This is the
+    // native media URL, not an iframe page.
+    final directArchive = await _ignoreSourceFailure<List<StreamSource>>(
+      () => InternetArchiveSource.findAll(
+        title: searchTitle,
+        type: type,
+        alternateTitles: aliases,
+      ),
+      const [],
+    );
+    if (isClosed ||
+        state.detail?.id != detail.id ||
+        state.detail?.type != type ||
+        state.season != season ||
+        state.episode != episode) {
+      return;
+    }
+    if (directArchive.isNotEmpty) {
+      final mergedArchive = _mergeSources(directArchive, state.sources);
+      final archiveIndex = mergedArchive.indexWhere(
+        (source) => source.id.startsWith('internet-archive-'),
+      );
+      if (archiveIndex >= 0) {
+        emit(state.copyWith(
+          sources: mergedArchive,
+          sourceIndex: archiveIndex,
+          sourcesExhausted: false,
+        ));
+      }
+    }
+
     final discovered = await _discoverSources(
       title: searchTitle,
       type: type,
@@ -414,14 +446,6 @@ class WatchCubit extends Cubit<WatchState> {
         ),
         const [],
       ),
-      _ignoreSourceFailure<List<StreamSource>>(
-        () => InternetArchiveSource.findAll(
-          title: title,
-          type: type,
-          alternateTitles: alternateTitles,
-        ),
-        const [],
-      ),
     ]);
     final offset = type == MediaType.movie ? 3 : 0;
     return [
@@ -435,8 +459,6 @@ class WatchCubit extends Cubit<WatchState> {
         ...results[offset]! as List<StreamSource>,
       if (results[offset + 1] is List<StreamSource>)
         ...results[offset + 1]! as List<StreamSource>,
-      if (results[offset + 2] is List<StreamSource>)
-        ...results[offset + 2]! as List<StreamSource>,
     ];
   }
 
