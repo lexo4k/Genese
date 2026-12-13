@@ -280,7 +280,7 @@ test('exports and imports one versioned manifest for the complete partner catalo
     assert.equal(manifest.schemaVersion, 1);
     assert.equal(manifest.items.length, 1);
     assert.equal(manifest.items[0].tmdbId, 88001);
-    assert.equal((await catalog.publicItems()).filter(item => item.provider === 'encripta').length, 1);
+    assert.equal((await catalog.publicItems()).filter(item => item.provider === 'sofa_dgtl').length, 1);
     await assert.rejects(catalog.importManifest({ schemaVersion: 2, items: [] }), /catalog_manifest_schema_v1/);
   } finally {
     if (previous === undefined) delete process.env.SOFA_DGTL_STREAM_HOSTS;
