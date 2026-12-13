@@ -23,75 +23,78 @@ class WikimediaCommonsSource {
   static Future<StreamSource?> find({
     required String title,
     required MediaType type,
+    List<String> alternateTitles = const [],
   }) async {
     if (title.trim().isEmpty || type != MediaType.movie) return null;
 
-    try {
-      final response = await _dio.get<Map<String, dynamic>>(
-        '',
-        queryParameters: {
-          'action': 'query',
-          'format': 'json',
-          'origin': '*',
-          'generator': 'search',
-          'gsrnamespace': 6,
-          'gsrlimit': 20,
-          'gsrsearch': '"${title.trim()}"',
-          'prop': 'imageinfo',
-          'iiprop': 'url|mime|extmetadata',
-        },
-      );
-
-      final query = response.data?['query'];
-      if (query is! Map<String, dynamic>) return null;
-      final rawPages = query['pages'];
-      if (rawPages is! Map<String, dynamic>) return null;
-
-      final wanted = _normalize(title);
-      for (final raw in rawPages.values) {
-        if (raw is! Map<String, dynamic>) continue;
-        final filename = raw['title']?.toString() ?? '';
-        final normalizedFilename = _normalize(
-          filename
-              .replaceFirst(RegExp(r'^File:', caseSensitive: false), '')
-              .replaceFirst(RegExp(r'\.(mp4|webm)$', caseSensitive: false), ''),
+    final variants = <String>{
+      title.trim(),
+      ...alternateTitles.map((value) => value.trim()).where((value) => value.isNotEmpty),
+    };
+    for (final variant in variants) {
+      try {
+        final response = await _dio.get<Map<String, dynamic>>(
+          '',
+          queryParameters: {
+            'action': 'query',
+            'format': 'json',
+            'origin': '*',
+            'generator': 'search',
+            'gsrnamespace': 6,
+            'gsrlimit': 20,
+            'gsrsearch': '"$variant"',
+            'prop': 'imageinfo',
+            'iiprop': 'url|mime|extmetadata',
+          },
         );
-        if (!_matchesTitle(normalizedFilename, wanted)) continue;
 
-        final imageInfo = raw['imageinfo'];
-        if (imageInfo is! List ||
-            imageInfo.isEmpty ||
-            imageInfo.first is! Map<String, dynamic>) {
-          continue;
+        final query = response.data?['query'];
+        if (query is! Map<String, dynamic>) continue;
+        final rawPages = query['pages'];
+        if (rawPages is! Map<String, dynamic>) continue;
+
+        final wanted = _normalize(variant);
+        for (final raw in rawPages.values) {
+          if (raw is! Map<String, dynamic>) continue;
+          final filename = raw['title']?.toString() ?? '';
+          final normalizedFilename = _normalize(
+            filename
+                .replaceFirst(RegExp(r'^File:', caseSensitive: false), '')
+                .replaceFirst(RegExp(r'\.(mp4|webm)$', caseSensitive: false), ''),
+          );
+          if (!_matchesTitle(normalizedFilename, wanted)) continue;
+
+          final imageInfo = raw['imageinfo'];
+          if (imageInfo is! List ||
+              imageInfo.isEmpty ||
+              imageInfo.first is! Map<String, dynamic>) {
+            continue;
+          }
+          final info = imageInfo.first as Map<String, dynamic>;
+          final mime = info['mime']?.toString().toLowerCase() ?? '';
+          if (mime != 'video/mp4' && mime != 'video/webm') continue;
+
+          final metadata = info['extmetadata'];
+          if (metadata is! Map<String, dynamic>) continue;
+          final licenseUrl = _metadataValue(metadata['LicenseUrl']).toLowerCase();
+          if (!OpenRightsLicensePolicy.isPublicDomainOrCc0(licenseUrl)) continue;
+
+          final url = info['url']?.toString();
+          if (url == null || !url.startsWith('https://upload.wikimedia.org/')) continue;
+
+          final pageId = raw['pageid']?.toString() ?? filename.hashCode.toString();
+          return StreamSource(
+            id: 'wikimedia-commons-$pageId',
+            name: 'TelaViva · Acervo livre',
+            movieTemplate: url,
+            tvTemplate: '',
+          );
         }
-        final info = imageInfo.first as Map<String, dynamic>;
-        final mime = info['mime']?.toString().toLowerCase() ?? '';
-        if (mime != 'video/mp4' && mime != 'video/webm') continue;
-
-        final metadata = info['extmetadata'];
-        if (metadata is! Map<String, dynamic>) continue;
-        final licenseUrl = _metadataValue(metadata['LicenseUrl']).toLowerCase();
-        final isOpenLicense =
-            OpenRightsLicensePolicy.isPublicDomainOrCc0(licenseUrl);
-        if (!isOpenLicense) continue;
-
-        final url = info['url']?.toString();
-        if (url == null || !url.startsWith('https://upload.wikimedia.org/')) {
-          continue;
-        }
-
-        final pageId = raw['pageid']?.toString() ?? filename.hashCode.toString();
-        return StreamSource(
-          id: 'wikimedia-commons-$pageId',
-          name: 'TelaViva · Acervo livre',
-          movieTemplate: url,
-          tvTemplate: '',
-        );
+      } on DioException {
+        continue;
+      } on FormatException {
+        continue;
       }
-    } on DioException {
-      // Commons being unavailable must never block the catalogue.
-    } on FormatException {
-      // Ignore malformed metadata and retain the other sources.
     }
     return null;
   }
@@ -104,8 +107,13 @@ class WikimediaCommonsSource {
   }
 
   static bool _matchesTitle(String candidate, String wanted) {
-    if (candidate == wanted) return true;
-    return candidate.replaceFirst(RegExp(r'\s+\d{4}$'), '') == wanted;
+    String canonical(String value) => value
+        .replaceFirst(RegExp(r'^(the|le|la|les|a|an|el|los|las|o|os|as|um|uma)\s+'), '');
+    final left = canonical(candidate);
+    final right = canonical(wanted);
+    if (left == right) return true;
+    return canonical(left.replaceFirst(RegExp(r'\s+\d{4}$'), '')) == right ||
+        canonical(right.replaceFirst(RegExp(r'\s+\d{4}$'), '')) == left;
   }
 
   static String _normalize(String value) {
