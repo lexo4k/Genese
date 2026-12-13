@@ -123,7 +123,7 @@ const playbackTelemetry = {
 const PLAYBACK_EVENTS = new Set([
   'watch_load_started',
   'watch_load_failed',
-  'player_source_mounted',
+  'player_source_selected',
   'player_source_switch',
   'player_source_failed',
   'player_all_sources_failed',
