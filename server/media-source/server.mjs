@@ -112,6 +112,25 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const SIGNING_SECRET = process.env.SIGNING_SECRET || '';
 const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || '').replace(/\/$/, '');
 const TOKEN_TTL_SECONDS = Number(process.env.TOKEN_TTL_SECONDS || 900);
+const playbackTelemetry = {
+  startedAt: new Date().toISOString(),
+  windowStartedAt: Date.now(),
+  requestsInWindow: 0,
+  counts: Object.create(null),
+  bySource: Object.create(null),
+  recent: [],
+};
+const PLAYBACK_EVENTS = new Set([
+  'watch_load_started',
+  'watch_load_failed',
+  'player_source_mounted',
+  'player_source_switch',
+  'player_source_failed',
+  'player_all_sources_failed',
+  'episode_changed',
+  'trailer_selected',
+]);
+
 const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_BYTES || 20 * 1024 * 1024 * 1024);
 const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';
 const FFPROBE = process.env.FFPROBE_PATH || 'ffprobe';
@@ -281,6 +300,58 @@ async function handle(req, res) {
     });
   }
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, service: 'telaviva-media-source', version: 1 });
+  if (req.method === 'POST' && url.pathname === '/v1/telemetry/playback') {
+    // Anonymous, privacy-minimised operational events. No account, title,
+    // email, IP, playback URL, token, or persistent viewer identifier is stored.
+    if (Date.now() - playbackTelemetry.windowStartedAt >= 60_000) {
+      playbackTelemetry.windowStartedAt = Date.now();
+      playbackTelemetry.requestsInWindow = 0;
+    }
+    playbackTelemetry.requestsInWindow += 1;
+    if (playbackTelemetry.requestsInWindow > 300) {
+      return json(res, 429, { error: 'telemetry_rate_limited' });
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 2048) return json(res, 413, { error: 'telemetry_event_too_large' });
+      chunks.push(chunk);
+    }
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+    catch { return json(res, 400, { error: 'invalid_json' }); }
+    const event = typeof body.event === 'string' ? body.event : '';
+    const mediaType = typeof body.mediaType === 'string' ? body.mediaType : '';
+    const sourceId = typeof body.sourceId === 'string' ? body.sourceId : '';
+    if (!PLAYBACK_EVENTS.has(event)) return json(res, 400, { error: 'invalid_telemetry_event' });
+    if (!['movie', 'tv'].includes(mediaType)) return json(res, 400, { error: 'invalid_media_type' });
+    if (sourceId && !/^[a-zA-Z0-9_-]{1,80}$/.test(sourceId)) {
+      return json(res, 400, { error: 'invalid_source_id' });
+    }
+    const record = { at: new Date().toISOString(), event, mediaType, ...(sourceId ? { sourceId } : {}) };
+    playbackTelemetry.counts[event] = (playbackTelemetry.counts[event] || 0) + 1;
+    if (sourceId) {
+      playbackTelemetry.bySource[sourceId] ||= Object.create(null);
+      playbackTelemetry.bySource[sourceId][event] = (playbackTelemetry.bySource[sourceId][event] || 0) + 1;
+    }
+    playbackTelemetry.recent.push(record);
+    if (playbackTelemetry.recent.length > 500) playbackTelemetry.recent.shift();
+    process.stdout.write(JSON.stringify({ type: 'telaviva_playback_telemetry', ...record }) + '\n');
+    return json(res, 202, { accepted: true });
+  }
+  if (req.method === 'GET' && url.pathname === '/v1/admin/telemetry/playback') {
+    if (!isAdmin(req)) return json(res, 401, { error: 'admin_auth_required' });
+    return json(res, 200, {
+      startedAt: playbackTelemetry.startedAt,
+      retention: 'in-memory since last process start; structured events also appear in service logs',
+      counts: playbackTelemetry.counts,
+      bySource: playbackTelemetry.bySource,
+      recent: playbackTelemetry.recent.slice(-50),
+    });
+  }
+
+
   if (req.method === 'GET' && url.pathname === '/v1/viewer/me') {
     const viewer = await resolveViewer(req);
     if (!viewer.ok) return json(res, viewer.status, { error: viewer.error });
