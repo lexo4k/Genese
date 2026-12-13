@@ -43,6 +43,7 @@ const navDestinations = [
   NavDestination('Filmes', '/movies', Icons.movie_rounded),
   NavDestination('Séries', '/series', Icons.live_tv_rounded),
   NavDestination('Minha lista', '/list', Icons.bookmark_rounded),
+  NavDestination('Planos', '/plans', Icons.workspace_premium_rounded),
 ];
 
 /// Persistent chrome. On wide screens the navigation lives in a top rail that
