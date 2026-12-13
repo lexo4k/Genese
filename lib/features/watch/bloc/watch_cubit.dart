@@ -176,7 +176,7 @@ class WatchCubit extends Cubit<WatchState> {
       final initialSource = sources.isEmpty ? null : sources[sourceIndex];
       if (initialSource != null) {
         unawaited(PlaybackTelemetry.record(
-          event: 'player_source_mounted',
+          event: 'player_source_selected',
           mediaType: type.wire,
           sourceId: initialSource.id,
         ));
@@ -525,6 +525,12 @@ class WatchCubit extends Cubit<WatchState> {
       (source) => !_failedSourceIds.contains(source.id),
     );
     if (nextIndex >= 0) {
+      final nextSource = state.sources[nextIndex];
+      unawaited(PlaybackTelemetry.record(
+        event: 'player_source_selected',
+        mediaType: type.wire,
+        sourceId: nextSource.id,
+      ));
       emit(state.copyWith(
         sourceIndex: nextIndex,
         requestedKind: () => PlaybackKind.source,
@@ -538,10 +544,13 @@ class WatchCubit extends Cubit<WatchState> {
     }
   }
 
-  void selectTrailer() =>
-      emit(state.copyWith(requestedKind: () => PlaybackKind.trailer));
+  void selectTrailer() {
+    unawaited(PlaybackTelemetry.record(event: 'trailer_selected', mediaType: type.wire));
+    emit(state.copyWith(requestedKind: () => PlaybackKind.trailer));
+  }
 
   Future<void> selectEpisode(Episode episode) async {
+    unawaited(PlaybackTelemetry.record(event: 'episode_changed', mediaType: type.wire));
     final detail = state.detail;
     final previousSourceId = state.activeSource?.id;
     if (isClosed || state.detail?.id != detail?.id) return;
