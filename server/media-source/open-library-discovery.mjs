@@ -87,7 +87,7 @@ export async function searchOpenArchive(query, options = {}) {
         });
         // Internet Archive serves files from its own storage hosts. Follow
         // only redirects that remain inside the archive.org domain family.
-        if (!isArchiveUrl(probe.url || playbackUrl) || !probe.ok ||
+        if ((probe.url && !isArchiveUrl(probe.url)) || !probe.ok ||
             !/^video\/(mp4|webm|ogg)|application\/octet-stream/i.test(probe.headers.get('content-type') || '')) {
           try { await probe.body?.cancel(); } catch {}
           continue;
