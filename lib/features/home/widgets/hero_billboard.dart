@@ -235,23 +235,20 @@ class _Copy extends StatelessWidget {
                   icon: const Icon(Icons.play_arrow_rounded, size: 22),
                   label: const Text('Assistir'),
                 ),
-                OutlinedButton.icon(
+                _QuietAction(
+                  icon: isSaved ? Icons.check_rounded : Icons.add_rounded,
+                  label: isSaved ? 'Na minha lista' : 'Minha lista',
                   onPressed: onToggleSave,
-                  icon: Icon(
-                    isSaved ? Icons.check_rounded : Icons.add_rounded,
-                    size: 20,
-                    color: isSaved ? AppColors.verdant : null,
-                  ),
-                  label: Text(isSaved ? 'Na minha lista' : 'Minha lista'),
                 ),
-                OutlinedButton.icon(
+                _QuietAction(
+                  icon: Icons.play_circle_outline_rounded,
+                  label: 'Trailer',
                   onPressed: onTrailer,
-                  icon: const Icon(Icons.movie_creation_outlined, size: 19),
-                  label: const Text('Trailer'),
                 ),
-                OutlinedButton(
+                _QuietAction(
+                  icon: Icons.info_outline_rounded,
+                  label: 'Detalhes',
                   onPressed: onDetails,
-                  child: const Text('Detalhes'),
                 ),
               ],
             ),
@@ -262,3 +259,22 @@ class _Copy extends StatelessWidget {
   }
 }
 
+
+class _QuietAction extends StatelessWidget {
+  const _QuietAction({required this.icon, required this.label, required this.onPressed});
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.screen,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      textStyle: AppTypography.bodyStyle(size: 13, weight: 500),
+    ),
+    icon: Icon(icon, size: 18),
+    label: Text(label),
+  );
+}
