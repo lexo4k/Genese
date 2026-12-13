@@ -44,6 +44,7 @@ jobs:
           node-version: "22"
       - run: npm run check
       - run: npm test
+      - run: node --test playback-telemetry.integration.test.mjs
 
   flutter:
     name: Flutter static analysis and tests
