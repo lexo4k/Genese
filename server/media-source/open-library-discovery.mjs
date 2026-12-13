@@ -47,9 +47,13 @@ export async function searchOpenArchive(query, options = {}) {
   const timeoutMs = options.timeoutMs || 8000;
   const limit = Math.max(1, Math.min(Number(options.limit || 8), 12));
   const searchUrl = new URL(API);
-  searchUrl.searchParams.set('q', 'mediatype:movies AND title:(' + term + ') AND licenseurl:*');
+  // Quoted title queries return the actual matching title records. The
+  // previous parenthesized phrase plus a 3x page-size cap frequently filled
+  // the first page with unrelated high-download matches, producing an empty
+  // catalogue even when a licensed feature film existed.
+  searchUrl.searchParams.set('q', 'mediatype:movies AND title:"' + term.replace(/"/g, '') + '" AND (licenseurl:*publicdomain* OR licenseurl:*zero*)');
   searchUrl.searchParams.set('fl[]', 'identifier,title,licenseurl,year');
-  searchUrl.searchParams.set('rows', String(limit * 3));
+  searchUrl.searchParams.set('rows', String(limit * 20));
   searchUrl.searchParams.set('page', '1');
   searchUrl.searchParams.set('output', 'json');
   searchUrl.searchParams.set('sort[]', 'downloads desc');
