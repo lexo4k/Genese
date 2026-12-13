@@ -125,25 +125,29 @@ video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;fle
 .player.is-playing .center-play{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.88);transition:opacity .22s,transform .22s}
 .player.is-paused .center-play{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
 .player.is-paused .stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 30%,rgba(0,0,0,.16))}
-.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 15px;background:linear-gradient(180deg,rgba(8,9,11,.88) 0%,rgba(0,0,0,.98) 100%);border-top:1px solid rgba(255,255,255,.08);box-shadow:0 -14px 36px rgba(0,0,0,.3)}
-.timeline{display:flex;align-items:center;gap:11px;width:100%;padding:0 2px 5px;color:#f1f1f1;font-size:11px;font-variant-numeric:tabular-nums}
-.timeline input{flex:1;min-width:50px;height:4px;accent-color:#e2bf70;cursor:pointer}
-select,button{max-width:100%;min-height:40px;background:#17191d;color:#f5f4f0;border:1px solid #393b40;border-radius:9px;padding:9px 12px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.01em;outline:none}
+.controls{display:grid;grid-template-columns:auto repeat(4,minmax(118px,1fr)) auto;gap:10px;align-items:center;padding:13px 18px 15px;background:linear-gradient(180deg,rgba(12,13,16,.97),#050506);border-top:1px solid rgba(255,255,255,.09);box-shadow:0 -14px 36px rgba(0,0,0,.3)}
+.timeline{grid-column:1/-1;display:flex;align-items:center;gap:12px;width:100%;padding:0 2px 5px;color:#eee;font-size:11px;font-variant-numeric:tabular-nums}
+.timeline input{flex:1;min-width:50px;height:4px;accent-color:#ed1c2e;cursor:pointer}
+select,button{max-width:100%;min-height:42px;background:#17191d;color:#f5f4f0;border:1px solid #36383d;border-radius:10px;padding:9px 12px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.01em;outline:none}
+select{width:100%;cursor:pointer;appearance:auto;background-color:#17191d}
 select:focus-visible,button:focus-visible{border-color:#ff5361;box-shadow:0 0 0 3px rgba(237,28,46,.3);outline:2px solid #ff5361;outline-offset:2px}
-button{cursor:pointer;background:linear-gradient(180deg,#f22b3d,#c91022);border-color:#ed1c2e;color:#fff;font-weight:800}
-button:hover{filter:brightness(1.07)}
+button{cursor:pointer;background:#191b20;border-color:#393b40;color:#f4f4f4;font-weight:700}
+button:hover{filter:brightness(1.18);border-color:#ed1c2e}
 .transport{display:flex;gap:6px;align-items:center}
-.transport button{min-width:46px}
+.transport button{min-width:42px;padding:9px 10px}
+.control-group{display:flex;flex-direction:column;gap:5px;min-width:0}
+.control-group label{font-size:9px;line-height:1;text-transform:uppercase;letter-spacing:.13em;color:#85878d;font-weight:800;padding-left:2px}
+.status{grid-column:1/-1;justify-self:end;margin-left:0}
 .player:fullscreen{width:100vw;height:100vh;background:#000}
 .player.is-fullscreen{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;background:#000}
 .player:fullscreen video{flex:1;min-height:0}
 .player:fullscreen .controls{padding:14px 20px;gap:12px}
-@media(min-width:1100px) and (min-height:600px){.controls{gap:12px;padding:15px 22px}select,button{min-height:46px;padding:11px 16px;font-size:13px}.transport button{min-width:58px}.status{font-size:11px;padding:9px 13px}}
+@media(min-width:1100px) and (min-height:600px){.controls{gap:12px;padding:15px 24px 17px}.control-group select{min-height:46px;padding:11px 13px;font-size:13px}.transport button{min-width:48px;min-height:46px}.status{font-size:10px;padding:7px 12px}}
 @media(orientation:landscape) and (min-width:800px){.player{background:#000}.controls{padding:12px 18px}}
-.status{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 10px;border:1px solid #303438;border-radius:999px;background:#171a1c;color:#e1e1e1;font-size:10px;font-weight:600;letter-spacing:.02em}
+.status{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #303438;border-radius:999px;background:#171a1c;color:#e1e1e1;font-size:10px;font-weight:600;letter-spacing:.02em}
 .status:before{content:"";width:6px;height:6px;border-radius:50%;background:#ed1c2e;box-shadow:0 0 10px rgba(237,28,46,.55)}
 .error{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#17191b 0%,#050607 76%);color:#eee;font-size:14px;line-height:1.55}
-@media(max-width:520px){.controls{gap:6px;padding:9px}.controls select,.controls button{flex:1 1 calc(50% - 6px);min-width:0}.timeline{padding-bottom:7px}.status{width:100%;justify-content:center;margin:2px 0 0}.brand{top:10px;left:10px;font-size:9px;padding:7px 10px}.center-play{width:64px;height:64px;min-height:64px;font-size:21px}.error{font-size:13px;padding:18px}}
+@media(max-width:760px){.controls{grid-template-columns:1fr 1fr;gap:9px;padding:11px}.timeline{grid-column:1/-1}.transport{grid-column:1/-1;justify-content:center}.transport button{flex:1;min-width:0}.control-group{min-width:0}.control-group select{width:100%;min-height:42px;font-size:11px;padding:8px}.status{grid-column:1/-1;justify-self:stretch;justify-content:center}.brand{top:10px;left:10px;font-size:9px;padding:7px 10px}.center-play{width:64px;height:64px;min-height:64px;font-size:21px}.error{font-size:13px;padding:18px}}
 </style>
 </head>
 <body>
@@ -160,16 +164,16 @@ button:hover{filter:brightness(1.07)}
 <span id="duration">00:00</span>
 </div>
 <div class="transport" aria-label="Controles de reprodução">
-<button id="playPause" type="button" aria-label="Reproduzir ou pausar">Pausar</button>
-<button id="back10" type="button" aria-label="Voltar 10 segundos">−10 s</button>
-<button id="forward10" type="button" aria-label="Avançar 10 segundos">+10 s</button>
+<button id="playPause" type="button" aria-label="Reproduzir ou pausar">▶ / Ⅱ</button>
+<button id="back10" type="button" aria-label="Voltar 10 segundos">↶ 10</button>
+<button id="forward10" type="button" aria-label="Avançar 10 segundos">10 ↷</button>
 <button id="mute" type="button" aria-label="Ativar ou desativar som">Som</button>
 </div>
-<select id="quality" aria-label="Qualidade"><option value="-1">Qualidade automática</option></select>
-<select id="audio" aria-label="Faixa de áudio"><option value="-1">Áudio padrão</option></select>
-<select id="subs" aria-label="Legendas"><option value="-1">Sem legenda</option></select>
-<select id="ratio" aria-label="Proporção da tela"><option value="auto">Proporção automática</option><option value="contain">Ajustar à tela</option><option value="cover">Preencher tela</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="fill">Esticar imagem</option></select>
-<button id="fullscreen" type="button">Tela cheia</button>
+<div class="control-group"><label for="quality">Qualidade</label><select id="quality" aria-label="Qualidade"><option value="-1">Automática</option></select></div>
+<div class="control-group"><label for="audio">Áudio</label><select id="audio" aria-label="Faixa de áudio"><option value="-1">Padrão</option></select></div>
+<div class="control-group"><label for="subs">Legendas</label><select id="subs" aria-label="Legendas"><option value="-1">Desativadas</option></select></div>
+<div class="control-group"><label for="ratio">Tela</label><select id="ratio" aria-label="Proporção da tela"><option value="auto">Automática</option><option value="contain">Ajustar à tela</option><option value="cover">Preencher tela</option><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="fill">Esticar imagem</option></select></div>
+<button id="fullscreen" type="button">⛶ Tela cheia</button>
 <span class="status" id="status">Preparando reprodução…</span>
 </div>
 <div class="error" id="error" role="alert"></div>
