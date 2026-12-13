@@ -182,7 +182,8 @@ class InternetArchiveSource {
         if (identifier.isEmpty || playbackUrl.isEmpty ||
             !seen.add(identifier) ||
             !OpenRightsLicensePolicy.isPublicDomainOrCc0(raw['license']) ||
-            format != 'mp4' || contentType != 'video/mp4' ||
+            format != 'mp4' ||
+            !isPlayableMediaContentType(format, contentType) ||
             uri == null || uri.scheme != 'https' || uri.host != 'archive.org') {
           continue;
         }
@@ -270,6 +271,16 @@ class InternetArchiveSource {
   /// percent signs and makes filenames containing spaces return 404.
   static String buildDownloadUrl(String identifier, String filename) =>
       Uri.https('archive.org', '/download/$identifier/$filename').toString();
+
+  /// Archive.org may label a verified MP4 response as
+  /// application/octet-stream instead of video/mp4. The server probes the
+  /// actual file endpoint before returning it, so accept that generic MIME
+  /// only for an explicitly identified MP4 file. Never accept HTML pages.
+  static bool isPlayableMediaContentType(String format, String contentType) {
+    final mime = contentType.toLowerCase().split(';').first.trim();
+    return mime == 'video/mp4' ||
+        (format.toLowerCase() == 'mp4' && mime == 'application/octet-stream');
+  }
 
   /// Browser-safe containers supported by common Chromium mobile builds.
   static bool isBrowserPlayableFile(String filename) {
