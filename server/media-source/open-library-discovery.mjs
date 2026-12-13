@@ -83,9 +83,12 @@ export async function searchOpenArchive(query, options = {}) {
       let probe;
       try {
         probe = await fetchImpl(playbackUrl, {
-          method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(timeoutMs),
+          method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(timeoutMs),
         });
-        if (!probe.ok || !/^video\/(mp4|webm|ogg)|application\/octet-stream/i.test(probe.headers.get('content-type') || '')) {
+        // Internet Archive serves files from its own storage hosts. Follow
+        // only redirects that remain inside the archive.org domain family.
+        if (!isArchiveUrl(probe.url) || !probe.ok ||
+            !/^video\/(mp4|webm|ogg)|application\/octet-stream/i.test(probe.headers.get('content-type') || '')) {
           try { await probe.body?.cancel(); } catch {}
           continue;
         }
