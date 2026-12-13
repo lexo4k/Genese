@@ -559,6 +559,24 @@ class TmdbRepository {
     return _genreCache[type] = parsed;
   }
 
+  /// Curated films whose underlying works are in the public domain in Brazil.
+  /// Video discovery still verifies a playable Commons/Archive source at watch time.
+  Future<List<MediaItem>> publicDomainClassics() async {
+    const ids = [775, 32673, 2963, 234];
+    final results = await Future.wait(ids.map((id) async {
+      try {
+        final json = await _client.get('/movie/$id');
+        return MediaItem.fromJson(json, fallbackType: MediaType.movie);
+      } on Object {
+        return null;
+      }
+    }));
+    return results
+        .whereType<MediaItem>()
+        .where((item) => item.posterPath != null)
+        .toList(growable: false);
+  }
+
   Future<MediaDetail> detail(MediaType type, int id) async {
     final key = '${type.wire}/$id';
     final cached = _detailCache[key];
