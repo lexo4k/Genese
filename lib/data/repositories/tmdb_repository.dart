@@ -40,12 +40,13 @@ class MediaPage {
 
 /// Everything TelaViva asks of TMDB.
 class TmdbRepository {
-  TmdbRepository({TmdbClient? client})
+  TmdbRepository({TmdbClient? client, this.includePublicCatalog = true})
       : _client = client ?? TmdbClient() {
     _externalCatalog = ExternalCatalogRepository(tmdb: _client);
   }
 
   final TmdbClient _client;
+  final bool includePublicCatalog;
   late final ExternalCatalogRepository _externalCatalog;
   final _detailCache = <String, MediaDetail>{};
   final _genreCache = <MediaType, List<Genre>>{};
@@ -62,7 +63,7 @@ class TmdbRepository {
         .toList(growable: false);
     // Put actual playable titles from TelaViva's open-licensed catalogue on
     // the first home rail instead of making viewers know the exact search term.
-    final publicShelf = page == 1
+    final publicShelf = page == 1 && includePublicCatalog
         ? await partnerCatalog(limit: 12)
         : const <MediaItem>[];
     final merged = <String, MediaItem>{
