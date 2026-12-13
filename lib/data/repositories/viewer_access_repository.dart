@@ -118,7 +118,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       };
       final response = await _auth.post<Map<String, dynamic>>(
         '/auth/v1/signup',
-        queryParameters: {'redirect_to': 'https://lexo4k.github.io/Genese/account'},
+        queryParameters: {'redirect_to': 'https://telaviva-web.onrender.com/account'},
         data: body,
       );
       final data = response.data ?? const <String, dynamic>{};
@@ -173,7 +173,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       await _auth.post<void>(
         '/auth/v1/recover',
         queryParameters: {
-          'redirect_to': 'https://lexo4k.github.io/Genese/account',
+          'redirect_to': 'https://telaviva-web.onrender.com/account',
         },
         data: {'email': value},
       );
