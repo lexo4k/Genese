@@ -336,16 +336,16 @@ class WatchCubit extends Cubit<WatchState> {
 
     final merged = _mergeSources(discovered, state.sources);
     final current = state.activeSource;
-    final shouldPreferDiscovered = directArchiveIndex >= 0 ||
-        current == null ||
-        current.id == 'telaviva-origin' ||
-        _failedSourceIds.contains(current.id);
     // Prefer a verified direct MP4 from Internet Archive over iframe
     // provider pages. Provider pages can fail without exposing a reliable
     // cross-origin iframe error, leaving the viewer stuck on a dead embed.
     final directArchiveIndex = merged.indexWhere(
       (source) => source.id.startsWith('internet-archive-'),
     );
+    final shouldPreferDiscovered = directArchiveIndex >= 0 ||
+        current == null ||
+        current.id == 'telaviva-origin' ||
+        _failedSourceIds.contains(current.id);
     final discoveredIndex = directArchiveIndex >= 0
         ? directArchiveIndex
         : merged.indexWhere((source) => source.id == discovered.first.id);
