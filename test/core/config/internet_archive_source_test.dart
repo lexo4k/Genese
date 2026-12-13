@@ -60,6 +60,25 @@ void main() {
     expect(InternetArchiveSource.isBrowserPlayableFile('film.mpg'), isFalse);
   });
 
+  test('accepts verified MP4 files with generic octet-stream MIME', () {
+    expect(
+      InternetArchiveSource.isPlayableMediaContentType('mp4', 'application/octet-stream'),
+      isTrue,
+    );
+    expect(
+      InternetArchiveSource.isPlayableMediaContentType('mp4', 'video/mp4; charset=binary'),
+      isTrue,
+    );
+    expect(
+      InternetArchiveSource.isPlayableMediaContentType('mp4', 'text/html'),
+      isFalse,
+    );
+    expect(
+      InternetArchiveSource.isPlayableMediaContentType('webm', 'application/octet-stream'),
+      isFalse,
+    );
+  });
+
   test('does not expose episode sources for a movie request mismatch', () async {
     final sources = await InternetArchiveSource.findAll(
       title: '',
