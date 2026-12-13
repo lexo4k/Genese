@@ -50,12 +50,14 @@ class InternetArchiveSource {
     // CORS rules can block its metadata and HEAD requests. Resolve through
     // TelaViva's own media API first; it performs the same rights and file
     // checks server-side and returns a direct MP4 URL for the in-app player.
-    final firstPartyResults = await _findViaTelaViva(
-      title: titleVariants.first,
-      type: type,
-      limit: limit,
-    );
-    if (firstPartyResults.isNotEmpty) return firstPartyResults;
+    for (final variant in titleVariants) {
+      final firstPartyResults = await _findViaTelaViva(
+        title: variant,
+        type: type,
+        limit: limit,
+      );
+      if (firstPartyResults.isNotEmpty) return firstPartyResults;
+    }
     if (kIsWeb) return const [];
 
     final wantedVariants = titleVariants.map(_normalize).toSet();
