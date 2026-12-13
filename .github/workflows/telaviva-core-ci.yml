@@ -1,0 +1,60 @@
+name: TelaViva core CI
+
+on:
+  push:
+    branches:
+      - telaviva-core-integration
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "server/media-source/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/telaviva-core-ci.yml"
+  pull_request:
+    branches:
+      - telaviva-core-integration
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "server/media-source/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/telaviva-core-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telaviva-core-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  media-service:
+    name: Media service checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/media-source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm run check
+      - run: npm test
+
+  flutter:
+    name: Flutter static analysis and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.0"
+          channel: stable
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed lib/core/telemetry/playback_telemetry.dart lib/features/watch/bloc/watch_cubit.dart
+      - run: flutter analyze
+      - run: flutter test
