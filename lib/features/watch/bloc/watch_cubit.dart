@@ -10,6 +10,7 @@ import 'package:telaviva/core/config/peertube_video_source.dart';
 import 'package:telaviva/core/config/stream_source.dart';
 import 'package:telaviva/core/config/wikimedia_commons_source.dart';
 import 'package:telaviva/core/network/api_exception.dart';
+import 'package:telaviva/core/telemetry/playback_telemetry.dart';
 import 'package:telaviva/data/models/media_detail.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/data/models/season.dart';
@@ -146,6 +147,7 @@ class WatchCubit extends Cubit<WatchState> {
   final bool discoverExternalSources;
 
   Future<void> load() async {
+    unawaited(PlaybackTelemetry.record(event: 'watch_load_started', mediaType: type.wire));
     _failedSourceIds.clear();
     _hasManualSourceSelection = false;
     emit(state.copyWith(status: WatchStatus.loading, sourcesExhausted: false, isDiscoveringSources: false, failedSourceIds: const {}));
@@ -170,6 +172,15 @@ class WatchCubit extends Cubit<WatchState> {
         (source) => source.id == preferredSourceId,
       );
       if (sourceIndex < 0) sourceIndex = 0;
+
+      final initialSource = sources.isEmpty ? null : sources[sourceIndex];
+      if (initialSource != null) {
+        unawaited(PlaybackTelemetry.record(
+          event: 'player_source_mounted',
+          mediaType: type.wire,
+          sourceId: initialSource.id,
+        ));
+      }
 
       // Show the title and mount the player immediately. Source discovery is
       // independent network work and must not hold the watch screen hostage.
@@ -202,6 +213,7 @@ class WatchCubit extends Cubit<WatchState> {
       }
     } on Object catch (error) {
       if (isClosed) return;
+      unawaited(PlaybackTelemetry.record(event: 'watch_load_failed', mediaType: type.wire));
       emit(state.copyWith(status: WatchStatus.failure, error: ApiException.from(error).message));
     }
   }
@@ -479,6 +491,14 @@ class WatchCubit extends Cubit<WatchState> {
   }
 
   void selectSource(int index) {
+    final selected = index >= 0 && index < state.sources.length ? state.sources[index] : null;
+    if (selected != null) {
+      unawaited(PlaybackTelemetry.record(
+        event: 'player_source_switch',
+        mediaType: type.wire,
+        sourceId: selected.id,
+      ));
+    }
     _hasManualSourceSelection = true;
     _failedSourceIds.clear();
     emit(state.copyWith(
@@ -493,6 +513,13 @@ class WatchCubit extends Cubit<WatchState> {
   /// error. Each candidate is attempted at most once per title/episode.
   void tryNextSource() {
     final current = state.activeSource;
+    if (current != null) {
+      unawaited(PlaybackTelemetry.record(
+        event: 'player_source_failed',
+        mediaType: type.wire,
+        sourceId: current.id,
+      ));
+    }
     if (current != null) _failedSourceIds.add(current.id);
     final nextIndex = state.sources.indexWhere(
       (source) => !_failedSourceIds.contains(source.id),
@@ -505,6 +532,7 @@ class WatchCubit extends Cubit<WatchState> {
         failedSourceIds: Set<String>.unmodifiable(_failedSourceIds),
       ));
     } else {
+      unawaited(PlaybackTelemetry.record(event: 'player_all_sources_failed', mediaType: type.wire));
       // Do not leave the failed source mounted after every candidate failed.
       emit(state.copyWith(sourcesExhausted: true, failedSourceIds: Set<String>.unmodifiable(_failedSourceIds)));
     }
