@@ -115,7 +115,7 @@ class InternetArchiveSource {
           final language = _languageLabel(raw['language']);
           sources.add(StreamSource(
             id: 'internet-archive-$identifier',
-            name: 'Internet Archive · '
+            name: 'TelaViva · '
                 '${candidateTitle.isEmpty ? identifier : candidateTitle}'
                 '${language == null ? '' : ' · Idioma do registro: $language'}',
             movieTemplate: type == MediaType.movie ? playableUrl : '',
