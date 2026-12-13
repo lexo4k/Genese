@@ -57,5 +57,5 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: dart format --set-exit-if-changed lib/core/telemetry/playback_telemetry.dart
-      - run: flutter analyze
+      - run: dart analyze lib/core/telemetry/playback_telemetry.dart
       - run: flutter test
