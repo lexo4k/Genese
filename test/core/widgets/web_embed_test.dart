@@ -120,13 +120,17 @@ void main() {
       );
     });
 
-    test('routes MyEmbed movie and episode pages into the embedded player', () {
+    test('identifies third-party embed pages as provider pages, not media streams', () {
       expect(
         WebEmbed.classify('https://myembed.biz/filme/550'),
         PlaybackAddressKind.providerPage,
       );
       expect(
         WebEmbed.classify('https://myembed.biz/serie/1396/1/1'),
+        PlaybackAddressKind.providerPage,
+      );
+      expect(
+        WebEmbed.classify('https://playerflix.ink/watch/123'),
         PlaybackAddressKind.providerPage,
       );
     });
