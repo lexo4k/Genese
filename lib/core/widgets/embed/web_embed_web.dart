@@ -120,6 +120,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050607;col
 video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;flex:1;accent-color:#d7b66b}
 .brand{position:absolute;top:15px;left:17px;z-index:2;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(8,9,10,.62);backdrop-filter:blur(14px);font-size:11px;font-weight:800;letter-spacing:.16em;color:#f6f4ee;text-transform:uppercase;pointer-events:none}
 .brand-mark{width:8px;height:8px;border-radius:3px;background:#e2bf70;box-shadow:0 0 14px rgba(226,191,112,.65)}
+.center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:76px;height:76px;min-height:76px;border:1px solid rgba(255,255,255,.35);border-radius:50%;display:grid;place-items:center;background:rgba(13,14,15,.72);color:#f3d58c;backdrop-filter:blur(14px);box-shadow:0 12px 44px rgba(0,0,0,.45);font-size:25px;padding:0}
+.center-play:hover{transform:translate(-50%,-50%) scale(1.07);background:rgba(226,191,112,.95);color:#171512}
+.player.is-playing .center-play{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.88);transition:opacity .22s,transform .22s}
+.player.is-paused .center-play{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.player.is-paused .stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 30%,rgba(0,0,0,.16))}
 .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 15px;background:linear-gradient(180deg,#17191b 0%,#0a0b0d 100%);border-top:1px solid rgba(255,255,255,.1);box-shadow:0 -14px 36px rgba(0,0,0,.3)}
 .timeline{display:flex;align-items:center;gap:11px;width:100%;padding:0 2px 5px;color:#c7c7c3;font-size:11px;font-variant-numeric:tabular-nums}
 .timeline input{flex:1;min-width:50px;height:4px;accent-color:#e2bf70;cursor:pointer}
@@ -138,7 +143,7 @@ button:hover{filter:brightness(1.07)}
 .status{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 10px;border:1px solid #303438;border-radius:999px;background:#171a1c;color:#b8b9b6;font-size:10px;font-weight:600;letter-spacing:.02em}
 .status:before{content:"";width:6px;height:6px;border-radius:50%;background:#d7b66b;box-shadow:0 0 10px rgba(215,182,107,.45)}
 .error{position:absolute;inset:0;z-index:3;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#17191b 0%,#050607 76%);color:#eee;font-size:14px;line-height:1.55}
-@media(max-width:520px){.controls{gap:6px;padding:9px}.controls select,.controls button{flex:1 1 calc(50% - 6px);min-width:0}.timeline{padding-bottom:7px}.status{width:100%;justify-content:center;margin:2px 0 0}.brand{top:10px;left:10px;font-size:9px;padding:7px 10px}.error{font-size:13px;padding:18px}}
+@media(max-width:520px){.controls{gap:6px;padding:9px}.controls select,.controls button{flex:1 1 calc(50% - 6px);min-width:0}.timeline{padding-bottom:7px}.status{width:100%;justify-content:center;margin:2px 0 0}.brand{top:10px;left:10px;font-size:9px;padding:7px 10px}.center-play{width:64px;height:64px;min-height:64px;font-size:21px}.error{font-size:13px;padding:18px}}
 </style>
 </head>
 <body>
@@ -146,6 +151,7 @@ button:hover{filter:brightness(1.07)}
 <div class="stage">
 <video id="video" playsinline webkit-playsinline autoplay></video>
 <div class="brand"><span class="brand-mark"></span>TelaViva</div>
+<button id="centerPlay" class="center-play" type="button" aria-label="Reproduzir vídeo">▶</button>
 </div>
 <div class="controls">
 <div class="timeline" aria-label="Linha do tempo">
@@ -264,7 +270,22 @@ button:hover{filter:brightness(1.07)}
      (mode==='fill'?'Imagem esticada':('Proporção '+mode))));
  });
  const player=document.getElementById('player');
+ const centerPlay=document.getElementById('centerPlay');
  const playPause=document.getElementById('playPause');
+ function syncPlaybackState(){
+   const paused=video.paused;
+   player.classList.toggle('is-paused',paused);
+   player.classList.toggle('is-playing',!paused);
+   centerPlay.textContent=paused?'▶':'Ⅱ';
+   centerPlay.setAttribute('aria-label',paused?'Reproduzir vídeo':'Pausar vídeo');
+ }
+ centerPlay.addEventListener('click',()=>{
+   if(video.paused)video.play().catch(()=>{status.textContent='Toque novamente para reproduzir';});
+   else video.pause();
+ });
+ video.addEventListener('play',syncPlaybackState);
+ video.addEventListener('pause',syncPlaybackState);
+ syncPlaybackState();
  const mute=document.getElementById('mute');
  function syncPlayButton(){playPause.textContent=video.paused?'Reproduzir':'Pausar';}
  video.addEventListener('play',syncPlayButton);
