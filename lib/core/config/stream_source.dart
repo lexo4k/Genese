@@ -137,33 +137,12 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // MyEmbed remains the default because it is the provider already
-    // confirmed working in TelaViva. BingeAPI is retained as the next
-    // candidate until real playback and PT-BR audio are verified.
-    final sources = <StreamSource>[
-      const StreamSource(
-        id: 'myembed',
-        name: 'TelaViva · Player 1',
-        movieTemplate: 'https://myembed.biz/filme/{id}',
-        tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
-      ),
-      const StreamSource(
-        id: 'bingeapi',
-        name: 'TelaViva · Player 2',
-        movieTemplate: 'https://bingeapi.st/embed/movie/{id}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
-        tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
-      ),
-      const StreamSource(
-        id: 'streambetter',
-        name: 'TelaViva · Player 3',
-        movieTemplate: 'https://streambetter.me/filme/{id}?fonte=dublado',
-        tvTemplate: 'https://streambetter.me/serie/{id}/{season}/{episode}?fonte=dublado',
-        channelTemplate: 'https://streambetter.me/canal/{name}',
-        gameTemplate: 'https://streambetter.me/jogo/{name}',
-        eventTemplate: 'https://streambetter.me/evento/{slug}',
-      ),
-    ];
-    final ids = <String>{'myembed', 'bingeapi', 'streambetter'};
+    // Do not ship third-party embed pages as default players. They can inject
+    // advertising, redirects and tracking outside TelaViva's control.
+    // Playback is enabled only for the first-party origin or explicitly
+    // configured direct media endpoints.
+    final sources = <StreamSource>[];
+    final ids = <String>{};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
