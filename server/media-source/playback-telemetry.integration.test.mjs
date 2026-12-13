@@ -86,8 +86,11 @@ test('playback telemetry accepts safe events and protects admin aggregates', asy
     assert.equal(JSON.stringify(body).includes('not-to-be-stored@example.invalid'), false);
     assert.equal(JSON.stringify(body).includes('private title'), false);
   } finally {
-    child.kill('SIGTERM');
-    await new Promise(resolve => child.once('exit', resolve));
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = new Promise(resolve => child.once('exit', resolve));
+      child.kill('SIGTERM');
+      await exited;
+    }
     await rm(dataDir, { recursive: true, force: true });
   }
 });
