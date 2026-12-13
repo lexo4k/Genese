@@ -391,7 +391,11 @@ class WatchCubit extends Cubit<WatchState> {
     final results = await Future.wait<Object?>([
       if (type == MediaType.movie) ...[
         _ignoreSourceFailure<StreamSource?>(
-          () => WikimediaCommonsSource.find(title: title, type: type),
+          () => WikimediaCommonsSource.find(
+            title: title,
+            type: type,
+            alternateTitles: alternateTitles,
+          ),
           null,
         ),
         _ignoreSourceFailure<StreamSource?>(
