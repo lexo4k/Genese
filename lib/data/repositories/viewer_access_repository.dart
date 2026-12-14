@@ -111,9 +111,9 @@ class ViewerAccessRepository extends ChangeNotifier {
     required String identifier,
     required String password,
   }) async {
+    final value = identifier.trim();
     _setLoading(true);
     try {
-      final value = identifier.trim();
       final phoneMode = _looksLikePhone(value);
       _pendingPhone = phoneMode ? value.replaceAll(RegExp(r'[^+0-9]'), '') : null;
       _pendingEmail = phoneMode ? null : value.toLowerCase();
