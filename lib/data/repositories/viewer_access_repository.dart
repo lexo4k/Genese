@@ -258,9 +258,9 @@ class ViewerAccessRepository extends ChangeNotifier {
     required String identifier,
     required String password,
   }) async {
+    final value = identifier.trim();
     _setLoading(true);
     try {
-      final value = identifier.trim();
       final phoneMode = _looksLikePhone(value);
       final response = await _auth.post<Map<String, dynamic>>(
         '/auth/v1/token',
