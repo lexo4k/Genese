@@ -31,6 +31,9 @@ class ViewerAccessRepository extends ChangeNotifier {
   String? _refreshToken;
   String? _pendingPhone;
   String? _pendingEmail;
+  String? _pendingContactPhone;
+  String? _pendingContactEmail;
+  String? _pendingRecoveryPhone;
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _entitlement;
   bool _serverActive = false;
@@ -43,6 +46,9 @@ class ViewerAccessRepository extends ChangeNotifier {
   bool get loading => _loading;
   bool get authenticated => _accessToken != null && _user != null;
   bool get pendingPhone => _pendingPhone != null;
+  bool get pendingContactPhone => _pendingContactPhone != null;
+  bool get pendingContactEmail => _pendingContactEmail != null;
+  bool get pendingPhoneRecovery => _pendingRecoveryPhone != null;
   bool get pendingEmailConfirmation => _pendingEmail != null;
   String? get pendingEmail => _pendingEmail;
   String? get message => _message;
@@ -208,25 +214,96 @@ class ViewerAccessRepository extends ChangeNotifier {
 
   Future<void> requestPasswordReset({required String identifier}) async {
     final value = identifier.trim().toLowerCase();
-    if (value.isEmpty || _looksLikePhone(value) || !value.contains('@')) {
-      throw ArgumentError('Informe o e-mail da conta para recuperar a senha.');
-    }
+    if (value.isEmpty) throw ArgumentError('Informe o e-mail ou telefone da conta.');
     _setLoading(true);
     try {
+      final phoneMode = _looksLikePhone(value);
       await _auth.post<void>(
         '/auth/v1/recover',
-        queryParameters: {
-          'redirect_to': _accountRedirect,
-        },
-        data: {'email': value},
+        queryParameters: phoneMode ? null : {'redirect_to': _accountRedirect},
+        data: phoneMode
+            ? {'phone': value.replaceAll(RegExp(r'[^+0-9]'), '')}
+            : {'email': value},
       );
-      _message = 'Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha.';
+      _pendingRecoveryPhone = phoneMode ? value.replaceAll(RegExp(r'[^+0-9]'), '') : null;
+      _message = phoneMode
+          ? 'Se o telefone estiver cadastrado, enviaremos um código SMS para redefinir a senha.'
+          : 'Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
       rethrow;
     } finally {
       _setLoading(false);
     }
+  }
+
+  Future<void> addEmailToAccount({required String email}) async {
+    final value = email.trim().toLowerCase();
+    if (!authenticated) throw StateError('Entre na conta antes de adicionar um e-mail.');
+    if (!value.contains('@')) throw ArgumentError('Informe um e-mail válido.');
+    _setLoading(true);
+    try {
+      await _auth.put<void>('/auth/v1/user', data: {'email': value},
+        options: Options(headers: {'Authorization': 'Bearer $_accessToken'}));
+      _pendingContactEmail = value;
+      _message = 'Enviamos uma confirmação para $value. O e-mail só será associado após a confirmação.';
+    } on DioException catch (error) {
+      _message = _errorMessage(error); rethrow;
+    } finally { _setLoading(false); }
+  }
+
+  Future<void> addPhoneToAccount({required String phone}) async {
+    final value = phone.replaceAll(RegExp(r'[\s().-]'), '');
+    if (!authenticated) throw StateError('Entre na conta antes de adicionar um telefone.');
+    if (!_looksLikePhone(value)) throw ArgumentError('Use o telefone com código do país, por exemplo +5511999999999.');
+    _setLoading(true);
+    try {
+      await _auth.put<void>('/auth/v1/user', data: {'phone': value},
+        options: Options(headers: {'Authorization': 'Bearer $_accessToken'}));
+      _pendingContactPhone = value;
+      _message = 'Código SMS enviado para $value. Confirme para associar o telefone à sua conta.';
+    } on DioException catch (error) {
+      _message = _errorMessage(error); rethrow;
+    } finally { _setLoading(false); }
+  }
+
+  Future<void> verifyContactOtp(String code, {required bool phone}) async {
+    final identifier = phone ? _pendingContactPhone : _pendingContactEmail;
+    if (identifier == null) throw StateError('Não há alteração de contato pendente.');
+    _setLoading(true);
+    try {
+      final response = await _auth.post<Map<String, dynamic>>('/auth/v1/verify',
+        data: {
+          if (phone) 'phone': identifier else 'email': identifier,
+          'token': code.trim(),
+          'type': phone ? 'phone_change' : 'email_change',
+        });
+      final data = response.data ?? const <String, dynamic>{};
+      if (data['access_token'] is String && data['refresh_token'] is String) {
+        await _saveSession(data);
+      }
+      if (phone) { _pendingContactPhone = null; } else { _pendingContactEmail = null; }
+      await _loadViewer();
+      _message = phone ? 'Telefone confirmado e vinculado à mesma conta.' : 'E-mail confirmado. Ele agora é o contato principal da conta.';
+    } on DioException catch (error) {
+      _message = _errorMessage(error); rethrow;
+    } finally { _setLoading(false); }
+  }
+
+  Future<void> verifyPhoneRecoveryOtp(String code) async {
+    final phone = _pendingRecoveryPhone;
+    if (phone == null) throw StateError('Não há recuperação por SMS pendente.');
+    _setLoading(true);
+    try {
+      final response = await _auth.post<Map<String, dynamic>>('/auth/v1/verify',
+        data: {'phone': phone, 'token': code.trim(), 'type': 'recovery'});
+      await _saveSession(response.data ?? const <String, dynamic>{});
+      _passwordRecoveryPending = true;
+      _pendingRecoveryPhone = null;
+      _message = 'Código confirmado. Agora defina uma nova senha.';
+    } on DioException catch (error) {
+      _message = _errorMessage(error); rethrow;
+    } finally { _setLoading(false); }
   }
 
   Future<void> updatePassword({required String password}) async {
@@ -431,6 +508,9 @@ class ViewerAccessRepository extends ChangeNotifier {
     _entitlementRefreshTimer = null;
     _pendingPhone = null;
     _pendingEmail = null;
+    _pendingContactPhone = null;
+    _pendingContactEmail = null;
+    _pendingRecoveryPhone = null;
     _passwordRecoveryPending = false;
     await _preferences.remove(_pendingEmailKey);
     await _preferences.remove(_accessKey);
