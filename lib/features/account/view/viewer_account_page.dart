@@ -20,6 +20,9 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
   final _otp = TextEditingController();
+  final _contactEmail = TextEditingController();
+  final _contactPhone = TextEditingController();
+  final _contactOtp = TextEditingController();
   bool _register = false;
   bool _busy = false;
   bool _obscure = true;
@@ -30,6 +33,9 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     _identifier.dispose();
     _password.dispose();
     _otp.dispose();
+    _contactEmail.dispose();
+    _contactPhone.dispose();
+    _contactOtp.dispose();
     super.dispose();
   }
 
@@ -126,6 +132,41 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     }
   }
 
+  Future<void> _changeContact(ViewerAccessRepository access, {required bool phone}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      if (phone) { await access.addPhoneToAccount(phone: _contactPhone.text); }
+      else { await access.addEmailToAccount(email: _contactEmail.text); }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? 'Solicitação enviada.')));
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? error.toString())));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _verifyContact(ViewerAccessRepository access, {required bool phone}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await access.verifyContactOtp(_contactOtp.text, phone: phone);
+      _contactOtp.clear();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? 'Contato confirmado.')));
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? error.toString())));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+
+  Future<void> _verifyPhoneRecovery(ViewerAccessRepository access) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await access.verifyPhoneRecoveryOtp(_otp.text);
+      _password.clear();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? 'Código confirmado.')));
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? error.toString())));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +303,13 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             ),
             const SizedBox(height: Insets.sm),
           ],
+          if (access.pendingPhoneRecovery) ...[
+            Text('Digite o código SMS para continuar a recuperação.', style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim)),
+            const SizedBox(height: Insets.sm),
+            _field(_otp, 'Código SMS', keyboardType: TextInputType.number),
+            OutlinedButton(onPressed: _busy ? null : () => _verifyPhoneRecovery(access), child: const Text('Confirmar código SMS')),
+          ],
+          if (!access.pendingPhoneRecovery || access.passwordRecoveryPending)
           TextField(
             controller: _password,
             obscureText: _obscure,
@@ -363,6 +411,24 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         Text(access.displayName.isEmpty ? 'Bem-vindo ao TelaViva' : access.displayName, style: AppTypography.displayStyle(size: 25)),
         const SizedBox(height: Insets.xs),
         Text(access.email ?? access.phone ?? '', style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim)),
+        const SizedBox(height: Insets.md),
+        Text('CONTATOS DA CONTA', style: AppTypography.monoStyle(size: 10, letterSpacing: 1.8, color: AppColors.lamp)),
+        const SizedBox(height: Insets.xs),
+        Text('Adicione e confirme os dois contatos para manter e recuperar o acesso. O e-mail confirmado fica como contato principal.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+        const SizedBox(height: Insets.sm),
+        _field(_contactEmail, 'Adicionar e-mail', keyboardType: TextInputType.emailAddress),
+        const SizedBox(height: Insets.xs),
+        OutlinedButton(onPressed: _busy ? null : () => _changeContact(access, phone: false), child: const Text('Adicionar e confirmar e-mail')),
+        const SizedBox(height: Insets.sm),
+        _field(_contactPhone, 'Adicionar telefone com +55...', keyboardType: TextInputType.phone),
+        const SizedBox(height: Insets.xs),
+        OutlinedButton(onPressed: _busy ? null : () => _changeContact(access, phone: true), child: const Text('Adicionar e confirmar telefone')),
+        if (access.pendingContactEmail || access.pendingContactPhone) ...[
+          const SizedBox(height: Insets.sm),
+          _field(_contactOtp, 'Código de confirmação', keyboardType: TextInputType.number),
+          if (access.pendingContactEmail) OutlinedButton(onPressed: _busy ? null : () => _verifyContact(access, phone: false), child: const Text('Confirmar e-mail')),
+          if (access.pendingContactPhone) OutlinedButton(onPressed: _busy ? null : () => _verifyContact(access, phone: true), child: const Text('Confirmar telefone')),
+        ],
         const SizedBox(height: Insets.sm),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: Insets.sm),
