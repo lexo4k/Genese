@@ -344,6 +344,15 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             ],
           ),
         ),
+        const SizedBox(height: Insets.md),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.push('/area-reservada'),
+            icon: const Icon(Icons.lock_outline_rounded, size: 17),
+            label: const Text('Área reservada'),
+          ),
+        ),
         const SizedBox(height: Insets.lg),
         if (access.active)
           OutlinedButton.icon(onPressed: access.refreshViewer, icon: const Icon(Icons.refresh_rounded), label: const Text('Atualizar validade')),
