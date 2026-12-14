@@ -11,21 +11,48 @@ Templates HTML prontos para colar no Supabase Auth.
 
 Os dois templates usam `{{ .ConfirmationURL }}`, variável oficial do Supabase Auth. O link respeita o `redirect_to` enviado pelo aplicativo.
 
-## Configuração obrigatória no Supabase
+## Configuração de URLs no Supabase
 
 Projeto: `yyktbudzdjkjgcrtbeid`
 
 1. Em Authentication → URL Configuration, definir Site URL como `https://telaviva.dev.br`.
 2. Adicionar `https://telaviva.dev.br/account` à lista de Redirect URLs permitidas.
 3. Em Authentication → Email Templates, substituir os modelos **Confirm signup** e **Reset Password** pelos HTMLs deste diretório.
-4. Em Authentication → SMTP Settings, configurar SMTP próprio com remetente `TelaViva <telaviva09@gmail.com>`.
 
-## Entrega no Gmail
+## Domínio de envio no Resend
 
-O SMTP padrão do Supabase é limitado e não é indicado para envios de produção. Para usar a conta Gmail como remetente, habilite a verificação em duas etapas na conta Google e gere uma **Senha de app**. Use `smtp.gmail.com`, porta `587`, usuário `telaviva09@gmail.com` e a Senha de app no campo de senha SMTP. Nunca coloque essa senha no aplicativo, no GitHub ou neste repositório.
+Domínio: `telaviva.dev.br`  
+Região: `sa-east-1`
 
-O Gmail pessoal tem limites de envio. Para maior volume e melhor entregabilidade, prefira um serviço transacional com domínio próprio e SPF/DKIM/DMARC configurados.
+Cadastre no provedor DNS exatamente os registros exibidos no painel do Resend. Para a configuração atualmente indicada pelo painel:
+
+| Tipo DNS | Nome/Host | Destino/Valor |
+| --- | --- | --- |
+| CNAME | `rsend` | `rsend-sae1.forge.rmta.net` |
+| CNAME | `send` | `send.forge.rmta.net` |
+| TXT | `resend._domainkey` | A chave pública DKIM completa fornecida pelo Resend, iniciada por `p=MIGf...` |
+
+No campo TXT, cole o valor DKIM completo do painel, sem aspas e sem substituir por uma chave de exemplo. Não publique a chave de API do Resend. Aguarde o painel do Resend indicar que o domínio está verificado antes de testar a entrega.
+
+O registro MX de recebimento em `@` não é necessário para enviar e-mails pelo SMTP. Não o adicione para esta finalidade; ele pode alterar o recebimento de e-mails do domínio.
+
+## SMTP do Supabase usando Resend
+
+Depois que o domínio estiver verificado no Resend:
+
+- Remetente: `TelaViva <nao-responda@telaviva.dev.br>`
+- Host SMTP: `smtp.resend.com`
+- Porta: `465` com SSL ou `587` com STARTTLS
+- Usuário SMTP: `resend`
+- Senha SMTP: uma API key criada no painel do Resend
+
+A API key é um segredo: insira-a diretamente no campo de senha SMTP do Supabase. Não a coloque no aplicativo, no GitHub, em arquivos do repositório ou nesta documentação. Não use `telaviva.dev.br` como host SMTP e não reutilize a senha do Gmail.
+
+Painéis:
+- Supabase SMTP: https://supabase.com/dashboard/project/yyktbudzdjkjgcrtbeid/auth/smtp
+- Resend Domains: https://resend.com/domains
+- Resend API Keys: https://resend.com/api-keys
 
 ## Observação sobre o fluxo
 
-O aplicativo agora envia cadastro e recuperação para `https://telaviva.dev.br/account`, exibe o estado de confirmação pendente e permite reenviar o e-mail. A entrega real depende de SMTP ativo, templates salvos e Redirect URLs autorizadas no projeto Supabase.
+O aplicativo envia cadastro e recuperação para `https://telaviva.dev.br/account`, exibe o estado de confirmação pendente e permite reenviar o e-mail. A entrega real depende de o domínio estar verificado no Resend, do SMTP estar salvo no Supabase, dos templates estarem salvos e das Redirect URLs estarem autorizadas. Esta documentação não significa que essas configurações externas já foram aplicadas ou testadas.
