@@ -3,6 +3,7 @@ import 'package:telaviva/data/models/media_filter.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/features/account/view/viewer_account_page.dart';
 import 'package:telaviva/features/account/view/viewer_admin_page.dart';
+import 'package:telaviva/features/adult/view/reserved_area_page.dart';
 import 'package:telaviva/features/browse/view/browse_page.dart';
 import 'package:telaviva/features/details/view/details_page.dart';
 import 'package:telaviva/features/home/view/home_page.dart';
@@ -39,6 +40,10 @@ GoRouter createRouter() {
           GoRoute(
             path: '/account',
             pageBuilder: (context, state) => _fade(state, const ViewerAccountPage()),
+          ),
+          GoRoute(
+            path: '/area-reservada',
+            pageBuilder: (context, state) => _fade(state, const ReservedAreaPage()),
           ),
           GoRoute(
             path: '/platforms',
