@@ -24,10 +24,13 @@ class ViewerAccessRepository extends ChangeNotifier {
   static const _accessKey = 'telaviva.viewer.access';
   static const _refreshKey = 'telaviva.viewer.refresh';
   static const _identifierKey = 'telaviva.viewer.identifier';
+  static const _pendingEmailKey = 'telaviva.viewer.pending_email';
+  static const _accountRedirect = 'https://telaviva.dev.br/account';
 
   String? _accessToken;
   String? _refreshToken;
   String? _pendingPhone;
+  String? _pendingEmail;
   Map<String, dynamic>? _user;
   Map<String, dynamic>? _entitlement;
   bool _serverActive = false;
@@ -40,6 +43,8 @@ class ViewerAccessRepository extends ChangeNotifier {
   bool get loading => _loading;
   bool get authenticated => _accessToken != null && _user != null;
   bool get pendingPhone => _pendingPhone != null;
+  bool get pendingEmailConfirmation => _pendingEmail != null;
+  String? get pendingEmail => _pendingEmail;
   String? get message => _message;
   String get displayName => (_user?['displayName'] as String?)?.trim() ?? '';
   String? get email => _user?['email'] as String?;
@@ -73,6 +78,7 @@ class ViewerAccessRepository extends ChangeNotifier {
           'refresh_token': callback['refresh_token'],
         });
       } else {
+        _pendingEmail = _preferences.getString(_pendingEmailKey);
         _accessToken = _preferences.getString(_accessKey);
         _refreshToken = _preferences.getString(_refreshKey);
       }
@@ -110,6 +116,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       final value = identifier.trim();
       final phoneMode = _looksLikePhone(value);
       _pendingPhone = phoneMode ? value.replaceAll(RegExp(r'[^+0-9]'), '') : null;
+      _pendingEmail = phoneMode ? null : value.toLowerCase();
       final body = <String, dynamic>{
         if (phoneMode) 'phone': value.replaceAll(RegExp(r'[^+0-9]'), ''),
         if (!phoneMode) 'email': value.toLowerCase(),
@@ -118,15 +125,22 @@ class ViewerAccessRepository extends ChangeNotifier {
       };
       final response = await _auth.post<Map<String, dynamic>>(
         '/auth/v1/signup',
-        queryParameters: {'redirect_to': 'https://telaviva-web.onrender.com/account'},
+        queryParameters: {'redirect_to': _accountRedirect},
         data: body,
       );
       final data = response.data ?? const <String, dynamic>{};
       await _rememberIdentifier(value);
+      if (_pendingEmail != null) {
+        await _preferences.setString(_pendingEmailKey, _pendingEmail!);
+      } else {
+        await _preferences.remove(_pendingEmailKey);
+      }
       if (data['access_token'] is String &&
           data['refresh_token'] is String) {
         await _saveSession(data);
         _pendingPhone = null;
+        _pendingEmail = null;
+        await _preferences.remove(_pendingEmailKey);
         await _loadViewer();
         _message = 'Conta criada. Seu teste grátis de 7 dias já começou.';
       } else {
@@ -140,6 +154,34 @@ class ViewerAccessRepository extends ChangeNotifier {
     } finally {
       _setLoading(false);
     }
+  }
+
+  Future<void> resendEmailConfirmation({required String email}) async {
+    final value = email.trim().toLowerCase();
+    if (value.isEmpty || !value.contains('@')) {
+      throw ArgumentError('Informe o e-mail usado no cadastro.');
+    }
+    _setLoading(true);
+    try {
+      await _auth.post<void>(
+        '/auth/v1/resend',
+        data: {'type': 'signup', 'email': value},
+      );
+      _pendingEmail = value;
+      await _preferences.setString(_pendingEmailKey, value);
+      _message = 'Solicitação enviada. Confira a caixa de entrada e o spam do Gmail.';
+    } on DioException catch (error) {
+      _message = _errorMessage(error);
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> clearPendingEmailConfirmation() async {
+    _pendingEmail = null;
+    await _preferences.remove(_pendingEmailKey);
+    notifyListeners();
   }
 
   Future<void> verifyPhoneOtp(String code) async {
@@ -173,7 +215,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       await _auth.post<void>(
         '/auth/v1/recover',
         queryParameters: {
-          'redirect_to': 'https://telaviva-web.onrender.com/account',
+          'redirect_to': _accountRedirect,
         },
         data: {'email': value},
       );
@@ -235,6 +277,10 @@ class ViewerAccessRepository extends ChangeNotifier {
       _message = 'Acesso confirmado.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
+      if ((_message ?? '').toLowerCase().contains('confirme o e-mail')) {
+        _pendingEmail = value;
+        await _preferences.setString(_pendingEmailKey, value);
+      }
       rethrow;
     } finally {
       _setLoading(false);
@@ -261,6 +307,8 @@ class ViewerAccessRepository extends ChangeNotifier {
     }
     _accessToken = access;
     _refreshToken = refresh;
+    _pendingEmail = null;
+    await _preferences.remove(_pendingEmailKey);
     await _preferences.setString(_accessKey, access);
     await _preferences.setString(_refreshKey, refresh);
   }
@@ -381,7 +429,9 @@ class ViewerAccessRepository extends ChangeNotifier {
     _entitlementRefreshTimer?.cancel();
     _entitlementRefreshTimer = null;
     _pendingPhone = null;
+    _pendingEmail = null;
     _passwordRecoveryPending = false;
+    await _preferences.remove(_pendingEmailKey);
     await _preferences.remove(_accessKey);
     await _preferences.remove(_refreshKey);
   }
