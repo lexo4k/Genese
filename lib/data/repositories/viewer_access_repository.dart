@@ -165,6 +165,7 @@ class ViewerAccessRepository extends ChangeNotifier {
     try {
       await _auth.post<void>(
         '/auth/v1/resend',
+        queryParameters: {'redirect_to': _accountRedirect},
         data: {'type': 'signup', 'email': value},
       );
       _pendingEmail = value;
