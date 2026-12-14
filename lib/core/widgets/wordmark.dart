@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 
-/// TELAVIVA, with the lamp burning through the middle of the word.
+/// TelaViva's own screen-and-play signature, shared by web and native apps.
 class Wordmark extends StatelessWidget {
   const Wordmark({this.size = 22, super.key});
 
@@ -12,24 +12,70 @@ class Wordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = AppTypography.displayStyle(
       size: size,
-      letterSpacing: -0.4,
+      letterSpacing: -0.55,
     );
 
     return Semantics(
-      label: 'TelaViva, home',
+      label: 'TelaViva, início',
       child: ExcludeSemantics(
-        child: RichText(
-          text: TextSpan(
-            style: base,
-            children: [
-              const TextSpan(text: 'TELA'),
-              TextSpan(
-                text: 'V',
-                style: base.copyWith(color: AppColors.lamp),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: size * 1.48,
+              height: size * 1.48,
+              decoration: BoxDecoration(
+                color: AppColors.soot,
+                borderRadius: BorderRadius.circular(size * 0.34),
+                border: Border.all(
+                  color: AppColors.lamp.withValues(alpha: 0.82),
+                  width: 1.35,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.lampGlow(0.16),
+                    blurRadius: size * 0.65,
+                    spreadRadius: -size * 0.25,
+                  ),
+                ],
               ),
-              const TextSpan(text: 'IVA'),
-            ],
-          ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(
+                    Icons.play_arrow_rounded,
+                    size: size * 1.22,
+                    color: AppColors.emulsion,
+                  ),
+                  Positioned(
+                    right: size * 0.13,
+                    top: size * 0.13,
+                    child: Container(
+                      width: size * 0.19,
+                      height: size * 0.19,
+                      decoration: const BoxDecoration(
+                        color: AppColors.lamp,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: size * 0.38),
+            RichText(
+              text: TextSpan(
+                style: base,
+                children: [
+                  const TextSpan(text: 'TELA'),
+                  TextSpan(
+                    text: 'VIVA',
+                    style: base.copyWith(color: AppColors.lamp),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
