@@ -84,6 +84,29 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     }
   }
 
+  Future<void> _resendEmailConfirmation(ViewerAccessRepository access) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await access.resendEmailConfirmation(
+        email: access.pendingEmail ?? _identifier.text,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(access.message ?? 'Confira seu Gmail.')),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(access.message ?? error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _requestPasswordReset(ViewerAccessRepository access) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -155,111 +178,168 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         Text('TELAVIVA', style: AppTypography.monoStyle(size: 12, letterSpacing: 3, color: AppColors.lamp)),
         const SizedBox(height: Insets.md),
         Text(
-          access.passwordRecoveryPending
-              ? 'Defina uma nova senha'
-              : (_register ? 'Crie sua conta' : 'Entre para assistir'),
+          access.pendingEmailConfirmation
+              ? 'Confirme seu e-mail'
+              : (access.passwordRecoveryPending
+                  ? 'Defina uma nova senha'
+                  : (_register ? 'Crie sua conta' : 'Entre para assistir')),
           style: AppTypography.displayStyle(size: 27),
         ),
         const SizedBox(height: Insets.xs),
         Text(
-          access.passwordRecoveryPending
-              ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
-              : (_register
-                  ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.'
-                  : 'Entre com seu e-mail ou telefone e continue de onde parou.'),
+          access.pendingEmailConfirmation
+              ? 'Só falta uma confirmação rápida para ativar seu acesso ao TelaViva.'
+              : (access.passwordRecoveryPending
+                  ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
+                  : (_register
+                      ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.'
+                      : 'Entre com seu e-mail ou telefone e continue de onde parou.')),
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
         const SizedBox(height: Insets.lg),
-        if (_register && !access.passwordRecoveryPending) ...[
-          _field(_name, 'Seu nome', textInputAction: TextInputAction.next),
-          const SizedBox(height: Insets.sm),
-        ],
-        if (!access.passwordRecoveryPending) ...[
-          _field(
-            _identifier,
-            'E-mail ou telefone com código do país',
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: Insets.sm),
-        ],
-        TextField(
-          controller: _password,
-          obscureText: _obscure,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _submit(access),
-          decoration: _decoration(access.passwordRecoveryPending ? 'Nova senha' : 'Senha').copyWith(
-            suffixIcon: IconButton(
-              onPressed: () => setState(() => _obscure = !_obscure),
-              icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+        if (access.pendingEmailConfirmation) ...[
+          Container(
+            padding: const EdgeInsets.all(Insets.md),
+            decoration: BoxDecoration(
+              color: AppColors.ink,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.lamp.withValues(alpha: 0.55)),
             ),
-          ),
-        ),
-        if (!_register && access.rememberedIdentifier.isNotEmpty) ...[
-          const SizedBox(height: Insets.xs),
-          Row(
-            children: [
-              const Icon(Icons.bookmark_added_outlined, size: 15, color: AppColors.lamp),
-              const SizedBox(width: Insets.xs),
-              Expanded(
-                child: Text(
-                  'Conta lembrada neste dispositivo. Sua senha não fica salva.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(Icons.mark_email_unread_outlined, color: AppColors.lamp, size: 38),
+                const SizedBox(height: Insets.sm),
+                Text(
+                  'Falta só confirmar seu e-mail',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.displayStyle(size: 20),
+                ),
+                const SizedBox(height: Insets.xs),
+                Text(
+                  'Enviamos um link para ${access.pendingEmail ?? _identifier.text}. Abra o Gmail e toque em “Confirmar meu e-mail” para liberar sua conta.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim),
+                ),
+                const SizedBox(height: Insets.md),
+                FilledButton.icon(
+                  onPressed: _busy ? null : () => _resendEmailConfirmation(access),
+                  icon: const Icon(Icons.forward_to_inbox_rounded),
+                  label: const Text('Reenviar confirmação'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lamp,
+                    foregroundColor: AppColors.ink,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+                const SizedBox(height: Insets.xs),
+                TextButton(
+                  onPressed: _busy ? null : () async {
+                    await access.clearPendingEmailConfirmation();
+                    if (mounted) setState(() => _register = false);
+                  },
+                  child: const Text('Voltar para entrar na conta'),
+                ),
+                Text(
+                  'Se não aparecer, confira Spam, Promoções e Todas as mensagens.',
+                  textAlign: TextAlign.center,
                   style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
                 ),
-              ),
-              TextButton(
-                onPressed: _busy ? null : () async {
-                  await access.clearRememberedIdentifier();
-                  _identifier.clear();
-                  if (mounted) setState(() {});
-                },
-                child: const Text('Limpar'),
-              ),
-            ],
-          ),
-        ],
-        if (access.pendingPhone) ...[
-          const SizedBox(height: Insets.md),
-          Text(
-            'Digite o código enviado por SMS para confirmar seu telefone.',
-            style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim),
-          ),
-          const SizedBox(height: Insets.sm),
-          _field(_otp, 'Código SMS', keyboardType: TextInputType.number, textInputAction: TextInputAction.done),
-          const SizedBox(height: Insets.sm),
-          OutlinedButton(
-            onPressed: _busy ? null : () => _verifyPhone(access),
-            child: const Text('Confirmar telefone'),
-          ),
-        ],
-        const SizedBox(height: Insets.lg),
-        FilledButton(
-          onPressed: _busy ? null : () => _submit(access),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink, padding: const EdgeInsets.symmetric(vertical: 15)),
-          child: _busy
-              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(
-                  access.passwordRecoveryPending
-                      ? 'Salvar nova senha'
-                      : (_register ? 'Criar conta e iniciar teste grátis' : 'Entrar'),
-                ),
-        ),
-        if (!access.passwordRecoveryPending && !_register) ...[
-          const SizedBox(height: Insets.xs),
-          TextButton(
-            onPressed: _busy ? null : () => _requestPasswordReset(access),
-            child: const Text('Esqueci minha senha'),
-          ),
-        ],
-        if (!access.passwordRecoveryPending) ...[
-          const SizedBox(height: Insets.md),
-          TextButton(
-            onPressed: _busy ? null : () => setState(() => _register = !_register),
-            child: Text(
-              _register ? 'Já tenho conta · Entrar' : 'Ainda não tenho conta · Criar conta',
-              style: const TextStyle(color: AppColors.screen),
+              ],
             ),
           ),
+        ] else ...[
+          if (_register && !access.passwordRecoveryPending) ...[
+            _field(_name, 'Seu nome', textInputAction: TextInputAction.next),
+            const SizedBox(height: Insets.sm),
+          ],
+          if (!access.passwordRecoveryPending) ...[
+            _field(
+              _identifier,
+              'E-mail ou telefone com código do país',
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: Insets.sm),
+          ],
+          TextField(
+            controller: _password,
+            obscureText: _obscure,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(access),
+            decoration: _decoration(access.passwordRecoveryPending ? 'Nova senha' : 'Senha').copyWith(
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscure = !_obscure),
+                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+              ),
+            ),
+          ),
+          if (!_register && access.rememberedIdentifier.isNotEmpty) ...[
+            const SizedBox(height: Insets.xs),
+            Row(
+              children: [
+                const Icon(Icons.bookmark_added_outlined, size: 15, color: AppColors.lamp),
+                const SizedBox(width: Insets.xs),
+                Expanded(
+                  child: Text(
+                    'Conta lembrada neste dispositivo. Sua senha não fica salva.',
+                    style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _busy ? null : () async {
+                    await access.clearRememberedIdentifier();
+                    _identifier.clear();
+                    if (mounted) setState(() {});
+                  },
+                  child: const Text('Limpar'),
+                ),
+              ],
+            ),
+          ],
+          if (access.pendingPhone) ...[
+            const SizedBox(height: Insets.md),
+            Text(
+              'Digite o código enviado por SMS para confirmar seu telefone.',
+              style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim),
+            ),
+            const SizedBox(height: Insets.sm),
+            _field(_otp, 'Código SMS', keyboardType: TextInputType.number, textInputAction: TextInputAction.done),
+            const SizedBox(height: Insets.sm),
+            OutlinedButton(
+              onPressed: _busy ? null : () => _verifyPhone(access),
+              child: const Text('Confirmar telefone'),
+            ),
+          ],
+          const SizedBox(height: Insets.lg),
+          FilledButton(
+            onPressed: _busy ? null : () => _submit(access),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink, padding: const EdgeInsets.symmetric(vertical: 15)),
+            child: _busy
+                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(
+                    access.passwordRecoveryPending
+                        ? 'Salvar nova senha'
+                        : (_register ? 'Criar conta e iniciar teste grátis' : 'Entrar'),
+                  ),
+          ),
+          if (!access.passwordRecoveryPending && !_register) ...[
+            const SizedBox(height: Insets.xs),
+            TextButton(
+              onPressed: _busy ? null : () => _requestPasswordReset(access),
+              child: const Text('Esqueci minha senha'),
+            ),
+          ],
+          if (!access.passwordRecoveryPending) ...[
+            const SizedBox(height: Insets.md),
+            TextButton(
+              onPressed: _busy ? null : () => setState(() => _register = !_register),
+              child: Text(
+                _register ? 'Já tenho conta · Entrar' : 'Ainda não tenho conta · Criar conta',
+                style: const TextStyle(color: AppColors.screen),
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: Insets.sm),
         Text(
