@@ -178,18 +178,22 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         Text('TELAVIVA', style: AppTypography.monoStyle(size: 12, letterSpacing: 3, color: AppColors.lamp)),
         const SizedBox(height: Insets.md),
         Text(
-          access.passwordRecoveryPending
-              ? 'Defina uma nova senha'
-              : (_register ? 'Crie sua conta' : 'Entre para assistir'),
+          access.pendingEmailConfirmation
+              ? 'Confirme seu e-mail'
+              : (access.passwordRecoveryPending
+                  ? 'Defina uma nova senha'
+                  : (_register ? 'Crie sua conta' : 'Entre para assistir')),
           style: AppTypography.displayStyle(size: 27),
         ),
         const SizedBox(height: Insets.xs),
         Text(
-          access.passwordRecoveryPending
-              ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
-              : (_register
-                  ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.'
-                  : 'Entre com seu e-mail ou telefone e continue de onde parou.'),
+          access.pendingEmailConfirmation
+              ? 'Só falta uma confirmação rápida para ativar seu acesso ao TelaViva.'
+              : (access.passwordRecoveryPending
+                  ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
+                  : (_register
+                      ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.'
+                      : 'Entre com seu e-mail ou telefone e continue de onde parou.')),
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
         const SizedBox(height: Insets.lg),
