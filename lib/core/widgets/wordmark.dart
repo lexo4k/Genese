@@ -28,12 +28,12 @@ class Wordmark extends StatelessWidget {
                 color: AppColors.soot,
                 borderRadius: BorderRadius.circular(size * 0.34),
                 border: Border.all(
-                  color: AppColors.lamp.withValues(alpha: 0.82),
+                  color: AppColors.silver.withValues(alpha: 0.88),
                   width: 1.35,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.lampGlow(0.16),
+                    color: AppColors.lampGlow(0.13),
                     blurRadius: size * 0.65,
                     spreadRadius: -size * 0.25,
                   ),
@@ -43,9 +43,9 @@ class Wordmark extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Icon(
-                    Icons.play_arrow_rounded,
-                    size: size * 1.22,
-                    color: AppColors.emulsion,
+                    Icons.tv_rounded,
+                    size: size * 1.12,
+                    color: AppColors.silver,
                   ),
                   Positioned(
                     right: size * 0.13,
