@@ -112143,11 +112143,12 @@ break}if(J.eR(g)){p.bU(p.c.a1J(!1))
 s=1
 break}f=p.Xp(g,p.c.z)
 e=p.c.gkf()
-a=e==null
-if(!a){a0=e.a
-d=a0==="telaviva-origin"||p.x.q(0,a0)}else d=!0
+if(!p.y)if(e!=null){a=e.a
+a=a==="telaviva-origin"||a==="myembed"||p.x.q(0,a)
+d=a}else d=!0
+else d=!1
 c=B.b.lq(f,new A.aEC(g))
-b=a?-1:B.b.lq(f,new A.aED(e))
+b=e==null?-1:B.b.lq(f,new A.aED(e))
 a=p.c
 if(d&&c>=0)a0=c
 else a0=b>=0?b:0
