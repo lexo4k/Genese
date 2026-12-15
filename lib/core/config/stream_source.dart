@@ -137,10 +137,9 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // Do not ship third-party embed pages as default players. They can inject
-    // advertising, redirects and tracking outside TelaViva's control.
-    // Playback is enabled only for the first-party origin or explicitly
-    // configured direct media endpoints.
+    // MyEmbed is the explicitly selected legacy playback integration.
+    // It is isolated to this provider host and rendered inside TelaViva's
+    // embedded player; other third-party provider pages remain blocked.
     final sources = <StreamSource>[];
     final ids = <String>{};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
@@ -158,6 +157,15 @@ abstract final class StreamSources {
         tvTemplate: '$origin/v1/public/tv/{tmdbId}/{season}/{episode}/master.m3u8',
       ));
       ids.add('telaviva-origin');
+    }
+
+    if (ids.add('myembed')) {
+      sources.add(const StreamSource(
+        id: 'myembed',
+        name: 'TelaViva Player',
+        movieTemplate: 'https://myembed.biz/filme/{tmdbId}',
+        tvTemplate: 'https://myembed.biz/serie/{tmdbId}/{season}/{episode}',
+      ));
     }
 
     final raw = AppConfig.streamSourcesJson.trim();
