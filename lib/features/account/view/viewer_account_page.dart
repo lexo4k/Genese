@@ -8,6 +8,7 @@ import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/data/repositories/viewer_access_repository.dart';
 import 'package:telaviva/features/settings/view/settings_sheet.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ViewerAccountPage extends StatefulWidget {
   const ViewerAccountPage({super.key});
@@ -452,6 +453,29 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         ),
       ],
     );
+  }
+
+
+  Future<void> _openBilling(ViewerAccessRepository access) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final url = access.hasBillingCustomer
+          ? await access.createCustomerPortalSession()
+          : await access.createCheckoutSession();
+      final opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) throw StateError('Não foi possível abrir a página segura do Stripe.');
+    } on Object catch (error) {
+      if (mounted) {
+        final message = error.toString().replaceFirst('Exception: ', '');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _accountContent(ViewerAccessRepository access) {
