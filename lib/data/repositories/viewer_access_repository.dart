@@ -81,10 +81,17 @@ class ViewerAccessRepository extends ChangeNotifier {
           Uri.base.path == '/redefinir-senha' ||
           Uri.base.path.endsWith('/redefinir-senha');
       final query = Uri.base.queryParameters;
-      final fragment = Uri.base.fragment.isEmpty
+      final rawFragment = Uri.base.fragment;
+      final fragment = rawFragment.isEmpty || !rawFragment.contains('=')
           ? <String, String>{}
-          : Uri.splitQueryString(Uri.base.fragment);
+          : Uri.splitQueryString(
+              rawFragment.startsWith('?')
+                  ? rawFragment.substring(1)
+                  : rawFragment,
+            );
 
+      // Supabase may return the recovery session in the URL fragment
+      // (implicit flow), a token_hash (email template flow), or a PKCE code.
       final callback = <String, String>{
         ...query,
         ...fragment,
@@ -127,6 +134,23 @@ class ViewerAccessRepository extends ChangeNotifier {
             await _saveSession(data);
           } else {
             _message = 'O link foi processado, mas não retornou uma sessão válida. Entre na sua conta.';
+          }
+        } else if (callback['code'] is String) {
+          // PKCE email links return a one-time code instead of access tokens.
+          // Exchange it for a session before rendering the reset form.
+          final response = await _auth.post<Map<String, dynamic>>(
+            '/auth/v1/token',
+            queryParameters: {'grant_type': 'pkce'},
+            data: {'auth_code': callback['code']},
+          );
+
+          final data = response.data ?? const <String, dynamic>{};
+          if (data['access_token'] is String &&
+              data['refresh_token'] is String) {
+            _passwordRecoveryPending = isPasswordRecoveryRoute;
+            await _saveSession(data);
+          } else {
+            _message = 'Não foi possível validar o link de recuperação. Solicite um novo e-mail.';
           }
         } else {
           _pendingEmail = _preferences.getString(_pendingEmailKey);
