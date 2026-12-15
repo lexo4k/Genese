@@ -329,8 +329,9 @@ class WatchCubit extends Cubit<WatchState> {
   }
 
   void _addMyEmbedFallbackIfNeeded() {
-    if (isClosed || state.activeSource != null) return;
-    if (state.sources.any((source) => source.id == 'myembed')) return;
+    if (isClosed || state.sources.any((source) => source.id == 'myembed')) {
+      return;
+    }
     final fallback = StreamSource(
       id: 'myembed',
       name: 'TelaViva Player',
@@ -341,9 +342,14 @@ class WatchCubit extends Cubit<WatchState> {
         ? fallback.movieUrl(id) != null
         : fallback.episodeUrl(id, state.season ?? 1, state.episode ?? 1) != null;
     if (!hasUrl) return;
+    final currentId = state.activeSource?.id;
+    final merged = [...state.sources, fallback];
+    final retainedIndex = currentId == null
+        ? merged.length - 1
+        : merged.indexWhere((source) => source.id == currentId);
     emit(state.copyWith(
-      sources: [...state.sources, fallback],
-      sourceIndex: state.sources.length,
+      sources: merged,
+      sourceIndex: retainedIndex < 0 ? merged.length - 1 : retainedIndex,
       sourcesExhausted: false,
     ));
   }
