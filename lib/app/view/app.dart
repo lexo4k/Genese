@@ -36,7 +36,14 @@ class _AppState extends State<App> {
   void initState() {
     super.initState();
     _viewerAccess = ViewerAccessRepository(widget.preferences);
-    unawaited(_viewerAccess.initialize());
+    unawaited(_initializeViewerAccess());
+  }
+
+  Future<void> _initializeViewerAccess() async {
+    await _viewerAccess.initialize();
+    if (mounted && _viewerAccess.passwordRecoveryPending) {
+      _router.go('/redefinir-senha');
+    }
   }
 
   @override
