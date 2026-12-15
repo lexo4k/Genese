@@ -42,6 +42,87 @@ void main() {
     },
   }, type: type);
 
+  test('prefers a discovered direct source over the late MyEmbed fallback', () async {
+    final repository = _MockTmdbRepository();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => false);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      sourceDiscovery: (_, __, ___) async => const [library],
+    );
+
+    await cubit.load();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(cubit.state.sources.map((source) => source.id), contains('myembed'));
+    expect(cubit.state.activeSource?.id, 'library');
+    await cubit.close();
+  });
+
+  test('does not replace a source manually selected while discovery is pending', () async {
+    final repository = _MockTmdbRepository();
+    final discovery = Completer<List<StreamSource>>();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => false);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      sourceDiscovery: (_, __, ___) => discovery.future,
+    );
+
+    await cubit.load();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(cubit.state.activeSource?.id, 'myembed');
+
+    cubit.selectSource(0);
+    discovery.complete(const [library]);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(cubit.state.activeSource?.id, 'myembed');
+    await cubit.close();
+  });
+
   test('does not expose an unverified third-party player while first-party availability is pending', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
