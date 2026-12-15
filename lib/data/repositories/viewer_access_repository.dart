@@ -25,7 +25,8 @@ class ViewerAccessRepository extends ChangeNotifier {
   static const _refreshKey = 'telaviva.viewer.refresh';
   static const _identifierKey = 'telaviva.viewer.identifier';
   static const _pendingEmailKey = 'telaviva.viewer.pending_email';
-  static const _accountRedirect = 'https://telaviva.dev.br/redefinir-senha';
+  static const _accountRedirect = 'https://telaviva.dev.br/account';
+  static const _passwordRecoveryRedirect = 'https://telaviva.dev.br/redefinir-senha';
 
   String? _accessToken;
   String? _refreshToken;
@@ -267,7 +268,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       final phoneMode = _looksLikePhone(value);
       await _auth.post<void>(
         '/auth/v1/recover',
-        queryParameters: phoneMode ? null : {'redirect_to': _accountRedirect},
+        queryParameters: phoneMode ? null : {'redirect_to': _passwordRecoveryRedirect},
         data: phoneMode
             ? {'phone': value.replaceAll(RegExp(r'[^+0-9]'), '')}
             : {'email': value},
