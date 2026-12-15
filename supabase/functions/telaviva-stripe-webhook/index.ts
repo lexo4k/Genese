@@ -10,19 +10,8 @@ async function verifySignature(payload: string, signatureHeader: string, secret:
   const signatures = parts.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3));
   if (!timestamp || !/^\d+$/.test(timestamp) || signatures.length === 0) return false;
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const digest = toHex(await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(timestamp + "." + payload),
-  ));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = toHex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(timestamp + "." + payload)));
   return signatures.some((candidate) => {
     if (candidate.length !== digest.length) return false;
     let mismatch = 0;
@@ -31,9 +20,10 @@ async function verifySignature(payload: string, signatureHeader: string, secret:
   });
 }
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-
   const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -52,42 +42,53 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "invalid_payload" }, { status: 400 });
   }
 
-  if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)) {
-    return Response.json({ received: true });
+  const supported = new Set([
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+  ]);
+  if (!supported.has(event.type)) return Response.json({ received: true });
+
+  const subscription = event.data?.object;
+  const metadata = subscription?.metadata || {};
+  const userId = metadata.user_id;
+  if (metadata.application !== "telaviva") return Response.json({ received: true });
+  if (typeof userId !== "string" || !uuidPattern.test(userId) ||
+      typeof subscription?.id !== "string" ||
+      typeof subscription?.status !== "string" ||
+      typeof event.id !== "string" || typeof event.created !== "number") {
+    return Response.json({ error: "invalid_subscription_event" }, { status: 400 });
   }
 
-  const session = event.data?.object;
-  if (!session || session.metadata?.application !== "telaviva") {
-    return Response.json({ received: true });
+  const periodEnd = typeof subscription.current_period_end === "number"
+    ? new Date(subscription.current_period_end * 1000).toISOString()
+    : null;
+  if (["active", "trialing", "past_due"].includes(subscription.status) && !periodEnd) {
+    return Response.json({ error: "subscription_period_missing" }, { status: 400 });
   }
-  if (session.mode !== "payment" || session.payment_status !== "paid") {
-    return Response.json({ received: true });
-  }
+  const endedAt = typeof subscription.ended_at === "number"
+    ? new Date(subscription.ended_at * 1000).toISOString()
+    : null;
+  const customerId = typeof subscription.customer === "string"
+    ? subscription.customer
+    : subscription.customer?.id || null;
 
-  const userId = session.client_reference_id || session.metadata?.user_id;
-  if (
-    typeof userId !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) ||
-    session.amount_total !== 1790 ||
-    String(session.currency).toLowerCase() !== "brl"
-  ) {
-    return Response.json({ error: "payment_does_not_match_tela_viva_offer" }, { status: 400 });
-  }
-
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data, error } = await admin.rpc("apply_telaviva_payment", {
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await admin.rpc("sync_telaviva_subscription", {
+    p_event_id: event.id,
+    p_event_type: event.type,
+    p_event_created: event.created,
     p_user_id: userId,
-    p_session_id: session.id,
-    p_amount_minor: session.amount_total,
-    p_currency: session.currency,
+    p_subscription_id: subscription.id,
+    p_customer_id: customerId,
+    p_status: subscription.status,
+    p_current_period_end: periodEnd,
+    p_ended_at: endedAt,
+    p_cancel_at_period_end: subscription.cancel_at_period_end === true,
   });
-
   if (error) {
-    console.error("Could not apply TelaViva payment", error.code || error.message);
-    return Response.json({ error: "entitlement_update_failed" }, { status: 500 });
+    console.error("TelaViva subscription sync failed", error.code || error.message);
+    return Response.json({ error: "subscription_sync_failed" }, { status: 500 });
   }
-
   return Response.json({ received: true, applied: data === true });
 });
