@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:telaviva/data/models/media_filter.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/features/account/view/viewer_account_page.dart';
+import 'package:telaviva/features/account/view/viewer_password_reset_page.dart';
 import 'package:telaviva/features/account/view/viewer_admin_page.dart';
 import 'package:telaviva/features/adult/view/reserved_area_page.dart';
 import 'package:telaviva/features/browse/view/browse_page.dart';
@@ -111,6 +112,12 @@ GoRouter createRouter() {
             },
           ),
         ],
+      ),
+      // Dedicated recovery screen: Supabase recovery emails redirect here.
+      GoRoute(
+        path: '/redefinir-senha',
+        pageBuilder: (context, state) =>
+            _fade(state, const ViewerPasswordResetPage()),
       ),
       // The VIP administration URL is separate and is never included in viewer navigation.
       GoRoute(
