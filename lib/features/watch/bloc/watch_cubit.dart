@@ -293,7 +293,11 @@ class WatchCubit extends Cubit<WatchState> {
       // independently. If it is verified, promote it unless the viewer has
       // explicitly chosen another player.
       final available = await firstPartyFuture;
-      if (!available || !isCurrentTitle()) return;
+      if (!isCurrentTitle()) return;
+      if (!available) {
+        _addMyEmbedFallbackIfNeeded();
+        return;
+      }
       final originSource = StreamSources.all
           .where((source) => source.id == 'telaviva-origin')
           .firstOrNull;
@@ -322,6 +326,26 @@ class WatchCubit extends Cubit<WatchState> {
     } on Object {
       // Optional partner discovery must never interrupt an active source.
     }
+  }
+
+  void _addMyEmbedFallbackIfNeeded() {
+    if (isClosed || state.activeSource != null) return;
+    if (state.sources.any((source) => source.id == 'myembed')) return;
+    final fallback = StreamSource(
+      id: 'myembed',
+      name: 'TelaViva Player',
+      movieTemplate: 'https://myembed.biz/filme/{tmdbId}',
+      tvTemplate: 'https://myembed.biz/serie/{tmdbId}/{season}/{episode}',
+    );
+    final hasUrl = type == MediaType.movie
+        ? fallback.movieUrl(id) != null
+        : fallback.episodeUrl(id, state.season ?? 1, state.episode ?? 1) != null;
+    if (!hasUrl) return;
+    emit(state.copyWith(
+      sources: [...state.sources, fallback],
+      sourceIndex: state.sources.length,
+      sourcesExhausted: false,
+    ));
   }
 
   Future<void> _discoverForCurrentTitle({
