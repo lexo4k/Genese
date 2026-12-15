@@ -26,7 +26,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: entitlement, error } = await admin
     .from("viewer_entitlements")
-    .select("trial_started_at,vip_expires_at,last_payment_at")
+    .select("trial_started_at,vip_expires_at,last_payment_at,stripe_customer_id,stripe_subscription_id,stripe_subscription_status,stripe_cancel_at_period_end")
     .eq("user_id", user.id)
     .maybeSingle();
 
