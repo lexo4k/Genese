@@ -460,7 +460,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final url = access.hasBillingCustomer
+      final url = access.hasSubscription
           ? await access.createCustomerPortalSession()
           : await access.createCheckoutSession();
       final opened = await launchUrl(
@@ -468,6 +468,26 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         mode: LaunchMode.externalApplication,
       );
       if (!opened) throw StateError('Não foi possível abrir a página segura do Stripe.');
+    } on Object catch (error) {
+      if (mounted) {
+        final message = error.toString().replaceFirst('Exception: ', '');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openPixBilling(ViewerAccessRepository access) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final url = await access.createPixCheckoutSession();
+      final opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) throw StateError('Não foi possível abrir o checkout Pix seguro.');
     } on Object catch (error) {
       if (mounted) {
         final message = error.toString().replaceFirst('Exception: ', '');
@@ -569,6 +589,65 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             ],
           ),
         ),
+        const SizedBox(height: Insets.md),
+        if (!access.hasSubscription) ...[
+          Container(
+            padding: const EdgeInsets.all(Insets.md),
+            decoration: BoxDecoration(
+              color: AppColors.soot,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.ash),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('TELAVIVA VIP', style: AppTypography.monoStyle(
+                  size: 10, letterSpacing: 2, color: AppColors.lamp,
+                )),
+                const SizedBox(height: Insets.xs),
+                Text('R\$ 19,40', style: AppTypography.displayStyle(
+                  size: 28, color: AppColors.silver,
+                )),
+                Text('30 dias de acesso VIP', style: AppTypography.bodyStyle(
+                  size: 12, color: AppColors.screenDim,
+                )),
+                const SizedBox(height: Insets.md),
+                FilledButton.icon(
+                  onPressed: _busy ? null : () => _openBilling(access),
+                  icon: const Icon(Icons.credit_card_rounded),
+                  label: const Text('Assinar com cartão'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lamp,
+                    foregroundColor: AppColors.emulsion,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+                const SizedBox(height: Insets.xs),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _openPixBilling(access),
+                  icon: const Icon(Icons.qr_code_2_rounded),
+                  label: const Text('Pagar com Pix · 30 dias'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.silver,
+                    side: const BorderSide(color: AppColors.silver),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+                const SizedBox(height: Insets.xs),
+                Text(
+                  'O Pix é um pagamento único. A renovação exige um novo pagamento.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyStyle(size: 10, color: AppColors.screenDim),
+                ),
+              ],
+            ),
+          ),
+        ] else
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => _openBilling(access),
+            icon: const Icon(Icons.manage_accounts_rounded),
+            label: const Text('Gerenciar assinatura'),
+          ),
         const SizedBox(height: Insets.md),
         Align(
           alignment: Alignment.centerLeft,
