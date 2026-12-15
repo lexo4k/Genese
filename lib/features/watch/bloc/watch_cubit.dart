@@ -329,7 +329,11 @@ class WatchCubit extends Cubit<WatchState> {
   }
 
   void _addMyEmbedFallbackIfNeeded() {
-    if (isClosed || state.sources.any((source) => source.id == 'myembed')) {
+    // Keep deterministic/unit-test and restricted playback modes free of
+    // third-party pages. Production discovery mode may append MyEmbed only
+    // after the verified first-party and partner checks have completed.
+    if (!discoverExternalSources || isClosed ||
+        state.sources.any((source) => source.id == 'myembed')) {
       return;
     }
     final fallback = StreamSource(
