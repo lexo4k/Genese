@@ -77,6 +77,9 @@ class ViewerAccessRepository extends ChangeNotifier {
 
   Future<void> initialize() async {
     try {
+      final isPasswordRecoveryRoute =
+          Uri.base.path == '/redefinir-senha' ||
+          Uri.base.path.endsWith('/redefinir-senha');
       final query = Uri.base.queryParameters;
       final fragment = Uri.base.fragment.isEmpty
           ? <String, String>{}
@@ -95,13 +98,18 @@ class ViewerAccessRepository extends ChangeNotifier {
         final refreshToken = callback['refresh_token'];
 
         if (accessToken != null && refreshToken != null) {
-          _passwordRecoveryPending = callback['type'] == 'recovery';
+          // Supabase implicit-flow callbacks may omit the type field in some
+          // configured email templates. A valid session arriving at the
+          // dedicated recovery URL is unambiguously a password-reset session.
+          _passwordRecoveryPending =
+              callback['type'] == 'recovery' || isPasswordRecoveryRoute;
           await _saveSession({
             'access_token': accessToken,
             'refresh_token': refreshToken,
           });
         } else if (callback['token_hash'] is String) {
-          final type = callback['type'] ?? 'signup';
+          final type =
+              callback['type'] ?? (isPasswordRecoveryRoute ? 'recovery' : 'signup');
 
           final response = await _auth.post<Map<String, dynamic>>(
             '/auth/v1/verify',
