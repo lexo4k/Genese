@@ -75,7 +75,7 @@ class WatchPage extends StatelessWidget {
                       const SizedBox(height: 10),
                       Text(
                         access.authenticated
-                            ? 'Continue com mais 30 dias por R\$ 17,90.'
+                            ? 'Continue com mais 30 dias por R\$ 19,40.'
                             : 'Crie sua conta e comece com 7 dias grátis.',
                         textAlign: TextAlign.center,
                         style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
