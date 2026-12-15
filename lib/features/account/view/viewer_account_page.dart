@@ -19,6 +19,8 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   final _name = TextEditingController();
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _passwordConfirm = TextEditingController();
+  String? _accountNotice;
   final _otp = TextEditingController();
   final _contactEmail = TextEditingController();
   final _contactPhone = TextEditingController();
@@ -32,6 +34,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     _name.dispose();
     _identifier.dispose();
     _password.dispose();
+    _passwordConfirm.dispose();
     _otp.dispose();
     _contactEmail.dispose();
     _contactPhone.dispose();
@@ -43,8 +46,12 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      if (_password.text.trim().length < 8) {
+      if (_password.text.length < 8) {
         throw ArgumentError('A senha precisa ter pelo menos 8 caracteres.');
+      }
+      if ((_register || access.passwordRecoveryPending) &&
+          _password.text != _passwordConfirm.text) {
+        throw ArgumentError('As duas senhas não conferem. Digite novamente.');
       }
       if (access.passwordRecoveryPending) {
         await access.updatePassword(password: _password.text);
@@ -63,9 +70,22 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         await access.signIn(identifier: _identifier.text, password: _password.text);
       }
       if (mounted && access.message != null) {
+        if (access.message!.contains('já possui uma conta')) {
+          setState(() {
+            _register = false;
+            _accountNotice = 'Este e-mail já está cadastrado no TelaViva. Entre com a senha que você já criou ou toque em “Esqueci minha senha” para definir outra.';
+          });
+        }
+        if (access.passwordRecoveryPending == false) _passwordConfirm.clear();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message!)));
       }
     } on Object catch (error) {
+      if (mounted && (access.message ?? '').toLowerCase().contains('já existe')) {
+        setState(() {
+          _register = false;
+          _accountNotice = 'Esta conta já existe. Você não precisa criar outra: entre ou recupere sua senha.';
+        });
+      }
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(access.message ?? error.toString().replaceFirst('Exception: ', ''))),
       );
@@ -162,6 +182,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     try {
       await access.verifyPhoneRecoveryOtp(_otp.text);
       _password.clear();
+      _passwordConfirm.clear();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? 'Código confirmado.')));
     } on Object catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(access.message ?? error.toString())));
@@ -322,6 +343,16 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               ),
             ),
           ),
+          if (_register || access.passwordRecoveryPending) ...[
+            const SizedBox(height: Insets.sm),
+            TextField(
+              controller: _passwordConfirm,
+              obscureText: _obscure,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(access),
+              decoration: _decoration(access.passwordRecoveryPending ? 'Confirme a nova senha' : 'Confirme sua senha'),
+            ),
+          ],
           if (!_register && access.rememberedIdentifier.isNotEmpty) ...[
             const SizedBox(height: Insets.xs),
             Row(
@@ -381,7 +412,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           if (!access.passwordRecoveryPending) ...[
             const SizedBox(height: Insets.md),
             TextButton(
-              onPressed: _busy ? null : () => setState(() => _register = !_register),
+              onPressed: _busy ? null : () => setState(() { _register = !_register; _accountNotice = null; _password.clear(); _passwordConfirm.clear(); }),
               child: Text(
                 _register ? 'Já tenho conta · Entrar' : 'Ainda não tenho conta · Criar conta',
                 style: const TextStyle(color: AppColors.screen),
