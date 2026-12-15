@@ -324,7 +324,12 @@ class WatchCubit extends Cubit<WatchState> {
         sourcesExhausted: false,
       ));
     } on Object {
-      // Optional partner discovery must never interrupt an active source.
+      // A partner API outage must not suppress the configured fallback.
+      // The first-party probe already converts transport failures to false.
+      final available = await firstPartyFuture;
+      if (!available && isCurrentTitle()) {
+        _addMyEmbedFallbackIfNeeded();
+      }
     }
   }
 
