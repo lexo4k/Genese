@@ -401,9 +401,12 @@ class ViewerAccessRepository extends ChangeNotifier {
         data: {'password': password},
         options: Options(headers: {'Authorization': 'Bearer $_accessToken'}),
       );
+      // The password update is already committed by Supabase at this point.
+      // Do not make success depend on the separate VIP-status endpoint: if that
+      // endpoint is temporarily unavailable, the UI must not ask for another
+      // recovery link after the password has already changed.
       _passwordRecoveryPending = false;
-      await _loadViewer();
-      _message = 'Senha atualizada. Sua conta está pronta para uso.';
+      _message = 'Senha atualizada com sucesso. Agora você já pode entrar no TelaViva.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
       rethrow;
