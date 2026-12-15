@@ -108130,7 +108130,7 @@ k=A.b8("^\\+[1-9][0-9]{7,14}$",!0,!1)
 j=A.b8("[\\s().-]",!0,!1)
 j=A.c5(g,j,"")
 m=k.b.test(j)
-k=m?null:A.ab(["redirect_to","https://telaviva.dev.br/account"],t.N,t.z)
+k=m?null:A.ab(["redirect_to","https://telaviva.dev.br/redefinir-senha"],t.N,t.z)
 if(m){j=A.b8("[^+0-9]",!0,!1)
 i=t.N
 i=A.ab(["phone",A.c5(g,j,"")],i,i)
@@ -108140,7 +108140,7 @@ return A.m(n.b.z0("/auth/v1/recover",j,k,t.H),$async$Gi)
 case 6:if(m){k=A.b8("[^+0-9]",!0,!1)
 k=A.c5(g,k,"")}else k=null
 n.x=k
-n.ch=m?"Se o telefone estiver cadastrado, enviaremos um c\xf3digo SMS para redefinir a senha.":"Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha."
+n.ch=m?"Solicita\xe7\xe3o de recupera\xe7\xe3o registrada. Confira as mensagens SMS do n\xfamero informado.":"Solicita\xe7\xe3o de recupera\xe7\xe3o registrada. Confira a caixa de entrada e o spam do e-mail informado."
 o.push(5)
 s=4
 break
