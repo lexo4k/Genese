@@ -159,15 +159,6 @@ abstract final class StreamSources {
       ids.add('telaviva-origin');
     }
 
-    if (ids.add('myembed')) {
-      sources.add(const StreamSource(
-        id: 'myembed',
-        name: 'TelaViva Player',
-        movieTemplate: 'https://myembed.biz/filme/{tmdbId}',
-        tvTemplate: 'https://myembed.biz/serie/{tmdbId}/{season}/{episode}',
-      ));
-    }
-
     final raw = AppConfig.streamSourcesJson.trim();
     if (raw.isEmpty) return List.unmodifiable(sources);
     try {
