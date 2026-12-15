@@ -112254,7 +112254,7 @@ if(j&&n.b.ay)return B.ac4
 if(j&&!n.b.gxf()){l=n.b
 k=l.c!=null&&l.y!=null?"Seu acesso VIP expirou":"Entre para assistir"
 k=A.X(k,m,m,m,A.dv(B.D,-1.6,25,800),B.aX,m,m)
-l=l.c!=null&&l.y!=null?"Continue com mais 30 dias por R$ 17,90.":"Crie sua conta e comece com 7 dias gr\xe1tis."
+l=l.c!=null&&l.y!=null?"Continue com mais 30 dias por R$ 19,40.":"Crie sua conta e comece com 7 dias gr\xe1tis."
 return A.ox(m,B.F,A.dV(new A.br(B.Sf,new A.dW(B.MP,A.bo(A.b([B.U5,B.Kh,k,B.lw,A.X(l,m,m,m,A.b0(B.z,1.5,14,400),B.aX,m,m),B.Ki,A.l9(B.akz,new A.aEU(a),A.tS(B.t,B.F,B.Sb,m,m,m))],t.p),B.E,B.l,B.ao),m),m),m,m),m)}s=A.bJ(a,!1,t.YE)
 if(k)r=m
 else{j=A.bJ(a,!1,t.Nv).c.a
