@@ -75,19 +75,56 @@ class ViewerAccessRepository extends ChangeNotifier {
 
   Future<void> initialize() async {
     try {
-      final callback = Uri.splitQueryString(Uri.base.fragment);
-      if (callback['access_token'] is String &&
-          callback['refresh_token'] is String) {
-        _passwordRecoveryPending = callback['type'] == 'recovery';
-        await _saveSession({
-          'access_token': callback['access_token'],
-          'refresh_token': callback['refresh_token'],
-        });
+      final query = Uri.base.queryParameters;
+      final fragment = Uri.base.fragment.isEmpty
+          ? <String, String>{}
+          : Uri.splitQueryString(Uri.base.fragment);
+
+      final callback = <String, String>{
+        ...query,
+        ...fragment,
+      };
+
+      final errorDescription = callback['error_description'];
+      if (errorDescription != null && errorDescription.isNotEmpty) {
+        _message = errorDescription.replaceAll('+', ' ');
       } else {
-        _pendingEmail = _preferences.getString(_pendingEmailKey);
-        _accessToken = _preferences.getString(_accessKey);
-        _refreshToken = _preferences.getString(_refreshKey);
+        final accessToken = callback['access_token'];
+        final refreshToken = callback['refresh_token'];
+
+        if (accessToken != null && refreshToken != null) {
+          _passwordRecoveryPending = callback['type'] == 'recovery';
+          await _saveSession({
+            'access_token': accessToken,
+            'refresh_token': refreshToken,
+          });
+        } else if (callback['token_hash'] is String) {
+          final type = callback['type'] ?? 'signup';
+
+          final response = await _auth.post<Map<String, dynamic>>(
+            '/auth/v1/verify',
+            data: {
+              'token_hash': callback['token_hash'],
+              'type': type,
+            },
+          );
+
+          final data = response.data ?? const <String, dynamic>{};
+
+          if (data['access_token'] is String &&
+              data['refresh_token'] is String) {
+            _passwordRecoveryPending = type == 'recovery';
+            await _saveSession(data);
+          } else {
+            _message = 'O link foi processado, mas não retornou uma sessão válida. Entre na sua conta.';
+          }
+        } else {
+          _pendingEmail = _preferences.getString(_pendingEmailKey);
+          _accessToken = _preferences.getString(_accessKey);
+          _refreshToken = _preferences.getString(_refreshKey);
+        }
       }
+
       if (_accessToken != null) {
         await _loadViewer();
       }
