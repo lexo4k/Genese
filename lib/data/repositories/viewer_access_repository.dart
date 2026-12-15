@@ -69,7 +69,18 @@ class ViewerAccessRepository extends ChangeNotifier {
 
   Future<void> initialize() async {
     try {
-      final callback = Uri.splitQueryString(Uri.base.fragment);
+      // Supabase recovery links normally return tokens in the URL fragment.
+      // Also accept query parameters so links continue working if the redirect
+      // provider or URL strategy places the callback values there.
+      final callback = <String, String>{
+        ...Uri.base.queryParameters,
+        if (Uri.base.fragment.contains('='))
+          ...Uri.splitQueryString(
+            Uri.base.fragment.startsWith('?')
+                ? Uri.base.fragment.substring(1)
+                : Uri.base.fragment,
+          ),
+      };
       if (callback['access_token'] is String &&
           callback['refresh_token'] is String) {
         _passwordRecoveryPending = callback['type'] == 'recovery';
