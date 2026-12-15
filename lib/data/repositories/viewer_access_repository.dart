@@ -504,6 +504,20 @@ class ViewerAccessRepository extends ChangeNotifier {
     return url;
   }
 
+  Future<String> createPixCheckoutSession() async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta para pagar com Pix.');
+    final response = await _auth.post<Map<String, dynamic>>(
+      '/functions/v1/telaviva-pix-checkout',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final url = response.data?['url'];
+    if (url is! String || url.isEmpty) {
+      throw StateError('O checkout Pix não retornou um endereço válido.');
+    }
+    return url;
+  }
+
   Future<String> createCustomerPortalSession() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para gerenciar a assinatura.');
