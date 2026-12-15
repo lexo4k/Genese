@@ -96,6 +96,9 @@ class _ViewerPasswordResetPageState extends State<ViewerPasswordResetPage> {
   @override
   Widget build(BuildContext context) {
     final access = context.read<ViewerAccessRepository>();
+    if (_email.text.isEmpty && access.rememberedIdentifier.contains('@')) {
+      _email.text = access.rememberedIdentifier;
+    }
     return Scaffold(
       backgroundColor: AppColors.ink,
       appBar: AppBar(
@@ -178,12 +181,12 @@ class _ViewerPasswordResetPageState extends State<ViewerPasswordResetPage> {
           const Icon(Icons.mark_email_unread_outlined,
               color: AppColors.lamp, size: 48),
           const SizedBox(height: Insets.md),
-          Text('Vamos enviar um novo link',
+          Text('Não foi possível validar este link',
               textAlign: TextAlign.center,
               style: AppTypography.displayStyle(size: 24)),
           const SizedBox(height: Insets.sm),
           Text(
-            'Este link não está mais válido ou já foi utilizado. Informe o e-mail da sua conta para receber uma nova mensagem de recuperação.',
+            'Não conseguimos confirmar a sessão de recuperação deste acesso. Para proteger sua conta, solicite um novo link e abra a mensagem mais recente recebida no seu e-mail.',
             textAlign: TextAlign.center,
             style: AppTypography.bodyStyle(
                 size: 14, color: AppColors.screenDim),
