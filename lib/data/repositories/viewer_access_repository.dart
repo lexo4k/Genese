@@ -178,7 +178,17 @@ class ViewerAccessRepository extends ChangeNotifier {
       } else {
         await _preferences.remove(_pendingEmailKey);
       }
-      if (data['access_token'] is String &&
+      final responseUser = data['user'];
+      final identities = responseUser is Map ? responseUser['identities'] : null;
+      final accountAlreadyExists =
+          !phoneMode && identities is List && identities.isEmpty;
+
+      if (accountAlreadyExists) {
+        _pendingEmail = null;
+        await _preferences.remove(_pendingEmailKey);
+        _message =
+            'Este e-mail já possui uma conta. Entre com sua senha ou use “Esqueci minha senha” para recuperar o acesso.';
+      } else if (data['access_token'] is String &&
           data['refresh_token'] is String) {
         await _saveSession(data);
         _pendingPhone = null;
@@ -189,7 +199,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       } else {
         _message = phoneMode
             ? 'Cadastro enviado. Confirme o código SMS para ativar sua conta.'
-            : 'Cadastro enviado. Confirme o link recebido por e-mail e depois entre na conta.';
+            : 'Se este e-mail ainda não estiver cadastrado, enviaremos um link de confirmação. Confira também o spam.';
       }
     } on DioException catch (error) {
       _message = _errorMessage(error);
@@ -213,7 +223,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       );
       _pendingEmail = value;
       await _preferences.setString(_pendingEmailKey, value);
-      _message = 'Solicitação enviada. Confira a caixa de entrada e o spam do Gmail.';
+      _message = 'Solicitação recebida. Se a conta ainda não estiver confirmada, o link será enviado para o e-mail informado. Confira também o spam.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
       rethrow;
