@@ -259,6 +259,30 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
         const SizedBox(height: Insets.lg),
+        if (_accountNotice != null && !access.passwordRecoveryPending) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: Insets.md),
+            padding: const EdgeInsets.all(Insets.md),
+            decoration: BoxDecoration(
+              color: AppColors.lamp.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.lamp.withValues(alpha: 0.65)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline_rounded, color: AppColors.lamp),
+                const SizedBox(width: Insets.sm),
+                Expanded(
+                  child: Text(
+                    _accountNotice!,
+                    style: AppTypography.bodyStyle(size: 13, color: AppColors.emulsion),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (access.pendingEmailConfirmation) ...[
           Container(
             padding: const EdgeInsets.all(Insets.md),
@@ -321,6 +345,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               'E-mail ou telefone com código do país',
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
+              onChanged: (_) { if (_accountNotice != null) setState(() => _accountNotice = null); },
             ),
             const SizedBox(height: Insets.sm),
           ],
