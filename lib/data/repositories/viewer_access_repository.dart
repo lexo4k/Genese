@@ -25,6 +25,7 @@ class ViewerAccessRepository extends ChangeNotifier {
   static const _refreshKey = 'telaviva.viewer.refresh';
   static const _identifierKey = 'telaviva.viewer.identifier';
   static const _pendingEmailKey = 'telaviva.viewer.pending_email';
+  // Signup stays on the account page; password recovery has its own secure callback.
   static const _accountRedirect = 'https://telaviva.dev.br/account';
   static const _passwordRecoveryRedirect = 'https://telaviva.dev.br/redefinir-senha';
 
