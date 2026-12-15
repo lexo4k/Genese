@@ -17,15 +17,18 @@ class ViewerPasswordResetPage extends StatefulWidget {
 class _ViewerPasswordResetPageState extends State<ViewerPasswordResetPage> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
+  final _email = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
   bool _saved = false;
+  bool _linkRequested = false;
   String? _error;
 
   @override
   void dispose() {
     _password.dispose();
     _confirmation.dispose();
+    _email.dispose();
     super.dispose();
   }
 
@@ -48,6 +51,32 @@ class _ViewerPasswordResetPageState extends State<ViewerPasswordResetPage> {
     try {
       await access.updatePassword(password: password);
       if (mounted) setState(() => _saved = true);
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() => _error = access.message ??
+            error.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _requestNewLink(ViewerAccessRepository access) async {
+    if (_busy) return;
+    final email = _email.text.trim();
+    if (!email.contains('@') || email.startsWith('@') || email.endsWith('@')) {
+      setState(() => _error = 'Informe o e-mail usado na sua conta TelaViva.');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+      _linkRequested = false;
+    });
+    try {
+      await access.requestPasswordReset(identifier: email);
+      if (mounted) setState(() => _linkRequested = true);
     } on Object catch (error) {
       if (mounted) {
         setState(() => _error = access.message ??
@@ -140,29 +169,98 @@ class _ViewerPasswordResetPageState extends State<ViewerPasswordResetPage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.link_off_rounded,
+          const Icon(Icons.mark_email_unread_outlined,
               color: AppColors.lamp, size: 48),
           const SizedBox(height: Insets.md),
-          Text('Link inválido ou expirado',
+          Text('Vamos enviar um novo link',
               textAlign: TextAlign.center,
               style: AppTypography.displayStyle(size: 24)),
           const SizedBox(height: Insets.sm),
           Text(
-            access.message ??
-                'Para criar uma nova senha, solicite outro link de recuperação na página da sua conta.',
+            'Este link não está mais válido ou já foi utilizado. Informe o e-mail da sua conta para receber uma nova mensagem de recuperação.',
             textAlign: TextAlign.center,
             style: AppTypography.bodyStyle(
                 size: 14, color: AppColors.screenDim),
           ),
           const SizedBox(height: Insets.lg),
+          if (_linkRequested) ...[
+            Container(
+              padding: const EdgeInsets.all(Insets.md),
+              decoration: BoxDecoration(
+                color: AppColors.ink,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.lamp.withValues(alpha: 0.55)),
+              ),
+              child: Column(
+                children: [
+                  const Icon(Icons.check_circle_outline_rounded,
+                      color: AppColors.lamp, size: 32),
+                  const SizedBox(height: Insets.sm),
+                  Text(
+                    'Solicitação recebida',
+                    style: AppTypography.displayStyle(size: 18),
+                  ),
+                  const SizedBox(height: Insets.xs),
+                  Text(
+                    'Se houver uma conta associada a ${_email.text.trim()}, enviaremos um novo link. Confira a caixa de entrada e o spam.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodyStyle(
+                        size: 13, color: AppColors.screenDim),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: Insets.md),
+          ],
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _requestNewLink(access),
+            decoration: InputDecoration(
+              labelText: 'E-mail da sua conta',
+              filled: true,
+              fillColor: AppColors.ink,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(11),
+                borderSide: const BorderSide(color: AppColors.ash),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(11),
+                borderSide: const BorderSide(color: AppColors.ash),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(11),
+                borderSide: const BorderSide(color: AppColors.lamp),
+              ),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: Insets.md),
+            Text(_error!,
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyStyle(
+                    size: 13, color: AppColors.lamp)),
+          ],
+          const SizedBox(height: Insets.lg),
           FilledButton(
-            onPressed: () => context.go('/account'),
+            onPressed: _busy ? null : () => _requestNewLink(access),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.lamp,
               foregroundColor: AppColors.ink,
               padding: const EdgeInsets.symmetric(vertical: 15),
             ),
-            child: const Text('Voltar para entrar'),
+            child: _busy
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Enviar novo link'),
+          ),
+          const SizedBox(height: Insets.xs),
+          TextButton(
+            onPressed: () => context.go('/account'),
+            child: const Text('Voltar para minha conta'),
           ),
         ],
       );
