@@ -11,9 +11,8 @@ enum PlaybackAddressKind {
   unsupportedProtocol, invalid,
 }
 
-/// Routes media URLs to TelaViva's own playback engine. Provider pages are
-/// deliberately rejected: an iframe cannot guarantee an ad-free experience,
-/// and is not a source that TelaViva controls.
+/// Routes direct media URLs to TelaViva's player and allows only the
+/// explicitly configured MyEmbed provider page as a contained fallback.
 class WebEmbed extends StatelessWidget {
   const WebEmbed({
     required this.url,
