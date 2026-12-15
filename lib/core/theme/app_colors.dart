@@ -8,7 +8,8 @@ abstract final class AppColors {
   static const soot2 = Color(0xFF202024);
   static const ash = Color(0xFF34343A);
   static const emulsion = Color(0xFFF8F7F5);
-  static const screen = Color(0xFFB9B7B5);
+  static const screen = Color(0xFFBFC3C9);
+  static const silver = Color(0xFFD5D9DF);
   static const screenDim = Color(0xFF77747A);
   static const lamp = Color(0xFFE50920);
   static const filament = Color(0xFFF2B95F);
