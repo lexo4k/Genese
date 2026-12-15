@@ -345,7 +345,6 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               'E-mail ou telefone com código do país',
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              onChanged: (_) { if (_accountNotice != null) setState(() => _accountNotice = null); },
             ),
             const SizedBox(height: Insets.sm),
           ],
