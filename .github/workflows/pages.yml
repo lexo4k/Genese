@@ -21,6 +21,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Run Flutter regression tests
+        run: flutter test
       - name: Generate official TelaViva launcher and PWA icons
         run: |
           sudo apt-get update
