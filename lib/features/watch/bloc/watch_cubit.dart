@@ -18,6 +18,12 @@ import 'package:telaviva/data/repositories/tmdb_repository.dart';
 enum WatchStatus { loading, ready, failure }
 enum PlaybackKind { source, trailer, nothing }
 
+typedef WatchSourceDiscovery = Future<List<StreamSource>> Function(
+  String title,
+  MediaType type,
+  List<String> alternateTitles,
+);
+
 class WatchState extends Equatable {
   WatchState({
     this.status = WatchStatus.loading,
@@ -124,6 +130,7 @@ class WatchCubit extends Cubit<WatchState> {
     bool trailer = false,
     String? preferredSourceId,
     this.discoverExternalSources = true,
+    this.sourceDiscovery,
   }) : super(WatchState(
           season: season,
           episode: episode,
@@ -144,6 +151,7 @@ class WatchCubit extends Cubit<WatchState> {
   final MediaType type;
   final int id;
   final bool discoverExternalSources;
+  final WatchSourceDiscovery? sourceDiscovery;
 
   Future<void> load() async {
     _failedSourceIds.clear();
@@ -393,11 +401,13 @@ class WatchCubit extends Cubit<WatchState> {
       ]);
     }
 
-    final discovered = await _discoverSources(
-      title: searchTitle,
-      type: type,
-      alternateTitles: aliases,
-    );
+    final discovered = sourceDiscovery == null
+        ? await _discoverSources(
+            title: searchTitle,
+            type: type,
+            alternateTitles: aliases,
+          )
+        : await sourceDiscovery!(searchTitle, type, aliases);
     if (isClosed ||
         state.detail?.id != detail.id ||
         state.detail?.type != type ||
@@ -412,9 +422,13 @@ class WatchCubit extends Cubit<WatchState> {
 
     final merged = _mergeSources(discovered, state.sources);
     final current = state.activeSource;
-    final shouldPreferDiscovered = current == null ||
-        current.id == 'telaviva-origin' ||
-        _failedSourceIds.contains(current.id);
+    // A late direct-media match must replace the legacy embed fallback.
+    // Never override a source the viewer explicitly selected.
+    final shouldPreferDiscovered = !_hasManualSourceSelection &&
+        (current == null ||
+            current.id == 'telaviva-origin' ||
+            current.id == 'myembed' ||
+            _failedSourceIds.contains(current.id));
     final discoveredIndex = merged.indexWhere(
       (source) => source.id == discovered.first.id,
     );
