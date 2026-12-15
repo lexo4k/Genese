@@ -58,6 +58,11 @@ class WebEmbed extends StatelessWidget {
     return PlaybackAddressKind.unknownHttp;
   }
 
+  static bool _isMyEmbed(String value) {
+    final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
+    return host == 'myembed.biz' || host.endsWith('.myembed.biz');
+  }
+
   static bool isDirectVideoUrl(String value) {
     final kind = classify(value);
     return kind == PlaybackAddressKind.progressive || kind == PlaybackAddressKind.hls ||
@@ -84,9 +89,12 @@ class WebEmbed extends StatelessWidget {
         return const _SourceDiagnostic(title:'Protocolo não disponível no navegador',
           detail:'Este protocolo requer o mecanismo nativo do TelaViva. Abra a versão Android para tentar reproduzi-lo.');
       case PlaybackAddressKind.providerPage:
+        if (_isMyEmbed(url)) {
+          return impl.buildEmbed(url, onPlaybackError: onPlaybackError);
+        }
         return const _SourceDiagnostic(
           title: 'Fonte externa não permitida',
-          detail: 'O TelaViva não abre páginas de terceiros dentro do player. Esta fonte pode exibir anúncios e não é controlada pelo TelaViva.',
+          detail: 'Esta página de terceiros não está habilitada no player do TelaViva.',
         );
       case PlaybackAddressKind.unsupportedProtocol:
         return const _SourceDiagnostic(title:'Protocolo não suportado',
