@@ -19,6 +19,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   final _name = TextEditingController();
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _confirmPassword = TextEditingController();
   final _otp = TextEditingController();
   bool _register = false;
   bool _busy = false;
@@ -29,6 +30,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     _name.dispose();
     _identifier.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
     _otp.dispose();
     super.dispose();
   }
@@ -39,6 +41,9 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     try {
       if (_password.text.trim().length < 8) {
         throw ArgumentError('A senha precisa ter pelo menos 8 caracteres.');
+      }
+      if (access.passwordRecoveryPending && _password.text != _confirmPassword.text) {
+        throw ArgumentError('As senhas não coincidem. Confira os dois campos.');
       }
       if (access.passwordRecoveryPending) {
         await access.updatePassword(password: _password.text);
@@ -274,6 +279,16 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               ),
             ),
           ),
+          if (access.passwordRecoveryPending) ...[
+            const SizedBox(height: Insets.sm),
+            TextField(
+              controller: _confirmPassword,
+              obscureText: true,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(access),
+              decoration: _decoration('Confirmar nova senha'),
+            ),
+          ],
           if (!_register && access.rememberedIdentifier.isNotEmpty) ...[
             const SizedBox(height: Insets.xs),
             Row(
