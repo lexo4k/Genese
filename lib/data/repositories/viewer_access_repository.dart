@@ -68,6 +68,9 @@ class ViewerAccessRepository extends ChangeNotifier {
   bool get passwordRecoveryPending => _passwordRecoveryPending;
   bool get isTrial => _entitlement?['last_payment_at'] == null;
   bool get isAdmin => email?.toLowerCase() == 'telaviva09@gmail.com';
+  bool get hasBillingCustomer => (_entitlement?['stripe_customer_id'] as String?)?.isNotEmpty == true;
+  bool get hasSubscription => const ['active', 'trialing', 'past_due', 'incomplete']
+      .contains(_entitlement?['stripe_subscription_status']);
   int get daysRemaining {
     final expiry = expiryDate;
     if (expiry == null) return 0;
@@ -484,6 +487,35 @@ class ViewerAccessRepository extends ChangeNotifier {
       data: {'refresh_token': refresh},
     );
     await _saveSession(response.data ?? const <String, dynamic>{});
+  }
+
+
+  Future<String> createCheckoutSession() async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta para assinar o TelaViva VIP.');
+    final response = await _auth.post<Map<String, dynamic>>(
+      '/functions/v1/telaviva-checkout',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final url = response.data?['url'];
+    if (url is! String || url.isEmpty) {
+      throw StateError('O checkout não retornou um endereço válido.');
+    }
+    return url;
+  }
+
+  Future<String> createCustomerPortalSession() async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta para gerenciar a assinatura.');
+    final response = await _auth.post<Map<String, dynamic>>(
+      '/functions/v1/telaviva-portal',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final url = response.data?['url'];
+    if (url is! String || url.isEmpty) {
+      throw StateError('O gerenciamento da assinatura não retornou um endereço válido.');
+    }
+    return url;
   }
 
   Future<void> _loadViewer() async {
