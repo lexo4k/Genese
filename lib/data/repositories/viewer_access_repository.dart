@@ -25,7 +25,7 @@ class ViewerAccessRepository extends ChangeNotifier {
   static const _refreshKey = 'telaviva.viewer.refresh';
   static const _identifierKey = 'telaviva.viewer.identifier';
   static const _pendingEmailKey = 'telaviva.viewer.pending_email';
-  static const _accountRedirect = 'https://telaviva.dev.br/account';
+  static const _accountRedirect = 'https://telaviva.dev.br/redefinir-senha';
 
   String? _accessToken;
   String? _refreshToken;
@@ -274,8 +274,8 @@ class ViewerAccessRepository extends ChangeNotifier {
       );
       _pendingRecoveryPhone = phoneMode ? value.replaceAll(RegExp(r'[^+0-9]'), '') : null;
       _message = phoneMode
-          ? 'Se o telefone estiver cadastrado, enviaremos um código SMS para redefinir a senha.'
-          : 'Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha.';
+          ? 'Solicitação de recuperação registrada. Confira as mensagens SMS do número informado.'
+          : 'Solicitação de recuperação registrada. Confira a caixa de entrada e o spam do e-mail informado.';
     } on DioException catch (error) {
       _message = _errorMessage(error);
       rethrow;
