@@ -47,6 +47,11 @@ class Wordmark extends StatelessWidget {
                     size: size * 1.12,
                     color: AppColors.silver,
                   ),
+                  Icon(
+                    Icons.play_arrow_rounded,
+                    size: size * 0.62,
+                    color: AppColors.lamp,
+                  ),
                   Positioned(
                     right: size * 0.13,
                     top: size * 0.13,
