@@ -79,8 +79,14 @@ class _ViewerPasswordResetPageState extends State<ViewerPasswordResetPage> {
       if (mounted) setState(() => _linkRequested = true);
     } on Object catch (error) {
       if (mounted) {
-        setState(() => _error = access.message ??
-            error.toString().replaceFirst('Exception: ', ''));
+        final message = access.message ??
+            error.toString().replaceFirst('Exception: ', '');
+        final normalized = message.toLowerCase();
+        setState(() => _error =
+            normalized.contains('for security purposes') ||
+                    normalized.contains('rate limit')
+                ? 'Aguarde alguns segundos antes de solicitar outro link. Depois tente novamente.'
+                : message);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
