@@ -67,11 +67,22 @@ class AppShell extends HookWidget {
 
     return Scaffold(
       backgroundColor: AppColors.ink,
-      body: NotificationListener<ScrollUpdateNotification>(
+      body: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          if (notification.depth != 0) return false;
-          final next = notification.metrics.pixels > 24;
-          if (next != scrolled.value) scrolled.value = next;
+          // Every rail/grid gesture feeds a short gravity impulse to the
+          // backdrop; only the page-level vertical scroll controls the header.
+          if (notification is ScrollUpdateNotification) {
+            final delta = notification.scrollDelta ?? 0;
+            if (delta.abs() > 0.1) {
+              catalogGravityMotion.value = (delta / 42).clamp(-1.0, 1.0).toDouble();
+            }
+            if (notification.depth == 0) {
+              final next = notification.metrics.pixels > 24;
+              if (next != scrolled.value) scrolled.value = next;
+            }
+          } else if (notification is ScrollEndNotification) {
+            catalogGravityMotion.value = 0;
+          }
           return false;
         },
         child: Stack(
