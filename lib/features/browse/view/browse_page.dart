@@ -162,9 +162,20 @@ class _Header extends StatelessWidget {
           ],
         ),
         const SizedBox(height: Insets.sm),
+        Text(
+          type == MediaType.movie
+              ? 'Descubra lançamentos, clássicos e histórias para sua próxima sessão.'
+              : 'Encontre séries para maratonar, acompanhar e descobrir novos episódios.',
+          style: AppTypography.bodyStyle(
+            size: 13,
+            color: AppColors.screenDim,
+          ),
+        ),
+        const SizedBox(height: Insets.md),
         _TypeSwitch(type: type, filter: state.filter),
         const SizedBox(height: Insets.md),
         _DiscoveryPresets(state: state),
+        _QuickSort(state: state, type: type),
         _ActiveFilters(state: state),
         _ResultCount(state: state),
         const SizedBox(height: Insets.xl),
@@ -243,6 +254,47 @@ class _FilterButton extends StatelessWidget {
         color: count > 0 ? AppColors.lamp : AppColors.screen,
       ),
       label: Text(count > 0 ? 'Filters · $count' : 'Filtros'),
+    );
+  }
+}
+
+/// Common sort orders stay visible so browsing does not depend on
+/// opening the advanced filter sheet.
+class _QuickSort extends StatelessWidget {
+  const _QuickSort({required this.state, required this.type});
+
+  final BrowseState state;
+  final MediaType type;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Insets.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Eyebrow('Ordenar por'),
+          const SizedBox(height: Insets.xs),
+          Wrap(
+            spacing: Insets.xs,
+            runSpacing: Insets.xs,
+            children: [
+              for (final sort in SortOption.values.where(
+                (option) => option.availableFor(type),
+              ))
+                ChoiceChip(
+                  label: Text(sort.label),
+                  selected: state.filter.sort == sort,
+                  onSelected: state.filter.sort == sort
+                      ? null
+                      : (_) => unawaited(
+                          context.read<BrowseCubit>().setSort(sort),
+                        ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -357,7 +409,7 @@ class _ResultCount extends StatelessWidget {
     return MetaBar(
       entries: [
         state.filter.sort.label,
-        'Showing ${state.items.length} of ${state.totalResults}',
+        'Exibindo ${state.items.length} de ${state.totalResults}',
       ],
     );
   }
