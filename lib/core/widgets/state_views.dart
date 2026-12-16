@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
@@ -145,66 +147,38 @@ class _LoadingViewState extends State<LoadingView>
         animation: _controller,
         builder: (context, _) {
           final phase = reduced ? 0.5 : _controller.value;
-          final pulse = 0.5 + 0.5 * (1 - (phase * 2 - 1).abs());
+          final pulse = 0.5 + 0.5 * math.sin(phase * math.pi * 2);
           return SizedBox(
-            width: 76,
-            height: 76,
+            width: 184,
+            height: 184,
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Transform.rotate(
-                  angle: reduced ? 0 : phase * 2 * 3.141592653589793,
-                  child: Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.lamp.withValues(alpha: 0.18 + pulse * 0.30),
-                        width: 1.4,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.lamp.withValues(alpha: 0.08 + pulse * 0.12),
-                          blurRadius: 24,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: AppColors.lamp,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ),
+                CustomPaint(
+                  size: const Size(184, 184),
+                  painter: _BlackHoleLoaderPainter(phase, pulse),
                 ),
                 Container(
-                  width: 39,
-                  height: 39,
+                  width: 74,
+                  height: 74,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF030304),
+                    color: const Color(0xFF010102),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.lamp.withValues(alpha: 0.22 + pulse * 0.16),
-                        blurRadius: 20,
-                        spreadRadius: 3,
+                        color: const Color(0xFFE50920).withValues(alpha: 0.24 + pulse * 0.12),
+                        blurRadius: 34,
+                        spreadRadius: 5,
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  width: 13,
-                  height: 13,
+                  width: 35,
+                  height: 35,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(0xFF000000),
+                    color: Colors.black,
                   ),
                 ),
               ],
@@ -214,4 +188,78 @@ class _LoadingViewState extends State<LoadingView>
       ),
     );
   }
+}
+
+class _BlackHoleLoaderPainter extends CustomPainter {
+  const _BlackHoleLoaderPainter(this.progress, this.pulse);
+
+  final double progress;
+  final double pulse;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final bounds = Offset.zero & size;
+    final orbitRect = Rect.fromCenter(
+      center: center,
+      width: size.width * 0.91,
+      height: size.height * 0.34,
+    );
+
+    canvas.drawCircle(
+      center,
+      size.width * 0.46,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFE50920).withValues(alpha: 0.12 + pulse * 0.06),
+            const Color(0xFF168DFF).withValues(alpha: 0.055),
+            Colors.transparent,
+          ],
+          stops: const [0, 0.55, 1],
+        ).createShader(bounds),
+    );
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(progress * math.pi * 2);
+    canvas.translate(-center.dx, -center.dy);
+    canvas.drawOval(
+      orbitRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..shader = const SweepGradient(
+          colors: [
+            Color(0x00000000),
+            Color(0xFF238FFF),
+            Color(0xFFFFFFFF),
+            Color(0xFFE50920),
+            Color(0x00000000),
+          ],
+          stops: [0, 0.24, 0.44, 0.70, 1],
+        ).createShader(orbitRect)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+    );
+
+    final streakPaint = Paint()
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFD8F3FF).withValues(alpha: 0.22 + pulse * 0.16);
+    for (var i = 0; i < 14; i++) {
+      final angle = i * math.pi / 7;
+      final outer = size.width * (0.40 + (i.isEven ? 0.055 : 0.015));
+      final inner = size.width * 0.28;
+      canvas.drawLine(
+        Offset(center.dx + math.cos(angle) * outer, center.dy + math.sin(angle) * outer),
+        Offset(center.dx + math.cos(angle) * inner, center.dy + math.sin(angle) * inner),
+        streakPaint,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BlackHoleLoaderPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.pulse != pulse;
 }
