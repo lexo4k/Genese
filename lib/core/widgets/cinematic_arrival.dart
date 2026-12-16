@@ -40,8 +40,8 @@ class _CinematicArrivalState extends State<CinematicArrival>
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return widget.child;
 
-    final begin = (widget.index * 0.045).clamp(0.0, 0.58);
-    final end = math.min(1.0, begin + 0.46);
+    final begin = (widget.index * 0.045).clamp(0.0, 0.58).toDouble();
+    final end = math.min(1.0, begin + 0.46).toDouble();
     final animation = CurvedAnimation(
       parent: _controller,
       curve: Interval(begin, end, curve: Curves.easeOutBack),
@@ -54,7 +54,7 @@ class _CinematicArrivalState extends State<CinematicArrival>
       builder: (context, child) {
         final progress = animation.value;
         return Opacity(
-          opacity: progress.clamp(0.0, 1.0),
+          opacity: progress.clamp(0.0, 1.0).toDouble(),
           child: Transform.translate(
             offset: Offset(direction * 44 * (1 - progress), 34 * (1 - progress)),
             child: Transform.rotate(
