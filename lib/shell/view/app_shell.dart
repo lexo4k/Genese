@@ -405,7 +405,7 @@ class _BottomItem extends StatelessWidget {
       selected: active,
       label: destination.label,
       child: InkWell(
-        onTap: () => context.go(destination.path),
+        onTap: () => Router.neglect(context, () => context.go(destination.path)),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
