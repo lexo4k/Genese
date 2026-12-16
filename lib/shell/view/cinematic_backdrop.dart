@@ -80,24 +80,55 @@ class _CinematicBackdropPainter extends CustomPainter {
         )),
     );
 
-    final blueCenter = Offset(
-      size.width * (0.9 - progress * 0.18),
-      size.height * 0.72,
-    );
+    // Persistent black-hole focal point, kept subtle beneath catalog artwork.
+    final holeCenter = Offset(size.width * 0.5, size.height * 0.48);
+    final holeRadius = math.min(size.width, size.height) * 0.22;
     canvas.drawCircle(
-      blueCenter,
-      size.width * 0.48,
+      holeCenter,
+      holeRadius * 1.65,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFF5476A8).withValues(alpha: 0.035),
-            const Color(0xFF5476A8).withValues(alpha: 0),
+            const Color(0xFFE50920).withValues(alpha: 0.055),
+            const Color(0xFFE50920).withValues(alpha: 0.018),
+            Colors.transparent,
           ],
+          stops: const [0, 0.45, 1],
         ).createShader(Rect.fromCircle(
-          center: blueCenter,
-          radius: size.width * 0.48,
+          center: holeCenter,
+          radius: holeRadius * 1.65,
         )),
     );
+    canvas.drawCircle(
+      holeCenter,
+      holeRadius * 0.48,
+      Paint()
+        ..color = const Color(0xFF010102)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
+    );
+    canvas.drawCircle(
+      holeCenter,
+      holeRadius * 0.40,
+      Paint()..color = const Color(0xFF000000),
+    );
+    final orbit = Rect.fromCenter(
+      center: holeCenter,
+      width: holeRadius * 3.0,
+      height: holeRadius * 0.78,
+    );
+    canvas.save();
+    canvas.translate(holeCenter.dx, holeCenter.dy);
+    canvas.rotate(-0.22 + drift * 0.035);
+    canvas.translate(-holeCenter.dx, -holeCenter.dy);
+    canvas.drawOval(
+      orbit,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..color = const Color(0xFFE50920).withValues(alpha: 0.15 + drift.abs() * 0.06)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.restore();
 
     final gridPaint = Paint()
       ..color = const Color(0xFFB8C2D8).withValues(alpha: 0.018)
