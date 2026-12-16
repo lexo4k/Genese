@@ -42,62 +42,94 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 22px;
-      background: #080809;
+      gap: 18px;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(229,9,32,.16), transparent 35%),
+        radial-gradient(ellipse at 50% 50%, #101014 0%, #080809 48%, #020203 100%);
       color: #F8F7F5;
       font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-      transition: opacity 320ms ease;
+      transition: opacity 420ms ease, visibility 420ms ease;
       z-index: 10;
     }
 
-    #boot.done { opacity: 0; pointer-events: none; }
+    #boot::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: min(68vw, 360px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, #000 0 29%, #050506 31% 37%, rgba(229,9,32,.16) 44%, transparent 70%);
+      box-shadow: 0 0 55px rgba(229,9,32,.17), inset 0 0 34px #000;
+      animation: hole-pulse 3.2s ease-in-out infinite;
+    }
+
+    #boot::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: min(76vw, 405px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(229,9,32,.42);
+      border-left-color: transparent;
+      border-right-color: rgba(255,95,75,.72);
+      border-radius: 50%;
+      transform: rotate(-24deg) scaleY(.34);
+      filter: drop-shadow(0 0 9px rgba(229,9,32,.55));
+      animation: hole-orbit 7s linear infinite;
+    }
+
+    #boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
 
     #boot .brand-mark {
-      width: 88px;
-      height: 88px;
+      width: 72px;
+      height: 72px;
       object-fit: contain;
-      filter: drop-shadow(0 10px 26px rgba(229, 9, 32, .18));
+      filter: drop-shadow(0 0 24px rgba(229, 9, 32, .42));
     }
 
     #boot .mark {
-      font-size: 34px;
+      font-size: 32px;
       font-weight: 850;
       letter-spacing: -1.2px;
+      text-shadow: 0 0 28px rgba(229,9,32,.22);
     }
 
     #boot .mark b { color: #E50920; font-weight: 850; }
 
     #boot .gate {
-      width: 168px;
-      height: 5px;
+      width: 132px;
+      height: 2px;
       overflow: hidden;
       position: relative;
+      background: rgba(255,255,255,.08);
+      box-shadow: 0 0 14px rgba(229,9,32,.28);
     }
 
     #boot .gate::before {
       content: "";
       position: absolute;
       inset: 0;
-      width: 336px;
-      background-image: repeating-linear-gradient(
-        to right,
-        #34343A 0 11px,
-        transparent 11px 24px
-      );
-      animation: run 900ms linear infinite;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, #E50920, #ff705e, transparent);
+      animation: run 1.15s ease-in-out infinite;
     }
 
-    @keyframes run { to { transform: translateX(-24px); } }
+    @keyframes run { 0% { transform: translateX(-120%); } 100% { transform: translateX(340%); } }
+    @keyframes hole-pulse { 0%,100% { transform: scale(.96); opacity:.82; } 50% { transform: scale(1.04); opacity:1; } }
+    @keyframes hole-orbit { to { transform: rotate(336deg) scaleY(.34); } }
 
     @media (prefers-reduced-motion: reduce) {
-      #boot .gate::before { animation: none; }
+      #boot::before, #boot::after, #boot .gate::before { animation: none; }
     }
 
     #boot .note {
-      font-size: 11px;
-      letter-spacing: 1.6px;
+      font-size: 10px;
+      letter-spacing: 1.8px;
       text-transform: uppercase;
-      color: #77747A;
+      color: #aaa1a5;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
   </style>
