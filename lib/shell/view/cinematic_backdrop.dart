@@ -72,7 +72,7 @@ class _CinematicBackdropPainter extends CustomPainter {
         ..shader = const RadialGradient(
           center: Alignment(0, -0.15),
           radius: 1.15,
-          colors: [Color(0xFF101522), Color(0xFF07090F), Color(0xFF030405)],
+          colors: [Color(0xFF17243A), Color(0xFF090D19), Color(0xFF020308)],
           stops: [0, 0.58, 1],
         ).createShader(bounds),
     );
@@ -81,15 +81,15 @@ class _CinematicBackdropPainter extends CustomPainter {
     _drawMeteors(canvas, size, _flow.value);
 
     // Sparse fixed stars keep the scene inexpensive to render.
-    for (var i = 0; i < 42; i++) {
+    for (var i = 0; i < 92; i++) {
       final x = ((i * 83 + 31) % 997) / 997 * size.width;
       final y = ((i * 149 + 17) % 991) / 991 * size.height;
       canvas.drawCircle(
         Offset(x, y),
-        i % 9 == 0 ? 1.15 : 0.55,
+        i % 11 == 0 ? 1.45 : (i % 3 == 0 ? 0.85 : 0.55),
         Paint()
-          ..color = const Color(0xFFB9D4F2)
-              .withValues(alpha: 0.08 + (i % 4) * 0.025),
+          ..color = const Color(0xFFD5E8FF)
+              .withValues(alpha: 0.12 + (i % 4) * 0.035),
       );
     }
 
@@ -166,10 +166,11 @@ class _CinematicBackdropPainter extends CustomPainter {
 
   void _drawNebulae(Canvas canvas, Size size, double time) {
     final clouds = <({double x, double y, double w, double h, double phase, Color color})>[
-      (x: 0.18, y: 0.22, w: 0.54, h: 0.30, phase: 0.00, color: const Color(0xFF315A91)),
-      (x: 0.82, y: 0.30, w: 0.62, h: 0.34, phase: 0.31, color: const Color(0xFF713C78)),
-      (x: 0.24, y: 0.76, w: 0.68, h: 0.32, phase: 0.58, color: const Color(0xFF245C72)),
-      (x: 0.78, y: 0.82, w: 0.52, h: 0.28, phase: 0.79, color: const Color(0xFF78452F)),
+      (x: 0.12, y: 0.20, w: 0.76, h: 0.48, phase: 0.00, color: const Color(0xFF2879C8)),
+      (x: 0.86, y: 0.28, w: 0.82, h: 0.52, phase: 0.31, color: const Color(0xFF9B45A9)),
+      (x: 0.20, y: 0.78, w: 0.88, h: 0.46, phase: 0.58, color: const Color(0xFF168AA2)),
+      (x: 0.82, y: 0.82, w: 0.72, h: 0.42, phase: 0.79, color: const Color(0xFFB36A36)),
+      (x: 0.50, y: 0.08, w: 0.66, h: 0.32, phase: 0.47, color: const Color(0xFF405BC2)),
     ];
     for (final cloud in clouds) {
       final phase = (time + cloud.phase) * math.pi * 2;
@@ -186,11 +187,12 @@ class _CinematicBackdropPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              cloud.color.withValues(alpha: 0.105),
-              cloud.color.withValues(alpha: 0.045),
+              cloud.color.withValues(alpha: 0.24),
+              cloud.color.withValues(alpha: 0.12),
+              cloud.color.withValues(alpha: 0.035),
               Colors.transparent,
             ],
-            stops: const [0.0, 0.52, 1.0],
+            stops: const [0.0, 0.34, 0.70, 1.0],
           ).createShader(rect),
       );
     }
@@ -333,15 +335,15 @@ class _CinematicBackdropPainter extends CustomPainter {
     final rect = oval.shift(Offset(shift, 0));
     final broad = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = r * (rear ? 0.28 : 0.34)
+      ..strokeWidth = r * (rear ? 0.42 : 0.48)
       ..strokeCap = StrokeCap.round
       ..color = const Color(0xFFE36C48)
-          .withValues(alpha: rear ? 0.13 : 0.19);
+          .withValues(alpha: rear ? 0.22 : 0.30);
     canvas.drawOval(rect, broad);
 
     final hot = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.075
+      ..strokeWidth = r * 0.095
       ..strokeCap = StrokeCap.round
       ..shader = SweepGradient(
         colors: const [
