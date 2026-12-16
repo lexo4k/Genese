@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:telaviva/data/models/media_filter.dart';
 import 'package:telaviva/data/models/media_type.dart';
@@ -164,7 +162,8 @@ MediaType? _mediaTypeParam(String? raw) => switch (raw) {
   _ => null,
 };
 
-/// A short inward-rotating black-hole reveal used when entering catalog pages.
+/// Fast, unobtrusive route change: no overlay, flash, particle effect or
+/// intermediate black-hole graphic. The next catalog screen appears at once.
 CustomTransitionPage<void> _catalogReveal(
   GoRouterState state,
   Widget child,
@@ -172,128 +171,24 @@ CustomTransitionPage<void> _catalogReveal(
   return CustomTransitionPage(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 900),
-    reverseTransitionDuration: const Duration(milliseconds: 620),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final progress = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeInOutCubic,
-      );
-      return AnimatedBuilder(
-        animation: progress,
-        child: child,
-        builder: (context, page) {
-          final value = progress.value;
-          final reveal = ((value - 0.22) / 0.78).clamp(0.0, 1.0).toDouble();
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Opacity(
-                opacity: reveal,
-                child: Transform.scale(
-                  scale: 0.965 + 0.035 * value,
-                  child: page,
-                ),
-              ),
-              if (value < 0.995)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _BlackHoleRevealPainter(value),
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      );
-    },
+    transitionDuration: const Duration(milliseconds: 90),
+    reverseTransitionDuration: const Duration(milliseconds: 70),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: Curves.linear),
+      child: child,
+    ),
   );
-}
-
-class _BlackHoleRevealPainter extends CustomPainter {
-  const _BlackHoleRevealPainter(this.progress);
-
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    final fade = (1 - progress).clamp(0.0, 1.0).toDouble();
-    canvas.drawRect(
-      bounds,
-      Paint()..color = const Color(0xFF020204).withValues(alpha: fade * 0.92),
-    );
-
-    final center = Offset(size.width * 0.5, size.height * 0.48);
-    final dimension = math.max(size.width, size.height).toDouble();
-    final radius = dimension * (0.43 * fade + 0.018);
-    final ringRect = Rect.fromCenter(
-      center: center,
-      width: radius * 2.25,
-      height: radius * 0.62,
-    );
-
-    canvas.drawCircle(
-      center,
-      radius * 0.39,
-      Paint()
-        ..color = const Color(0xFF000000).withValues(alpha: fade)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
-    );
-
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(-0.25 + progress * math.pi * 2.4);
-    canvas.translate(-center.dx, -center.dy);
-    canvas.drawOval(
-      ringRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.2
-        ..shader = SweepGradient(
-          colors: [
-            Colors.transparent,
-            const Color(0xFF4DBBFF).withValues(alpha: fade * 0.9),
-            const Color(0xFFFFFFFF).withValues(alpha: fade * 0.92),
-            const Color(0xFFE50920).withValues(alpha: fade * 0.95),
-            Colors.transparent,
-          ],
-          stops: const [0, 0.28, 0.48, 0.72, 1],
-          transform: GradientRotation(progress * math.pi * 4),
-        ).createShader(ringRect)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-    );
-
-    final streakPaint = Paint()
-      ..strokeWidth = 1.2
-      ..color = const Color(0xFFBFE9FF).withValues(alpha: fade * 0.34);
-    for (var i = 0; i < 18; i++) {
-      final angle = i * math.pi / 9 + progress * math.pi * 3.2;
-      final inner = radius * 0.55;
-      final outer = radius * (0.78 + (i.isEven ? 0.16 : 0.08));
-      canvas.drawLine(
-        Offset(center.dx + math.cos(angle) * outer, center.dy + math.sin(angle) * outer),
-        Offset(center.dx + math.cos(angle) * inner, center.dy + math.sin(angle) * inner),
-        streakPaint,
-      );
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_BlackHoleRevealPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
 
 CustomTransitionPage<void> _fade(GoRouterState state, Widget child) {
   return CustomTransitionPage(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 200),
-    reverseTransitionDuration: const Duration(milliseconds: 140),
+    transitionDuration: const Duration(milliseconds: 90),
+    reverseTransitionDuration: const Duration(milliseconds: 70),
     transitionsBuilder: (context, animation, _, child) => FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+      opacity: CurvedAnimation(parent: animation, curve: Curves.linear),
       child: child,
     ),
   );
