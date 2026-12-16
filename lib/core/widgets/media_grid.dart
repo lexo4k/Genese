@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/widgets/poster_card.dart';
+import 'package:telaviva/core/widgets/cinematic_arrival.dart';
 import 'package:telaviva/core/widgets/skeletons.dart';
 import 'package:telaviva/data/models/media_item.dart';
 
@@ -24,10 +25,13 @@ class MediaGridSliver extends StatelessWidget {
         return SliverGrid.builder(
           gridDelegate: metrics.delegate,
           itemCount: items.length,
-          itemBuilder: (context, index) => PosterCard(
-            item: items[index],
-            width: metrics.cardWidth,
-            onTap: () => onSelect(items[index]),
+          itemBuilder: (context, index) => CinematicArrival(
+            index: index,
+            child: PosterCard(
+              item: items[index],
+              width: metrics.cardWidth,
+              onTap: () => onSelect(items[index]),
+            ),
           ),
         );
       },
