@@ -68,7 +68,13 @@ Deno.serve(async (req: Request) => {
       console.error("TelaViva invoice lookup failed", entitlementError.code || entitlementError.message);
       return Response.json({ error: "invoice_owner_lookup_failed" }, { status: 500 });
     }
-    if (!entitlement?.user_id) return Response.json({ received: true, ignored: true });
+    // Stripe does not guarantee delivery order. If invoice.paid arrives
+    // before the subscription-created event links the subscription to the
+    // viewer, return 500 so Stripe retries instead of silently losing revenue.
+    if (!entitlement?.user_id) {
+      console.error("TelaViva invoice owner not linked yet", subscriptionId);
+      return Response.json({ error: "invoice_owner_link_pending" }, { status: 500 });
+    }
 
     const paidAt = typeof invoice.status_transitions?.paid_at === "number"
       ? new Date(invoice.status_transitions.paid_at * 1000).toISOString()
