@@ -88,16 +88,16 @@ class _CinematicBackdropPainter extends CustomPainter {
 
     // Persistent black-hole focal point, kept subtle beneath catalog artwork.
     final holeCenter = Offset(size.width * 0.5, size.height * 0.50);
-    final holeRadius = math.min(size.width, size.height) * 0.25;
+    final holeRadius = math.min(size.width, size.height) * 0.285;
     canvas.drawCircle(
       holeCenter,
       holeRadius * 1.65,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFF55BFFF).withValues(alpha: 0.105),
-            const Color(0xFFE50920).withValues(alpha: 0.065),
-            const Color(0xFFE50920).withValues(alpha: 0.025),
+            const Color(0xFF55BFFF).withValues(alpha: 0.17),
+            const Color(0xFFE50920).withValues(alpha: 0.105),
+            const Color(0xFFE50920).withValues(alpha: 0.045),
             Colors.transparent,
           ],
           stops: const [0, 0.45, 1],
@@ -115,9 +115,95 @@ class _CinematicBackdropPainter extends CustomPainter {
     );
     canvas.drawCircle(
       holeCenter,
-      holeRadius * 0.40,
+      holeRadius * 0.44,
       Paint()..color = const Color(0xFF000000),
     );
+    // Multi-layer accretion disk: hot inner ring, cool outer lens and
+    // moving particles make the event horizon read as a physical black hole.
+    final diskRect = Rect.fromCenter(
+      center: holeCenter,
+      width: holeRadius * (3.55 + gravityMotion.abs() * 0.30),
+      height: holeRadius * 1.02,
+    );
+    canvas.drawOval(
+      diskRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 13
+        ..shader = SweepGradient(
+          transform: GradientRotation(-progress * math.pi * 2),
+          colors: [
+            const Color(0xFF247DFF).withValues(alpha: 0.04),
+            const Color(0xFFB9E9FF).withValues(alpha: 0.58),
+            const Color(0xFFFF344F).withValues(alpha: 0.72),
+            const Color(0xFFFFB36B).withValues(alpha: 0.42),
+            const Color(0xFF247DFF).withValues(alpha: 0.04),
+          ],
+        ).createShader(diskRect)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: holeCenter,
+        width: holeRadius * 2.48,
+        height: holeRadius * 0.62,
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..color = const Color(0xFFFFE3C2).withValues(alpha: 0.38)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
+    );
+    // Polar jets stream above and below the accretion disk.
+    final jetAlpha = 0.10 + gravityMotion.abs() * 0.13;
+    final jetPaint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.2
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          const Color(0xFF65C8FF).withValues(alpha: 0),
+          const Color(0xFFB9E9FF).withValues(alpha: jetAlpha),
+          const Color(0xFFE50920).withValues(alpha: jetAlpha * 0.7),
+          const Color(0xFF65C8FF).withValues(alpha: 0),
+        ],
+      ).createShader(Rect.fromCenter(
+        center: holeCenter,
+        width: holeRadius * 0.72,
+        height: holeRadius * 5.2,
+      ))
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    canvas.drawLine(
+      Offset(holeCenter.dx, holeCenter.dy - holeRadius * 0.62),
+      Offset(holeCenter.dx, holeCenter.dy - holeRadius * 2.55),
+      jetPaint,
+    );
+    canvas.drawLine(
+      Offset(holeCenter.dx, holeCenter.dy + holeRadius * 0.62),
+      Offset(holeCenter.dx, holeCenter.dy + holeRadius * 2.55),
+      jetPaint,
+    );
+    // Small hot fragments orbit and spiral toward the event horizon.
+    for (var i = 0; i < 34; i++) {
+      final angle = i * (math.pi * 2 / 34) + progress * math.pi * 2.2;
+      final orbitScale = 1.02 + (i % 5) * 0.105;
+      final particle = Offset(
+        holeCenter.dx + math.cos(angle) * holeRadius * 1.58 * orbitScale,
+        holeCenter.dy + math.sin(angle) * holeRadius * 0.43 * orbitScale,
+      );
+      final particleColor = i.isEven
+          ? const Color(0xFFFFA56C)
+          : const Color(0xFF8EDBFF);
+      canvas.drawCircle(
+        particle,
+        1.0 + (i % 3) * 0.45,
+        Paint()
+          ..color = particleColor.withValues(alpha: 0.25 + gravityMotion.abs() * 0.18)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+      );
+    }
+
     final orbit = Rect.fromCenter(
       center: holeCenter,
       width: holeRadius * (3.25 + gravityMotion.abs() * 0.22),
