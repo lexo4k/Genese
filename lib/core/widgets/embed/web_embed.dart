@@ -50,8 +50,12 @@ class WebEmbed extends StatelessWidget {
     final knownPlayerPath = path.contains('/embed/') || path.contains('/player/') ||
       path.startsWith('/filme/') || path.startsWith('/serie/');
     final knownVideoSite = host == 'youtube.com' || host.endsWith('.youtube.com') || host == 'youtu.be';
-    const providerHosts = {'myembed.biz','playerflix.ink','pluto.tv','plex.tv',
-      'play.mercadolivre.com.br','globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
+    // These integrations return provider-owned player pages rather than raw
+    // media URLs. Route them to the contained embed surface; never pass them
+    // to the direct-media engine as if they were HLS/MP4 streams.
+    const providerHosts = {'myembed.biz','playerflix.ink','streambetter.me',
+      'bingeapi.st','pluto.tv','plex.tv','play.mercadolivre.com.br',
+      'globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
     final knownProviderHost = providerHosts.any((domain)=>host==domain||host.endsWith('.$domain'));
     if (knownPlayerPath || knownVideoSite || knownProviderHost) return PlaybackAddressKind.providerPage;
     return PlaybackAddressKind.unknownHttp;
