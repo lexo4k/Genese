@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:telaviva/core/router/app_router.dart';
 import 'package:telaviva/core/theme/app_theme.dart';
+import 'package:telaviva/shell/view/launch_experience.dart';
 import 'package:telaviva/data/repositories/settings_repository.dart';
 import 'package:telaviva/data/repositories/tmdb_repository.dart';
 import 'package:telaviva/data/repositories/viewer_access_repository.dart';
@@ -55,7 +56,8 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider.value(
+    return LaunchExperience(
+      child: RepositoryProvider.value(
       value: _viewerAccess,
       child: RepositoryProvider.value(
         value: _tmdbRepository,
@@ -99,6 +101,6 @@ class _AppState extends State<App> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
