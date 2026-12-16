@@ -39,6 +39,70 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   bool _hasRequestedSource = false;
   bool _hasStartedPlayback = false;
   int _openGeneration = 0;
+  bool _controlsVisible = true;
+  bool _touchLocked = false;
+  double? _dragStartX;
+  Duration? _dragStartPosition;
+  Duration _dragDelta = Duration.zero;
+  Timer? _controlsTimer;
+
+  void _showControls() {
+    if (!mounted || _touchLocked) return;
+    setState(() => _controlsVisible = true);
+    _controlsTimer?.cancel();
+    _controlsTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted && !_touchLocked && _player.state.playing) {
+        setState(() => _controlsVisible = false);
+      }
+    });
+  }
+
+  void _toggleControls() {
+    if (_touchLocked) return;
+    if (_controlsVisible) {
+      _controlsTimer?.cancel();
+      setState(() => _controlsVisible = false);
+    } else {
+      _showControls();
+    }
+  }
+
+  void _seekBy(Duration delta) {
+    final duration = _player.state.duration;
+    final target = _player.state.position + delta;
+    final clamped = target < Duration.zero
+        ? Duration.zero
+        : (duration > Duration.zero && target > duration ? duration : target);
+    unawaited(_player.seek(clamped));
+  }
+
+  void _dragStart(DragStartDetails details) {
+    if (_touchLocked) return;
+    _dragStartX = details.globalPosition.dx;
+    _dragStartPosition = _player.state.position;
+    _dragDelta = Duration.zero;
+  }
+
+  void _dragUpdate(DragUpdateDetails details, double width) {
+    if (_touchLocked || _dragStartX == null || width <= 0) return;
+    final seconds = (details.delta.dx / width * 120).round();
+    _dragDelta += Duration(seconds: seconds);
+    if (mounted) setState(() {});
+  }
+
+  void _dragEnd(DragEndDetails details) {
+    if (_touchLocked || _dragStartPosition == null) return;
+    final duration = _player.state.duration;
+    final target = _dragStartPosition! + _dragDelta;
+    final clamped = target < Duration.zero
+        ? Duration.zero
+        : (duration > Duration.zero && target > duration ? duration : target);
+    unawaited(_player.seek(clamped));
+    _dragStartX = null;
+    _dragStartPosition = null;
+    _dragDelta = Duration.zero;
+    _showControls();
+  }
 
   @override
   void initState() {
@@ -203,6 +267,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   @override
   void dispose() {
     _openGeneration++;
+    _controlsTimer?.cancel();
     unawaited(_errorSubscription?.cancel());
     unawaited(_playingSubscription?.cancel());
     unawaited(_player.dispose());
@@ -507,7 +572,13 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Video(
+          LayoutBuilder(builder: (context, constraints) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggleControls,
+            onHorizontalDragStart: _dragStart,
+            onHorizontalDragUpdate: (details) => _dragUpdate(details, constraints.maxWidth),
+            onHorizontalDragEnd: _dragEnd,
+            child: Video(
             controller: _videoController,
             controls: (state) => const SizedBox.shrink(),
             subtitleViewConfiguration: const SubtitleViewConfiguration(
@@ -520,7 +591,19 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
               textAlign: TextAlign.center,
               padding: EdgeInsets.all(20),
             ),
-          ),
+          )),
+          if (_dragDelta != Duration.zero)
+            Center(child: DecoratedBox(
+              decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12)),
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                child: Text('${_dragDelta.isNegative ? '' : '+'}${_dragDelta.inSeconds}s',
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600))),
+            )),
+          if (_touchLocked)
+            Positioned(top: 12, right: 12, child: SafeArea(child: IconButton(
+              tooltip: 'Desbloquear tela', onPressed: () => setState(() { _touchLocked = false; _showControls(); }),
+              icon: const Icon(Icons.lock_rounded, color: Colors.white),
+            ))),
           StreamBuilder<String>(
             stream: _player.stream.error,
             builder: (context, snapshot) {
@@ -542,7 +625,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
               );
             },
           ),
-          Positioned(
+          if (_controlsVisible && !_touchLocked) Positioned(
             top: 0,
             left: 0,
             right: 0,
@@ -557,7 +640,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
               ),
             ),
           ),
-          Positioned(
+          if (_controlsVisible && !_touchLocked) Positioned(
             left: 12,
             right: 12,
             bottom: 8,
@@ -668,6 +751,12 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                             ),
                           ),
                           IconButton(
+                            tooltip: 'Bloquear toques',
+                            color: Colors.white70,
+                            onPressed: () { _controlsTimer?.cancel(); setState(() { _touchLocked = true; _controlsVisible = false; }); },
+                            icon: const Icon(Icons.lock_outline_rounded, size: 19),
+                          ),
+                          IconButton(
                             tooltip: 'Avançar 10 segundos',
                             color: Colors.white,
                             onPressed: () {
@@ -755,10 +844,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
   }
 
   @override
