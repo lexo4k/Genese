@@ -580,6 +580,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
             onHorizontalDragEnd: _dragEnd,
             child: Video(
             controller: _videoController,
+            fit: BoxFit.contain,
             controls: (state) => const SizedBox.shrink(),
             subtitleViewConfiguration: const SubtitleViewConfiguration(
               style: TextStyle(
@@ -926,6 +927,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
             children: [
               Video(
                 controller: widget.controller,
+                fit: BoxFit.contain,
                 controls: (state) => const SizedBox.shrink(),
                 subtitleViewConfiguration: const SubtitleViewConfiguration(
                   style: TextStyle(
