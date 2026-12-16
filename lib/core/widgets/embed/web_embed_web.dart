@@ -84,10 +84,21 @@ Widget _buildFrame(String url, {required bool media}) {
             host.endsWith('.streambetter.me') ||
             host == 'bingeapi.st' ||
             host.endsWith('.bingeapi.st');
-        frame.src = url;
-        if (!requiresUnsandboxedFrame) {
+        final isYouTube = (host == 'youtube.com' ||
+                host.endsWith('.youtube.com') ||
+                host == 'youtube-nocookie.com' ||
+                host.endsWith('.youtube-nocookie.com')) &&
+            (uri?.path.startsWith('/embed/') ?? false);
+        if (isYouTube) {
           frame.setAttribute('sandbox',
               'allow-scripts allow-same-origin allow-forms allow-presentation');
+          frame.setAttribute('srcdoc', _youtubeDocument(url));
+        } else {
+          frame.src = url;
+          if (!requiresUnsandboxedFrame) {
+            frame.setAttribute('sandbox',
+                'allow-scripts allow-same-origin allow-forms allow-presentation');
+          }
         }
       }
 
@@ -100,6 +111,48 @@ Widget _buildFrame(String url, {required bool media}) {
   }
 
   return HtmlElementView(viewType: viewType);
+}
+
+String _youtubeDocument(String url) {
+  final safeUrl = jsonEncode(url).replaceAll('<', r'\u003C');
+  return '''
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+*{box-sizing:border-box}html,body,#player{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+#player{position:relative;color:#fff;font:14px system-ui,sans-serif}#stage{position:absolute;inset:0;background:#000}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#brand{position:absolute;top:14px;left:14px;padding:7px 11px;border-radius:20px;background:#0009;font-size:10px;font-weight:800;letter-spacing:2px;pointer-events:none}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:1px solid #ffffff66;background:#0008;color:#fff;font-size:30px}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:#08090bdc}
+button{color:#fff;background:#1b1b1bcc;border:1px solid #ffffff30;border-radius:9px;padding:10px 14px;font-weight:700}
+#player.hidden #brand,#player.hidden #center,#player.hidden #bar{opacity:0;pointer-events:none;transition:opacity .2s}#player.hidden{cursor:none}
+</style></head><body>
+<div id="player"><div id="stage"><iframe id="stream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+<div id="brand">TELAVIVA · AO VIVO</div><button id="center" aria-label="Reproduzir ou pausar">▶</button>
+<div id="bar"><span>Transmissão ao vivo</span><button id="full">Tela cheia</button></div></div>
+<script>
+(function(){
+ const source=new URL($safeUrl,window.location.href);
+ source.searchParams.set('enablejsapi','1');source.searchParams.set('controls','0');
+ source.searchParams.set('playsinline','1');source.searchParams.set('autoplay','0');
+ source.searchParams.set('origin',window.location.origin);
+ const frame=document.getElementById('stream'),player=document.getElementById('player'),center=document.getElementById('center');
+ frame.src=source.toString();let playing=false,timer=null;
+ function command(name){frame.contentWindow.postMessage(JSON.stringify({event:'command',func:name,args:[]}), '*');}
+ function show(){player.classList.remove('hidden');if(timer)clearTimeout(timer);if(playing)timer=setTimeout(()=>player.classList.add('hidden'),4000);}
+ function toggle(){if(player.classList.contains('hidden'))show();else{if(timer)clearTimeout(timer);player.classList.add('hidden');}}
+ function sync(){center.textContent=playing?'Ⅱ':'▶';center.setAttribute('aria-label',playing?'Pausar':'Reproduzir');}
+ function togglePlay(){playing=!playing;command(playing?'playVideo':'pauseVideo');sync();show();}
+ document.getElementById('stage').addEventListener('click',toggle);
+ center.addEventListener('click',e=>{e.stopPropagation();togglePlay();});
+ document.getElementById('full').addEventListener('click',e=>{e.stopPropagation();if(document.fullscreenElement)document.exitFullscreen();else player.requestFullscreen?.();show();});
+ document.addEventListener('keydown',e=>{if(e.key===' '||e.key==='k'){e.preventDefault();togglePlay();}});
+ show();
+})();
+</script></body></html>
+''';
 }
 
 String _playerDocument(String url) {
