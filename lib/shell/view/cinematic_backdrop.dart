@@ -2,26 +2,54 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Catalog scroll impulses repaint the gravitational field without a ticker.
+/// Catalog scroll impulses repaint the gravitational field.
 final ValueNotifier<double> catalogGravityMotion = ValueNotifier<double>(0);
 
-class CinematicBackdrop extends StatelessWidget {
+class CinematicBackdrop extends StatefulWidget {
   const CinematicBackdrop({super.key});
+
+  @override
+  State<CinematicBackdrop> createState() => _CinematicBackdropState();
+}
+
+class _CinematicBackdropState extends State<CinematicBackdrop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flow;
+
+  @override
+  void initState() {
+    super.initState();
+    // A single lightweight loop drives the incoming matter and light streams.
+    _flow = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _flow.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
         child: CustomPaint(
-          painter: _CinematicBackdropPainter(),
+          painter: _CinematicBackdropPainter(_flow),
           child: const SizedBox.expand(),
         ),
       );
 }
 
-/// Lightweight black-hole scene: dark event horizon, bent light and a layered
-/// accretion flow. It is painted behind catalog content and only repaints on
-/// catalog movement; no continuously running animation is used.
+/// A large event horizon with continuously falling light and matter.
+/// The animation is isolated in this repaint boundary so catalog widgets
+/// remain independent and interactive.
 class _CinematicBackdropPainter extends CustomPainter {
-  _CinematicBackdropPainter() : super(repaint: catalogGravityMotion);
+  _CinematicBackdropPainter(Animation<double> flow)
+      : super(repaint: Listenable.merge([flow, catalogGravityMotion])),
+        _flow = flow;
+
+  final Animation<double> _flow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -30,7 +58,8 @@ class _CinematicBackdropPainter extends CustomPainter {
     final motion = catalogGravityMotion.value.clamp(-1.0, 1.0).toDouble();
     final scale = math.min(size.width, size.height);
     final center = Offset(size.width * 0.50, size.height * 0.40);
-    final r = scale * 0.145;
+    // Larger horizon and lensing ring than the previous version.
+    final r = scale * 0.19;
     final oval = Rect.fromCenter(
       center: center,
       width: r * (4.25 + motion.abs() * 0.08),
@@ -48,34 +77,20 @@ class _CinematicBackdropPainter extends CustomPainter {
         ).createShader(bounds),
     );
 
-    // Sparse stars, fixed in place to keep scrolling inexpensive.
+    // Sparse fixed stars keep the scene inexpensive to render.
     for (var i = 0; i < 42; i++) {
       final x = ((i * 83 + 31) % 997) / 997 * size.width;
       final y = ((i * 149 + 17) % 991) / 991 * size.height;
       canvas.drawCircle(
         Offset(x, y),
         i % 9 == 0 ? 1.15 : 0.55,
-        Paint()..color = const Color(0xFFB9D4F2).withValues(alpha: 0.08 + (i % 4) * 0.025),
+        Paint()
+          ..color = const Color(0xFFB9D4F2)
+              .withValues(alpha: 0.08 + (i % 4) * 0.025),
       );
     }
 
-    // Distant, faint matter streaks curve toward the gravitational centre.
-    final streamPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF8AB9E8).withValues(alpha: 0.045 + motion.abs() * 0.025);
-    for (var i = 0; i < 10; i++) {
-      final a = i * math.pi / 5;
-      final start = Offset(center.dx + math.cos(a) * size.width * 0.62,
-          center.dy + math.sin(a) * size.height * 0.56);
-      final control = Offset(center.dx + math.cos(a + 0.55) * r * 2.5,
-          center.dy + math.sin(a + 0.55) * r * 1.45);
-      final end = Offset(center.dx + math.cos(a + 0.12) * r * 1.05,
-          center.dy + math.sin(a + 0.12) * r * 0.60);
-      canvas.drawPath(Path()..moveTo(start.dx, start.dy)..quadraticBezierTo(
-        control.dx, control.dy, end.dx, end.dy), streamPaint);
-    }
+    _drawIncomingLight(canvas, size, center, r, _flow.value);
 
     // Rear half of the accretion disc.
     canvas.save();
@@ -83,67 +98,207 @@ class _CinematicBackdropPainter extends CustomPainter {
     _drawAccretion(canvas, oval, r, motion, rear: true);
     canvas.restore();
 
-    // Gravitationally lensed photon ring: thin, bright, asymmetric arc.
-    final lens = Rect.fromCenter(center: center.translate(0, -r * 0.015),
-        width: r * 2.18, height: r * 2.18);
-    canvas.drawOval(lens, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1.4, r * 0.035)
-      ..shader = SweepGradient(colors: const [
-        Color(0x00FFFFFF), Color(0x99A9D8FF), Color(0xFFE9F4FF),
-        Color(0x88F4A86D), Color(0x00FFFFFF),
-      ], stops: const [0, 0.22, 0.42, 0.68, 1]).createShader(lens));
+    // Gravitationally lensed photon ring.
+    final lens = Rect.fromCenter(
+      center: center.translate(0, -r * 0.015),
+      width: r * 2.18,
+      height: r * 2.18,
+    );
+    canvas.drawOval(
+      lens,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.4, r * 0.035)
+        ..shader = SweepGradient(
+          colors: const [
+            Color(0x00FFFFFF),
+            Color(0x99A9D8FF),
+            Color(0xFFE9F4FF),
+            Color(0x88F4A86D),
+            Color(0x00FFFFFF),
+          ],
+          stops: const [0, 0.22, 0.42, 0.68, 1],
+        ).createShader(lens),
+    );
 
-    // Event horizon and its deep shadow.
-    canvas.drawCircle(center, r * 0.88, Paint()
-      ..shader = RadialGradient(colors: const [
-        Color(0xFF000000), Color(0xFF000000), Color(0xFF010207),
-      ], stops: const [0, 0.88, 1]).createShader(
-        Rect.fromCircle(center: center, radius: r * 0.88)));
-    canvas.drawCircle(center, r * 0.91, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.10
-      ..color = const Color(0xFF020308).withValues(alpha: 0.95));
+    // Event horizon: the incoming particles disappear beneath this shadow.
+    canvas.drawCircle(
+      center,
+      r * 0.88,
+      Paint()
+        ..shader = RadialGradient(
+          colors: const [
+            Color(0xFF000000),
+            Color(0xFF000000),
+            Color(0xFF010207),
+          ],
+          stops: const [0, 0.88, 1],
+        ).createShader(Rect.fromCircle(center: center, radius: r * 0.88)),
+    );
+    canvas.drawCircle(
+      center,
+      r * 0.91,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.10
+        ..color = const Color(0xFF020308).withValues(alpha: 0.95),
+    );
 
-    // Front half of the disc overlaps the shadow, creating the familiar
-    // lensed "ring above and below" appearance without hiding catalogue tiles.
+    // Front half of the disc.
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(0, center.dy, size.width, size.height));
     _drawAccretion(canvas, oval, r, motion, rear: false);
     canvas.restore();
 
-    // Soft edge vignette keeps poster text legible.
-    canvas.drawRect(bounds, Paint()
-      ..shader = const RadialGradient(
-        colors: [Colors.transparent, Color(0x66000000)],
-        stops: [0.42, 1],
-      ).createShader(bounds));
+    // Vignette protects poster and title legibility around screen edges.
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Colors.transparent, Color(0x66000000)],
+          stops: [0.42, 1],
+        ).createShader(bounds),
+    );
   }
 
-  void _drawAccretion(Canvas canvas, Rect oval, double r, double motion,
-      {required bool rear}) {
+  void _drawIncomingLight(
+    Canvas canvas,
+    Size size,
+    Offset center,
+    double radius,
+    double time,
+  ) {
+    // Streams originate from all four sides and corners, not one emitter.
+    final sources = <Offset>[
+      Offset(size.width * 0.04, size.height * 0.08),
+      Offset(size.width * 0.28, 0),
+      Offset(size.width * 0.72, 0),
+      Offset(size.width * 0.96, size.height * 0.12),
+      Offset(size.width, size.height * 0.36),
+      Offset(size.width, size.height * 0.78),
+      Offset(size.width * 0.78, size.height),
+      Offset(size.width * 0.48, size.height),
+      Offset(size.width * 0.16, size.height),
+      Offset(0, size.height * 0.78),
+      Offset(0, size.height * 0.42),
+      Offset(size.width * 0.08, size.height * 0.58),
+    ];
+
+    for (var i = 0; i < sources.length; i++) {
+      final start = sources[i];
+      final dx = start.dx - center.dx;
+      final dy = start.dy - center.dy;
+      final angle = math.atan2(dy, dx);
+      final end = center +
+          Offset(math.cos(angle) * radius * 0.94,
+              math.sin(angle) * radius * 0.70);
+      final midpoint = Offset.lerp(start, end, 0.52)!;
+      final bend = Offset(-math.sin(angle), math.cos(angle)) *
+          (radius * (i.isEven ? 0.72 : -0.72));
+      final control = midpoint + bend;
+      final path = Path()
+        ..moveTo(start.dx, start.dy)
+        ..quadraticBezierTo(
+            control.dx, control.dy, end.dx, end.dy);
+
+      // Faint continuous gravitational trails.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = i % 3 == 0 ? 1.8 : 1.0
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFF91C9FF)
+              .withValues(alpha: i % 3 == 0 ? 0.13 : 0.075),
+      );
+
+      // Two particles per stream, phase-shifted for a constant inward flow.
+      for (var particle = 0; particle < 2; particle++) {
+        final progress =
+            (time + i * 0.071 + particle * 0.5) % 1.0;
+        final inverse = 1.0 - progress;
+        final point = start * (inverse * inverse) +
+            control * (2 * inverse * progress) +
+            end * (progress * progress);
+        final fadeIn = (progress / 0.10).clamp(0.0, 1.0);
+        final fadeOut = ((1.0 - progress) / 0.16).clamp(0.0, 1.0);
+        final alpha = fadeIn * fadeOut;
+        if (alpha <= 0.01) continue;
+
+        final particleRadius = (1.3 + (i % 3) * 0.55) *
+            (0.75 + progress * 0.65);
+        final haloRect = Rect.fromCircle(
+          center: point,
+          radius: particleRadius * 3.8,
+        );
+        canvas.drawCircle(
+          point,
+          particleRadius * 3.8,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [
+                const Color(0xFFB9E3FF).withValues(alpha: 0.34 * alpha),
+                const Color(0xFF72B8FF).withValues(alpha: 0.08 * alpha),
+                Colors.transparent,
+              ],
+            ).createShader(haloRect),
+        );
+        canvas.drawCircle(
+          point,
+          particleRadius,
+          Paint()
+            ..color = (i % 4 == 0
+                    ? const Color(0xFFFFD5A3)
+                    : const Color(0xFFB9E3FF))
+                .withValues(alpha: 0.92 * alpha),
+        );
+      }
+    }
+  }
+
+  void _drawAccretion(
+    Canvas canvas,
+    Rect oval,
+    double r,
+    double motion, {
+    required bool rear,
+  }) {
     final shift = motion * r * 0.025;
     final rect = oval.shift(Offset(shift, 0));
     final broad = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = r * (rear ? 0.28 : 0.34)
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFE36C48).withValues(alpha: rear ? 0.13 : 0.19);
+      ..color = const Color(0xFFE36C48)
+          .withValues(alpha: rear ? 0.13 : 0.19);
     canvas.drawOval(rect, broad);
+
     final hot = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = r * 0.075
       ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(colors: const [
-        Color(0x002B72B7), Color(0xAA5CA9E8), Color(0xFFF5D6A2),
-        Color(0xFFE96B43), Color(0xAA8BBCEB), Color(0x002B72B7),
-      ], transform: GradientRotation(motion * 0.12)).createShader(rect);
+      ..shader = SweepGradient(
+        colors: const [
+          Color(0x002B72B7),
+          Color(0xAA5CA9E8),
+          Color(0xFFF5D6A2),
+          Color(0xFFE96B43),
+          Color(0xAA8BBCEB),
+          Color(0x002B72B7),
+        ],
+        transform: GradientRotation(motion * 0.12),
+      ).createShader(rect);
     canvas.drawOval(rect, hot);
+
     final inner = rect.deflate(r * 0.105);
-    canvas.drawOval(inner, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.018
-      ..color = const Color(0xFFFFD8B1).withValues(alpha: rear ? 0.30 : 0.48));
+    canvas.drawOval(
+      inner,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.018
+        ..color = const Color(0xFFFFD8B1)
+            .withValues(alpha: rear ? 0.30 : 0.48),
+    );
   }
 
   @override
