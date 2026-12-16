@@ -591,7 +591,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
               textAlign: TextAlign.center,
               padding: EdgeInsets.all(20),
             ),
-          )),
+          ))),
           if (_dragDelta != Duration.zero)
             Center(child: DecoratedBox(
               decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12)),
@@ -601,7 +601,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
             )),
           if (_touchLocked)
             Positioned(top: 12, right: 12, child: SafeArea(child: IconButton(
-              tooltip: 'Desbloquear tela', onPressed: () => setState(() { _touchLocked = false; _showControls(); }),
+              tooltip: 'Desbloquear tela', onPressed: () { setState(() { _touchLocked = false; _controlsVisible = true; }); _showControls(); },
               icon: const Icon(Icons.lock_rounded, color: Colors.white),
             ))),
           StreamBuilder<String>(
