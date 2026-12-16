@@ -46,8 +46,8 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
 /// remain independent and interactive.
 class _CinematicBackdropPainter extends CustomPainter {
   _CinematicBackdropPainter(Animation<double> flow)
-      : super(repaint: Listenable.merge([flow, catalogGravityMotion])),
-        _flow = flow;
+      : _flow = flow,
+        super(repaint: Listenable.merge([flow, catalogGravityMotion]));
 
   final Animation<double> _flow;
 
