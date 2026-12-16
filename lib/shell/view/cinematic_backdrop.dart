@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Scroll impulses repaint the scene only while the catalogue is moving.
+/// Catalog scroll impulses repaint the gravitational field without a ticker.
 final ValueNotifier<double> catalogGravityMotion = ValueNotifier<double>(0);
 
 class CinematicBackdrop extends StatelessWidget {
@@ -12,13 +12,14 @@ class CinematicBackdrop extends StatelessWidget {
   Widget build(BuildContext context) => RepaintBoundary(
         child: CustomPaint(
           painter: _CinematicBackdropPainter(),
-          child: SizedBox.expand(),
+          child: const SizedBox.expand(),
         ),
       );
 }
 
-/// A restrained, static deep-space composition. It avoids per-frame blur,
-/// particle animation and foreground overlays so catalogues remain responsive.
+/// Lightweight black-hole scene: dark event horizon, bent light and a layered
+/// accretion flow. It is painted behind catalog content and only repaints on
+/// catalog movement; no continuously running animation is used.
 class _CinematicBackdropPainter extends CustomPainter {
   _CinematicBackdropPainter() : super(repaint: catalogGravityMotion);
 
@@ -26,137 +27,123 @@ class _CinematicBackdropPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final bounds = Offset.zero & size;
-    final motion = catalogGravityMotion.value.abs().clamp(0.0, 1.0).toDouble();
-
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF090D18), Color(0xFF050609), Color(0xFF09080B)],
-        ).createShader(bounds),
-    );
-
-    final center = Offset(size.width * 0.50, size.height * 0.43);
-    final scale = math.min(size.width, size.height).toDouble();
-    final radius = scale * 0.205;
-
-    // Two broad, low-contrast nebula pools create depth without hiding artwork.
-    for (final glow in [
-      (Offset(size.width * 0.18, size.height * 0.22), scale * 0.52, const Color(0xFF183B68), 0.10),
-      (Offset(size.width * 0.84, size.height * 0.68), scale * 0.48, const Color(0xFF651C2B), 0.075),
-    ]) {
-      canvas.drawCircle(
-        glow.$1,
-        glow.$2,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [glow.$3.withValues(alpha: glow.$4), Colors.transparent],
-          ).createShader(Rect.fromCircle(center: glow.$1, radius: glow.$2)),
-      );
-    }
-
-    // Sparse fixed stars: no animation, shadows or expensive blur filters.
-    for (var i = 0; i < 34; i++) {
-      final x = ((i * 73 + 19) % 997) / 997 * size.width;
-      final y = ((i * 137 + 41) % 991) / 991 * size.height;
-      final alpha = 0.10 + (i % 4) * 0.035;
-      canvas.drawCircle(
-        Offset(x, y),
-        i % 7 == 0 ? 1.25 : 0.65,
-        Paint()..color = const Color(0xFFB9D7F5).withValues(alpha: alpha),
-      );
-    }
-
-    // Fine gravitational filaments, drawn beneath every catalogue tile.
-    final ray = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF82BFEF).withValues(alpha: 0.035 + motion * 0.025);
-    for (var i = 0; i < 8; i++) {
-      final angle = i * math.pi / 4;
-      final start = Offset(
-        center.dx + math.cos(angle) * size.width * 0.72,
-        center.dy + math.sin(angle) * size.height * 0.72,
-      );
-      final control = Offset(
-        center.dx + math.cos(angle + 0.18) * radius * 2.25,
-        center.dy + math.sin(angle + 0.18) * radius * 1.55,
-      );
-      final end = Offset(
-        center.dx + math.cos(angle + 0.06) * radius * 0.95,
-        center.dy + math.sin(angle + 0.06) * radius * 0.62,
-      );
-      canvas.drawPath(
-        Path()..moveTo(start.dx, start.dy)..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy),
-        ray,
-      );
-    }
-
-    // Black event horizon with a clean, cinematic accretion disc.
-    final disk = Rect.fromCenter(
+    final motion = catalogGravityMotion.value.clamp(-1.0, 1.0).toDouble();
+    final scale = math.min(size.width, size.height);
+    final center = Offset(size.width * 0.50, size.height * 0.40);
+    final r = scale * 0.145;
+    final oval = Rect.fromCenter(
       center: center,
-      width: radius * (3.65 + motion * 0.08),
-      height: radius * 0.92,
-    );
-    canvas.drawOval(
-      disk,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 15
-        ..color = const Color(0xFFE35A4F).withValues(alpha: 0.13),
-    );
-    canvas.drawOval(
-      disk,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5.5
-        ..shader = SweepGradient(
-          colors: const [
-            Color(0x003F8DCE),
-            Color(0x886AB9F0),
-            Color(0xD9F1B47B),
-            Color(0xFFE54850),
-            Color(0x994C8FC8),
-            Color(0x003F8DCE),
-          ],
-        ).createShader(disk),
+      width: r * (4.25 + motion.abs() * 0.08),
+      height: r * 1.08,
     );
 
-    final innerDisk = Rect.fromCenter(
-      center: center,
-      width: radius * 2.55,
-      height: radius * 0.53,
-    );
-    canvas.drawOval(
-      innerDisk,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = const Color(0xFFFFD7B0).withValues(alpha: 0.36),
-    );
-
-    canvas.drawCircle(
-      center,
-      radius * 0.69,
-      Paint()
-        ..shader = RadialGradient(
-          colors: const [Color(0xFF000000), Color(0xFF000000), Color(0xFF02040A)],
-          stops: const [0, 0.82, 1],
-        ).createShader(Rect.fromCircle(center: center, radius: radius * 0.69)),
-    );
-
-    // A subtle vignette keeps the poster artwork legible at the edges.
     canvas.drawRect(
       bounds,
       Paint()
         ..shader = const RadialGradient(
-          colors: [Colors.transparent, Color(0x55000000)],
-          stops: [0.48, 1],
+          center: Alignment(0, -0.15),
+          radius: 1.15,
+          colors: [Color(0xFF101522), Color(0xFF07090F), Color(0xFF030405)],
+          stops: [0, 0.58, 1],
         ).createShader(bounds),
     );
+
+    // Sparse stars, fixed in place to keep scrolling inexpensive.
+    for (var i = 0; i < 42; i++) {
+      final x = ((i * 83 + 31) % 997) / 997 * size.width;
+      final y = ((i * 149 + 17) % 991) / 991 * size.height;
+      canvas.drawCircle(
+        Offset(x, y),
+        i % 9 == 0 ? 1.15 : 0.55,
+        Paint()..color = const Color(0xFFB9D4F2).withValues(alpha: 0.08 + (i % 4) * 0.025),
+      );
+    }
+
+    // Distant, faint matter streaks curve toward the gravitational centre.
+    final streamPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF8AB9E8).withValues(alpha: 0.045 + motion.abs() * 0.025);
+    for (var i = 0; i < 10; i++) {
+      final a = i * math.pi / 5;
+      final start = Offset(center.dx + math.cos(a) * size.width * 0.62,
+          center.dy + math.sin(a) * size.height * 0.56);
+      final control = Offset(center.dx + math.cos(a + 0.55) * r * 2.5,
+          center.dy + math.sin(a + 0.55) * r * 1.45);
+      final end = Offset(center.dx + math.cos(a + 0.12) * r * 1.05,
+          center.dy + math.sin(a + 0.12) * r * 0.60);
+      canvas.drawPath(Path()..moveTo(start.dx, start.dy)..quadraticBezierTo(
+        control.dx, control.dy, end.dx, end.dy), streamPaint);
+    }
+
+    // Rear half of the accretion disc.
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(0, 0, size.width, center.dy));
+    _drawAccretion(canvas, oval, r, motion, rear: true);
+    canvas.restore();
+
+    // Gravitationally lensed photon ring: thin, bright, asymmetric arc.
+    final lens = Rect.fromCenter(center: center.translate(0, -r * 0.015),
+        width: r * 2.18, height: r * 2.18);
+    canvas.drawOval(lens, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.4, r * 0.035)
+      ..shader = SweepGradient(colors: const [
+        Color(0x00FFFFFF), Color(0x99A9D8FF), Color(0xFFE9F4FF),
+        Color(0x88F4A86D), Color(0x00FFFFFF),
+      ], stops: const [0, 0.22, 0.42, 0.68, 1]).createShader(lens));
+
+    // Event horizon and its deep shadow.
+    canvas.drawCircle(center, r * 0.88, Paint()
+      ..shader = RadialGradient(colors: const [
+        Color(0xFF000000), Color(0xFF000000), Color(0xFF010207),
+      ], stops: const [0, 0.88, 1]).createShader(
+        Rect.fromCircle(center: center, radius: r * 0.88)));
+    canvas.drawCircle(center, r * 0.91, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.10
+      ..color = const Color(0xFF020308).withValues(alpha: 0.95));
+
+    // Front half of the disc overlaps the shadow, creating the familiar
+    // lensed "ring above and below" appearance without hiding catalogue tiles.
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(0, center.dy, size.width, size.height));
+    _drawAccretion(canvas, oval, r, motion, rear: false);
+    canvas.restore();
+
+    // Soft edge vignette keeps poster text legible.
+    canvas.drawRect(bounds, Paint()
+      ..shader = const RadialGradient(
+        colors: [Colors.transparent, Color(0x66000000)],
+        stops: [0.42, 1],
+      ).createShader(bounds));
+  }
+
+  void _drawAccretion(Canvas canvas, Rect oval, double r, double motion,
+      {required bool rear}) {
+    final shift = motion * r * 0.025;
+    final rect = oval.shift(Offset(shift, 0));
+    final broad = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * (rear ? 0.28 : 0.34)
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFE36C48).withValues(alpha: rear ? 0.13 : 0.19);
+    canvas.drawOval(rect, broad);
+    final hot = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.075
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(colors: const [
+        Color(0x002B72B7), Color(0xAA5CA9E8), Color(0xFFF5D6A2),
+        Color(0xFFE96B43), Color(0xAA8BBCEB), Color(0x002B72B7),
+      ], transform: GradientRotation(motion * 0.12)).createShader(rect);
+    canvas.drawOval(rect, hot);
+    final inner = rect.deflate(r * 0.105);
+    canvas.drawOval(inner, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.018
+      ..color = const Color(0xFFFFD8B1).withValues(alpha: rear ? 0.30 : 0.48));
   }
 
   @override
