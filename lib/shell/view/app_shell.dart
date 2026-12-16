@@ -95,7 +95,6 @@ class AppShell extends HookWidget {
                 child: ShellChrome(headerHeight: headerHeight, child: child),
               ),
             ),
-            const Positioned.fill(child: CinematicForeground()),
             Positioned(
               top: 0,
               left: 0,

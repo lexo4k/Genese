@@ -33,8 +33,7 @@ class _LaunchExperienceState extends State<LaunchExperience>
     );
     _screenFade = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.0, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeOutCubic)),
+        tween: ConstantTween<double>(1.0),
         weight: 14,
       ),
       TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 62),

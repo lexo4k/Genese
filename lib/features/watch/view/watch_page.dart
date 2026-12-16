@@ -448,8 +448,8 @@ class _Stage extends StatelessWidget {
                 wide ? _wideWidth : _theaterWidth,
               );
         final maxHeight = isCompact
-            ? viewport.height * (cinematic ? 0.86 : _theaterHeight)
-            : viewport.height * (wide ? _wideHeight : _theaterHeight);
+            ? viewport.height * (cinematic ? 0.94 : _theaterHeight)
+            : viewport.height * (wide ? 0.94 : _theaterHeight);
 
         var width = maxWidth;
         var height = width * 9 / 16;

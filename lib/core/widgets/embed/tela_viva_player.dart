@@ -658,7 +658,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                 return const SizedBox.shrink();
               }
               return const Center(
-                child: CircularProgressIndicator(color: Colors.white),
+                child: CircularProgressIndicator(color: Color(0xFFE50920), strokeWidth: 2.6),
               );
             },
           ),

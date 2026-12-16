@@ -142,7 +142,9 @@ class _LoadingViewState extends State<LoadingView>
   @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    return Center(
+    return ColoredBox(
+      color: AppColors.ink,
+      child: Center(
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) {
@@ -185,6 +187,7 @@ class _LoadingViewState extends State<LoadingView>
             ),
           );
         },
+      ),
       ),
     );
   }
