@@ -4,6 +4,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/widgets/poster_card.dart';
+import 'package:telaviva/core/widgets/cinematic_arrival.dart';
 import 'package:telaviva/core/widgets/skeletons.dart';
 import 'package:telaviva/data/models/media_item.dart';
 
@@ -73,10 +74,13 @@ class MediaRow extends HookWidget {
                     itemCount: items.length,
                     separatorBuilder: (_, _) =>
                         const SizedBox(width: Insets.sm),
-                    itemBuilder: (context, index) => PosterCard(
-                      item: items[index],
-                      width: cardWidth,
-                      onTap: () => onSelect(items[index]),
+                    itemBuilder: (context, index) => CinematicArrival(
+                      index: index,
+                      child: PosterCard(
+                        item: items[index],
+                        width: cardWidth,
+                        onTap: () => onSelect(items[index]),
+                      ),
                     ),
                   ),
           ),
