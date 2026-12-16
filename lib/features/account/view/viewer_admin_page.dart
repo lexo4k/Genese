@@ -63,6 +63,7 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
 
   String _statusLabel(Object? value) => switch (value) {
     'trial' => 'Teste grátis',
+    'manual' => 'Liberado manualmente',
     'vip' => 'VIP pago',
     'expired' => 'Expirado',
     _ => 'Indefinido',
@@ -152,7 +153,9 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
                         Text('Status: ${_statusLabel(user['status'])}', style: const TextStyle(color: AppColors.lamp)),
                         Text('Cadastro: ${_date(user['createdAt'])}'),
                         Text('Validade: ${_date(user['vipExpiresAt'])}'),
-                        Text('Pagamentos: $payments'),
+                        Text('Pagamentos confirmados: $payments'),
+                        if ((user['manualGrantCount'] as num? ?? 0) > 0)
+                          Text('Liberações manuais: ${user['manualGrantCount']} · última em ${_date(user['lastManualGrantAt'])}'),
                       ],
                     ),
                     if (user['payments'] is List && (user['payments'] as List).isNotEmpty) ...[

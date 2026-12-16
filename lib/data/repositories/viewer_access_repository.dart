@@ -66,7 +66,9 @@ class ViewerAccessRepository extends ChangeNotifier {
   bool get active => _serverActive &&
       (expiryDate?.isAfter(DateTime.now().toUtc().add(_serverClockOffset)) ?? false);
   bool get passwordRecoveryPending => _passwordRecoveryPending;
-  bool get isTrial => _entitlement?['last_payment_at'] == null;
+  bool get isManualGrant => _entitlement?['access_source'] == 'manual';
+  bool get isTrial => _entitlement?['access_source'] == 'trial' ||
+      (_entitlement?['access_source'] == null && _entitlement?['last_payment_at'] == null);
   bool get isAdmin => email?.toLowerCase() == 'telaviva09@gmail.com';
   bool get hasBillingCustomer => (_entitlement?['stripe_customer_id'] as String?)?.isNotEmpty == true;
   bool get hasSubscription => const ['active', 'trialing', 'past_due', 'incomplete']

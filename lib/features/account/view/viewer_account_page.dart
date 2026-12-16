@@ -255,7 +255,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               : (access.passwordRecoveryPending
                   ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
                   : (_register
-                      ? 'Cada conta recebe 7 dias de acesso grátis, sem cartão.'
+                      ? 'Cada conta recebe 7 dias grátis, sem cartão. Depois, R$ 19,40 por mês (30 dias), somente se você confirmar a assinatura.'
                       : 'Entre com seu e-mail ou telefone e continue de onde parou.')),
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
@@ -501,7 +501,11 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   Widget _accountContent(ViewerAccessRepository access) {
     final expiry = access.expiryDate;
     final expiryText = expiry == null ? 'Não disponível' : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
-    final status = access.active ? (access.isTrial ? 'Teste grátis ativo' : 'VIP ativo') : 'Acesso expirado';
+    final status = access.active
+        ? (access.isManualGrant
+            ? 'Acesso VIP liberado pela equipe TelaViva'
+            : (access.isTrial ? 'Teste grátis ativo' : 'VIP pago ativo'))
+        : 'Acesso expirado';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -583,7 +587,14 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             children: [
               Text(status, style: AppTypography.displayStyle(size: 18, color: access.active ? AppColors.lamp : AppColors.screen)),
               const SizedBox(height: Insets.xs),
-              Text(access.active ? '${access.daysRemaining} dia(s) restante(s)' : 'Seu período de acesso terminou.', style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim)),
+              Text(
+                access.active
+                    ? (access.isManualGrant
+                        ? 'Cortesia ativa · ${access.daysRemaining} dia(s) restante(s)'
+                        : '${access.daysRemaining} dia(s) restante(s)')
+                    : 'Seu período de acesso terminou.',
+                style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
+              ),
               const SizedBox(height: Insets.xs),
               Text('Validade: $expiryText', style: AppTypography.monoStyle(size: 11, color: AppColors.screenDim)),
             ],
@@ -611,6 +622,11 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
                 Text('30 dias de acesso VIP', style: AppTypography.bodyStyle(
                   size: 12, color: AppColors.screenDim,
                 )),
+                const SizedBox(height: Insets.xs),
+                Text(
+                  'Assinatura recorrente: R$ 19,40 a cada 30 dias. A primeira cobrança ocorre ao fim do período grátis ou da cortesia, se você confirmar a assinatura. Sem assinatura confirmada, não há cobrança.',
+                  style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
+                ),
                 const SizedBox(height: Insets.md),
                 FilledButton.icon(
                   onPressed: _busy ? null : () => _openBilling(access),

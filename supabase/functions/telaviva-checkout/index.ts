@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: entitlement, error: entitlementError } = await supabase
     .from("viewer_entitlements")
-    .select("stripe_customer_id,stripe_subscription_id,stripe_subscription_status")
+    .select("stripe_customer_id,stripe_subscription_id,stripe_subscription_status,vip_expires_at,last_payment_at")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -55,6 +55,22 @@ Deno.serve(async (req: Request) => {
   form.set("metadata[user_id]", user.id);
   form.set("subscription_data[metadata][application]", "telaviva");
   form.set("subscription_data[metadata][user_id]", user.id);
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const entitlementExpiry = Math.floor(Date.parse(entitlement.vip_expires_at) / 1000);
+  if (Number.isFinite(entitlementExpiry) && entitlementExpiry > nowSeconds) {
+    // Stripe requires a timestamp trial_end to be at least 48 hours ahead.
+    // If the viewer is in the final 48 hours, preserve access for 48 hours
+    // rather than charging before the current free/manual entitlement expires.
+    form.set(
+      "subscription_data[trial_end]",
+      String(Math.max(entitlementExpiry, nowSeconds + 48 * 60 * 60)),
+    );
+  } else {
+    // The free/manual access has already expired: override the Price's
+    // default seven-day trial so there is no second free period.
+    form.set("subscription_data[trial_end]", "now");
+  }
+  form.set("subscription_data[trial_settings][end_behavior][missing_payment_method]", "cancel");
   form.set("success_url", "https://telaviva.dev.br/account?billing=success");
   form.set("cancel_url", "https://telaviva.dev.br/account?billing=cancelled");
   if (entitlement.stripe_customer_id) {

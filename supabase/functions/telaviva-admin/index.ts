@@ -61,12 +61,13 @@ Deno.serve(async (req: Request) => {
 
     const viewerIds = new Set(ids);
     const viewerUsers = allUsers.filter((entry) => viewerIds.has(entry.id));
-    const [entitlements, payments] = await Promise.all([
+    const [entitlements, payments, grants] = await Promise.all([
       admin.from("viewer_entitlements").select("user_id,trial_started_at,vip_expires_at,last_payment_at").in("user_id", ids),
       admin.from("viewer_payments").select("user_id,amount_minor,currency,status,paid_at,stripe_session_id").in("user_id", ids).order("paid_at", { ascending: false }),
+      admin.from("viewer_admin_grants").select("viewer_user_id,created_at,days_granted").in("viewer_user_id", ids).order("created_at", { ascending: false }),
     ]);
 
-    if (entitlements.error || payments.error) {
+    if (entitlements.error || payments.error || grants.error) {
       return Response.json({ error: "viewer_records_unavailable" }, { status: 502, headers: cors });
     }
 
@@ -78,12 +79,26 @@ Deno.serve(async (req: Request) => {
       list.push(payment);
       byPayments.set(payment.user_id, list);
     }
+    const byGrants = new Map<string, any[]>();
+    for (const grant of grants.data || []) {
+      const list = byGrants.get(grant.viewer_user_id) || [];
+      list.push(grant);
+      byGrants.set(grant.viewer_user_id, list);
+    }
 
     const now = Date.now();
     const users = viewerUsers.map((entry) => {
       const profile: any = byProfile.get(entry.id) || {};
       const entitlement: any = byEntitlement.get(entry.id) || null;
       const expiry = entitlement ? Date.parse(entitlement.vip_expires_at) : 0;
+      const userGrants = byGrants.get(entry.id) || [];
+      const latestGrantAt = userGrants[0]?.created_at
+        ? Date.parse(userGrants[0].created_at)
+        : 0;
+      const lastPaymentAt = entitlement?.last_payment_at
+        ? Date.parse(entitlement.last_payment_at)
+        : 0;
+      const manualGrantIsCurrent = latestGrantAt > lastPaymentAt;
       return {
         id: entry.id,
         name: profile.display_name || entry.user_metadata?.full_name || "",
@@ -93,7 +108,11 @@ Deno.serve(async (req: Request) => {
         trialStartedAt: entitlement?.trial_started_at || null,
         vipExpiresAt: entitlement?.vip_expires_at || null,
         lastPaymentAt: entitlement?.last_payment_at || null,
-        status: expiry > now ? (entitlement?.last_payment_at ? "vip" : "trial") : "expired",
+        status: expiry > now
+          ? (manualGrantIsCurrent ? "manual" : (entitlement?.last_payment_at ? "vip" : "trial"))
+          : "expired",
+        manualGrantCount: userGrants.length,
+        lastManualGrantAt: userGrants[0]?.created_at || null,
         payments: byPayments.get(entry.id) || [],
       };
     });

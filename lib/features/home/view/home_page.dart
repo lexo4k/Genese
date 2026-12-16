@@ -63,9 +63,8 @@ class HomeView extends StatelessWidget {
             // to nothing when it doesn't, so it needs no wrapper here — a
             // wrapper would leave an empty band that pushes the first row down.
             const SliverToBoxAdapter(child: ContinueWatchingRow()),
-            const SliverToBoxAdapter(child: TopTenRow()),
-            const SliverToBoxAdapter(child: UpcomingRow()),
             const SliverToBoxAdapter(child: RecommendedRow()),
+            const SliverToBoxAdapter(child: TopTenRow()),
             SliverPadding(
               padding: const EdgeInsets.only(top: Insets.xl),
               sliver: SliverList.separated(
@@ -87,6 +86,7 @@ class HomeView extends StatelessWidget {
                 },
               ),
             ),
+            const SliverToBoxAdapter(child: UpcomingRow()),
             const SliverAppFooter(),
           ],
         );

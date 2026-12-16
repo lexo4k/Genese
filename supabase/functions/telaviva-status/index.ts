@@ -34,6 +34,32 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "viewer_entitlement_missing" }, { status: 403, headers: cors });
   }
 
+  const { data: manualGrants, error: grantsError } = await admin
+    .from("viewer_admin_grants")
+    .select("created_at,days_granted")
+    .eq("viewer_user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (grantsError) {
+    return Response.json({ error: "viewer_grants_unavailable" }, { status: 502, headers: cors });
+  }
+
+  const latestGrantAt = manualGrants?.[0]?.created_at
+    ? Date.parse(manualGrants[0].created_at)
+    : 0;
+  const lastPaymentAt = entitlement.last_payment_at
+    ? Date.parse(entitlement.last_payment_at)
+    : 0;
+  const accessSource = latestGrantAt > lastPaymentAt
+    ? "manual"
+    : (entitlement.last_payment_at ? "paid" : "trial");
+  const visibleEntitlement = {
+    ...entitlement,
+    access_source: accessSource,
+    manual_grant_at: manualGrants?.[0]?.created_at || null,
+  };
+
   const expiresAt = Date.parse(entitlement.vip_expires_at);
   return Response.json({
     user: {
@@ -42,7 +68,7 @@ Deno.serve(async (req: Request) => {
       phone: user.phone || null,
       displayName: user.user_metadata?.full_name || "",
     },
-    entitlement,
+    entitlement: visibleEntitlement,
     active: Number.isFinite(expiresAt) && expiresAt > Date.now(),
     serverTime: new Date().toISOString(),
   }, { headers: cors });
