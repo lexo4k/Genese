@@ -26,7 +26,7 @@ class _CinematicBackdropPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final bounds = Offset.zero & size;
-    final motion = catalogGravityMotion.value.abs().clamp(0.0, 1.0);
+    final motion = catalogGravityMotion.value.abs().clamp(0.0, 1.0).toDouble();
 
     canvas.drawRect(
       bounds,
@@ -39,7 +39,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     );
 
     final center = Offset(size.width * 0.50, size.height * 0.43);
-    final scale = math.min(size.width, size.height);
+    final scale = math.min(size.width, size.height).toDouble();
     final radius = scale * 0.205;
 
     // Two broad, low-contrast nebula pools create depth without hiding artwork.
