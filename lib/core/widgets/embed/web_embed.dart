@@ -61,7 +61,7 @@ class WebEmbed extends StatelessWidget {
     return PlaybackAddressKind.unknownHttp;
   }
 
-  static bool _isSupportedProviderEmbed(String value) {
+  static bool isSupportedProviderEmbed(String value) {
     final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
     const allowed = {'myembed.biz', 'streambetter.me', 'bingeapi.st'};
     return allowed.any((domain) => host == domain || host.endsWith('.$domain'));
@@ -93,7 +93,7 @@ class WebEmbed extends StatelessWidget {
         return const _SourceDiagnostic(title:'Protocolo não disponível no navegador',
           detail:'Este protocolo requer o mecanismo nativo do TelaViva. Abra a versão Android para tentar reproduzi-lo.');
       case PlaybackAddressKind.providerPage:
-        if (_isSupportedProviderEmbed(url)) {
+        if (isSupportedProviderEmbed(url)) {
           return impl.buildEmbed(url, onPlaybackError: onPlaybackError);
         }
         return const _SourceDiagnostic(
