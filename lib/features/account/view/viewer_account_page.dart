@@ -255,7 +255,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               : (access.passwordRecoveryPending
                   ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
                   : (_register
-                      ? 'Cada conta recebe 7 dias grátis, sem cartão. Depois, R$ 19,40 por mês (30 dias), somente se você confirmar a assinatura.'
+                      ? 'Cada conta recebe 7 dias grátis, sem cartão. Depois, R\$ 19,40 por mês (30 dias), somente se você confirmar a assinatura.'
                       : 'Entre com seu e-mail ou telefone e continue de onde parou.')),
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
@@ -624,7 +624,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
                 )),
                 const SizedBox(height: Insets.xs),
                 Text(
-                  'Assinatura recorrente: R$ 19,40 a cada 30 dias. A primeira cobrança ocorre ao fim do período grátis ou da cortesia, se você confirmar a assinatura. Sem assinatura confirmada, não há cobrança.',
+                  'Assinatura recorrente: R\$ 19,40 a cada 30 dias. A primeira cobrança ocorre ao fim do período grátis ou da cortesia, se você confirmar a assinatura. Sem assinatura confirmada, não há cobrança.',
                   style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
                 ),
                 const SizedBox(height: Insets.md),
