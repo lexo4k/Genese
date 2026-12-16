@@ -77,6 +77,9 @@ class _CinematicBackdropPainter extends CustomPainter {
         ).createShader(bounds),
     );
 
+    _drawNebulae(canvas, size, _flow.value);
+    _drawMeteors(canvas, size, _flow.value);
+
     // Sparse fixed stars keep the scene inexpensive to render.
     for (var i = 0; i < 42; i++) {
       final x = ((i * 83 + 31) % 997) / 997 * size.width;
@@ -159,6 +162,69 @@ class _CinematicBackdropPainter extends CustomPainter {
           stops: [0.42, 1],
         ).createShader(bounds),
     );
+  }
+
+  void _drawNebulae(Canvas canvas, Size size, double time) {
+    final clouds = <({double x, double y, double w, double h, double phase, Color color})>[
+      (x: 0.18, y: 0.22, w: 0.54, h: 0.30, phase: 0.00, color: const Color(0xFF315A91)),
+      (x: 0.82, y: 0.30, w: 0.62, h: 0.34, phase: 0.31, color: const Color(0xFF713C78)),
+      (x: 0.24, y: 0.76, w: 0.68, h: 0.32, phase: 0.58, color: const Color(0xFF245C72)),
+      (x: 0.78, y: 0.82, w: 0.52, h: 0.28, phase: 0.79, color: const Color(0xFF78452F)),
+    ];
+    for (final cloud in clouds) {
+      final phase = (time + cloud.phase) * math.pi * 2;
+      final rect = Rect.fromCenter(
+        center: Offset(
+          (cloud.x + math.sin(phase) * 0.035) * size.width,
+          (cloud.y + math.cos(phase * 0.73) * 0.025) * size.height,
+        ),
+        width: size.width * cloud.w,
+        height: size.height * cloud.h,
+      );
+      canvas.drawOval(
+        rect,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              cloud.color.withValues(alpha: 0.105),
+              cloud.color.withValues(alpha: 0.045),
+              Colors.transparent,
+            ],
+            stops: const [0.0, 0.52, 1.0],
+          ).createShader(rect),
+      );
+    }
+  }
+
+  void _drawMeteors(Canvas canvas, Size size, double time) {
+    for (var i = 0; i < 5; i++) {
+      final phase = (time * 1.7 + i * 0.213) % 1.0;
+      final start = Offset(
+        (0.08 + i * 0.197 + phase * 0.34) * size.width,
+        ((i * 0.173 + phase * 0.30) % 0.78) * size.height,
+      );
+      final end = start + Offset(-size.width * 0.045, size.height * 0.025);
+      final alpha = (math.sin(phase * math.pi) * 0.58).clamp(0.0, 0.58);
+      if (alpha < 0.025) continue;
+      canvas.drawLine(
+        start,
+        end,
+        Paint()
+          ..strokeWidth = 1.15
+          ..strokeCap = StrokeCap.round
+          ..shader = LinearGradient(
+            colors: [
+              const Color(0x00D9EEFF),
+              const Color(0xFFD9EEFF).withValues(alpha: alpha),
+            ],
+          ).createShader(Rect.fromPoints(start, end)),
+      );
+      canvas.drawCircle(
+        start,
+        1.25,
+        Paint()..color = const Color(0xFFEAF6FF).withValues(alpha: alpha),
+      );
+    }
   }
 
   void _drawIncomingLight(
