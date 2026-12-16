@@ -1,0 +1,135 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+/// Subtle animated cinematic texture behind catalog content. It stays dark
+/// enough for poster art and text to remain the visual focus.
+class CinematicBackdrop extends StatefulWidget {
+  const CinematicBackdrop({super.key});
+
+  @override
+  State<CinematicBackdrop> createState() => _CinematicBackdropState();
+}
+
+class _CinematicBackdropState extends State<CinematicBackdrop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 28),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _motion,
+          builder: (context, _) => CustomPaint(
+            painter: _CinematicBackdropPainter(_motion.value),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+}
+
+class _CinematicBackdropPainter extends CustomPainter {
+  const _CinematicBackdropPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0D0E13), Color(0xFF080809), Color(0xFF090A0E)],
+        ).createShader(bounds),
+    );
+
+    final drift = math.sin(progress * math.pi * 2);
+    final redCenter = Offset(
+      size.width * (0.12 + progress * 0.24),
+      size.height * (0.22 + drift * 0.035),
+    );
+    canvas.drawCircle(
+      redCenter,
+      size.width * 0.58,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFE50920).withValues(alpha: 0.055),
+            const Color(0xFFE50920).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(
+          center: redCenter,
+          radius: size.width * 0.58,
+        )),
+    );
+
+    final blueCenter = Offset(
+      size.width * (0.9 - progress * 0.18),
+      size.height * 0.72,
+    );
+    canvas.drawCircle(
+      blueCenter,
+      size.width * 0.48,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF5476A8).withValues(alpha: 0.035),
+            const Color(0xFF5476A8).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(
+          center: blueCenter,
+          radius: size.width * 0.48,
+        )),
+    );
+
+    final gridPaint = Paint()
+      ..color = const Color(0xFFB8C2D8).withValues(alpha: 0.018)
+      ..strokeWidth = 1;
+    const spacing = 56.0;
+    for (var x = 0.0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+
+    final sweepY = size.height * (0.18 + progress * 0.64);
+    final sweepPaint = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          Colors.transparent,
+          const Color(0xFFE50920).withValues(alpha: 0.035),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromLTWH(0, sweepY, size.width, 2));
+    canvas.drawRect(Rect.fromLTWH(0, sweepY, size.width, 1.2), sweepPaint);
+
+    final vignette = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.transparent,
+          const Color(0xFF030304).withValues(alpha: 0.34),
+        ],
+        stops: const [0.48, 1],
+      ).createShader(bounds);
+    canvas.drawRect(bounds, vignette);
+  }
+
+  @override
+  bool shouldRepaint(_CinematicBackdropPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
