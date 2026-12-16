@@ -138,6 +138,59 @@ class _CinematicBackdropPainter extends CustomPainter {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
     }
 
+    // Thin red/blue energy beams move behind the catalogue, never over content.
+    final beamPhase = progress * math.pi * 2;
+    final beamPaint = Paint()
+      ..strokeWidth = 1.1
+      ..style = PaintingStyle.stroke;
+    final blueBeamX = size.width * (0.12 + ((progress * 1.35) % 1.0) * 0.76);
+    final redBeamX = size.width * (0.88 - ((progress * 1.1) % 1.0) * 0.72);
+    beamPaint.color = const Color(0xFF55BFFF).withValues(alpha: 0.10);
+    canvas.drawLine(
+      Offset(blueBeamX - size.width * 0.18, 0),
+      Offset(blueBeamX + size.width * 0.12, size.height),
+      beamPaint,
+    );
+    beamPaint.color = const Color(0xFFE50920).withValues(alpha: 0.085);
+    canvas.drawLine(
+      Offset(redBeamX + size.width * 0.16, 0),
+      Offset(redBeamX - size.width * 0.14, size.height),
+      beamPaint,
+    );
+
+    // Brief, restrained lightning filaments pulse at the edges of the scene.
+    final flash = math.pow(
+      math.max(0.0, math.sin(beamPhase * 2.0 + 0.8)),
+      12,
+    ).toDouble();
+    if (flash > 0.025) {
+      final boltPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.15
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFF9EDBFF).withValues(alpha: flash * 0.48)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+      final bolt = Path()
+        ..moveTo(size.width * 0.08, size.height * 0.12)
+        ..lineTo(size.width * 0.13, size.height * 0.22)
+        ..lineTo(size.width * 0.095, size.height * 0.29)
+        ..lineTo(size.width * 0.17, size.height * 0.40)
+        ..lineTo(size.width * 0.14, size.height * 0.49);
+      canvas.drawPath(bolt, boltPaint);
+      final redBoltPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFFF5266).withValues(alpha: flash * 0.32)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+      final redBolt = Path()
+        ..moveTo(size.width * 0.91, size.height * 0.54)
+        ..lineTo(size.width * 0.86, size.height * 0.64)
+        ..lineTo(size.width * 0.90, size.height * 0.72)
+        ..lineTo(size.width * 0.82, size.height * 0.84);
+      canvas.drawPath(redBolt, redBoltPaint);
+    }
+
     final sweepY = size.height * (0.18 + progress * 0.64);
     final sweepPaint = Paint()
       ..shader = LinearGradient(
