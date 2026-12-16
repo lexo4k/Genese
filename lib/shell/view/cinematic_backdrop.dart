@@ -342,3 +342,164 @@ class _CinematicBackdropPainter extends CustomPainter {
   bool shouldRepaint(_CinematicBackdropPainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.gravityMotion != gravityMotion;
 }
+
+/// Foreground lens layer: keeps the black hole visible over large hero artwork
+/// while remaining non-interactive. The catalogue remains fully usable.
+class CinematicForeground extends StatefulWidget {
+  const CinematicForeground({super.key});
+
+  @override
+  State<CinematicForeground> createState() => _CinematicForegroundState();
+}
+
+class _CinematicForegroundState extends State<CinematicForeground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 18),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_controller, catalogGravityMotion]),
+            builder: (context, _) => CustomPaint(
+              painter: _CinematicForegroundPainter(
+                _controller.value,
+                catalogGravityMotion.value,
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+}
+
+class _CinematicForegroundPainter extends CustomPainter {
+  const _CinematicForegroundPainter(this.progress, this.gravity);
+
+  final double progress;
+  final double gravity;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final center = Offset(size.width * 0.5, size.height * 0.51);
+    final radius = math.min(size.width, size.height) * 0.17;
+    final pulse = 1 + math.sin(progress * math.pi * 2) * 0.025;
+    final outer = Rect.fromCenter(
+      center: center,
+      width: radius * 4.1 * pulse,
+      height: radius * 1.28,
+    );
+
+    // Luminous gravitational lens, intentionally visible over the hero image.
+    canvas.drawOval(
+      outer,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 18
+        ..shader = SweepGradient(
+          transform: GradientRotation(progress * math.pi * 2 + gravity * 0.65),
+          colors: const [
+            Color(0x003A9FFF),
+            Color(0xCC8ADFFF),
+            Color(0xD9FFFFFF),
+            Color(0xE8F04459),
+            Color(0x99FFB36B),
+            Color(0x003A9FFF),
+          ],
+        ).createShader(outer)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
+    );
+    final inner = Rect.fromCenter(
+      center: center,
+      width: radius * 2.65,
+      height: radius * 0.76,
+    );
+    canvas.drawOval(
+      inner,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = const Color(0xFFFFE4C8).withValues(alpha: 0.78)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+
+    // Event horizon remains a true black void with a narrow glowing rim.
+    canvas.drawCircle(
+      center,
+      radius * 0.60,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF000000),
+            const Color(0xFF000000),
+            const Color(0xFF05070B).withValues(alpha: 0.88),
+            Colors.transparent,
+          ],
+          stops: const [0, 0.72, 0.88, 1],
+        ).createShader(Rect.fromCircle(center: center, radius: radius * 0.78)),
+    );
+
+    // Polar jets and bent light streaks intensify with a swipe.
+    final energy = 0.32 + gravity.abs() * 0.42;
+    final jet = Paint()
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF8EDBFF).withValues(alpha: energy)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+    canvas.drawLine(
+      Offset(center.dx, center.dy - radius * 0.55),
+      Offset(center.dx, center.dy - radius * 2.2),
+      jet,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy + radius * 0.55),
+      Offset(center.dx, center.dy + radius * 2.2),
+      jet,
+    );
+    final stream = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFFB8E8FF).withValues(alpha: energy * 0.8)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.8);
+    for (var i = 0; i < 24; i++) {
+      final angle = i * math.pi / 12 + progress * math.pi * 1.4 + gravity * 0.5;
+      final start = Offset(
+        center.dx + math.cos(angle) * radius * 2.05,
+        center.dy + math.sin(angle) * radius * 1.42,
+      );
+      final control = Offset(
+        center.dx + math.cos(angle + 0.3) * radius * 1.08,
+        center.dy + math.sin(angle + 0.3) * radius * 0.78,
+      );
+      final end = Offset(
+        center.dx + math.cos(angle + 0.12) * radius * 0.62,
+        center.dy + math.sin(angle + 0.12) * radius * 0.48,
+      );
+      canvas.drawPath(
+        Path()..moveTo(start.dx, start.dy)..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy),
+        stream,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CinematicForegroundPainter old) =>
+      old.progress != progress || old.gravity != gravity;
+}
