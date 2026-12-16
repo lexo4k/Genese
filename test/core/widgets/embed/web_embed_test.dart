@@ -25,6 +25,22 @@ void main() {
       );
     });
 
+    test('allows only the configured provider domains to be embedded', () {
+      for (final url in [
+        'https://myembed.biz/embed/123',
+        'https://streambetter.me/title/123',
+        'https://player.streambetter.me/watch/123',
+        'https://bingeapi.st/title/123',
+        'https://embed.bingeapi.st/watch/123',
+      ]) {
+        expect(WebEmbed.isSupportedProviderEmbed(url), isTrue, reason: url);
+      }
+      expect(
+        WebEmbed.isSupportedProviderEmbed('https://untrusted.example/watch/123'),
+        isFalse,
+      );
+    });
+
     test('keeps direct HLS and MP4 URLs on the direct media route', () {
       expect(
         WebEmbed.classify('https://cdn.example.com/video/master.m3u8'),
