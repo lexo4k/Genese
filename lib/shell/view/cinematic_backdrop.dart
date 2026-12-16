@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Persistent central black-hole scene. Scroll gestures feed the gravity field
-/// so energy reacts while catalog cards remain in the foreground.
+/// Persistent black-hole scene and animated foreground lens. Scroll gestures
+/// feed the gravity field so the catalogue visibly reacts to movement.
 final ValueNotifier<double> catalogGravityMotion = ValueNotifier<double>(0);
 
 class CinematicBackdrop extends StatefulWidget {
