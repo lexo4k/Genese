@@ -57,13 +57,14 @@ class _CinematicBackdropPainter extends CustomPainter {
     final bounds = Offset.zero & size;
     final motion = catalogGravityMotion.value.clamp(-1.0, 1.0).toDouble();
     final scale = math.min(size.width, size.height);
-    final center = Offset(size.width * 0.50, size.height * 0.40);
-    // Larger horizon and lensing ring than the previous version.
-    final r = scale * 0.19;
+    // Match the supplied composition: the dark core sits left of centre,
+    // with a broad diagonal accretion disc spanning almost the full frame.
+    final center = Offset(size.width * 0.405, size.height * 0.475);
+    final r = scale * 0.125;
     final oval = Rect.fromCenter(
       center: center,
-      width: math.max(r * (4.25 + motion.abs() * 0.08), size.width * 0.86),
-      height: r * 1.08,
+      width: size.width * 1.12,
+      height: r * 2.45,
     );
 
     canvas.drawRect(
@@ -96,14 +97,17 @@ class _CinematicBackdropPainter extends CustomPainter {
     }
 
     _drawIncomingLight(canvas, size, center, r, _flow.value);
-    // Blue relativistic jets are drawn behind the event horizon so they
-    // emerge from both poles and disappear naturally behind the black core.
+
+    // A narrow, bright relativistic beam crosses the disc on its polar axis.
     _drawRelativisticJets(canvas, size, center, r, _flow.value);
 
-    // Rear half of the accretion disc.
+    // The accretion plane is visibly tilted, not a flat horizontal oval.
+    // Rotate the entire plasma structure around the event horizon.
     canvas.save();
-    canvas.clipRect(Rect.fromLTRB(0, 0, size.width, center.dy));
-    _drawAccretion(canvas, oval, r, motion, _flow.value, rear: true);
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(0.34);
+    canvas.translate(-center.dx, -center.dy);
+    _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false);
     canvas.restore();
 
     // Gravitationally lensed photon ring.
@@ -153,11 +157,6 @@ class _CinematicBackdropPainter extends CustomPainter {
         ..color = const Color(0xFF020308).withValues(alpha: 0.95),
     );
 
-    // Front half of the disc.
-    canvas.save();
-    canvas.clipRect(Rect.fromLTRB(0, center.dy, size.width, size.height));
-    _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false);
-    canvas.restore();
     _drawAccretionDebris(canvas, size, center, r, _flow.value);
 
     // Vignette protects poster and title legibility around screen edges.
@@ -337,7 +336,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     Canvas canvas, Size size, Offset center, double radius, double time,
   ) {
     // The reference image has a diagonal blue polar jet crossing the disc.
-    final angle = 1.08;
+    final angle = 1.12;
     final axis = Offset(math.cos(angle), math.sin(angle));
     final pulse = 0.82 + 0.18 * math.sin(time * math.pi * 4);
     for (final sign in [-1.0, 1.0]) {
@@ -428,7 +427,7 @@ class _CinematicBackdropPainter extends CustomPainter {
 
     final hot = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.095
+      ..strokeWidth = r * 0.13
       ..strokeCap = StrokeCap.round
       ..shader = SweepGradient(
         colors: const [
@@ -443,20 +442,20 @@ class _CinematicBackdropPainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawOval(rect, hot);
 
-    // Independent plasma filaments rotate continuously around the horizon.
-    for (var band = 0; band < 3; band++) {
-      final bandRect = rect.deflate(r * (0.035 + band * 0.055));
+    // Layered turbulent plasma bands create a thick, irregular luminous disc.
+    for (var band = 0; band < 5; band++) {
+      final bandRect = rect.deflate(r * (0.025 + band * 0.035));
       final phase = time * math.pi * 2 * (band.isEven ? 1.0 : -0.72) + band * math.pi * 0.72;
       final bandPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = r * (0.018 - band * 0.003)
+        ..strokeWidth = r * (0.030 - band * 0.003)
         ..shader = SweepGradient(
           transform: GradientRotation(phase),
           colors: const [Color(0x00A9D8FF), Color(0x887FC7FF), Color(0xDDF7E3C1), Color(0x99FF784D), Color(0x007FC7FF)],
           stops: const [0.0, 0.24, 0.43, 0.66, 1.0],
         ).createShader(bandRect);
-      canvas.drawArc(bandRect, phase * 0.23 + band * 1.1, math.pi * (0.38 + band * 0.08), false, bandPaint);
+      canvas.drawArc(bandRect, phase * 0.23 + band * 1.1, math.pi * (0.58 + band * 0.06), false, bandPaint);
     }
 
     final inner = rect.deflate(r * 0.105);
