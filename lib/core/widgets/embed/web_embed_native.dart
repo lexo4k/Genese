@@ -163,7 +163,62 @@ class _NativeWebEmbedState extends State<_NativeWebEmbed> {
     await _configuration;
     if (!mounted) return;
 
-    if (_isDirectVideoUrl(url)) {
+    if (_isYouTubeEmbed(url)) {
+      final parsed = Uri.parse(url);
+      final embedUrl = parsed.replace(queryParameters: {
+        ...parsed.queryParameters,
+        'enablejsapi': '1',
+        'controls': '0',
+        'playsinline': '1',
+        'autoplay': '0',
+        'origin': 'https://lexo4k.github.io',
+      });
+      final safeUrl = _escapeHtml(embedUrl.toString());
+      await _controller.loadHtmlString('''
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}html,body,#player{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+#player{position:relative;color:#fff;font:14px system-ui,sans-serif}
+#stage{position:absolute;inset:0;background:#000}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#brand{position:absolute;top:14px;left:14px;padding:7px 11px;border-radius:20px;background:#0009;font-size:10px;font-weight:800;letter-spacing:2px;pointer-events:none}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:1px solid #ffffff66;background:#0008;color:#fff;font-size:30px}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#08090be8,#08090bb8)}
+button{color:#fff;background:#1b1b1bcc;border:1px solid #ffffff30;border-radius:9px;padding:10px 14px;font-weight:700}
+#player.hidden #brand,#player.hidden #center,#player.hidden #bar{opacity:0;pointer-events:none;transition:opacity .2s}
+#player.hidden{cursor:none}
+</style>
+</head>
+<body>
+<div id="player">
+ <div id="stage"><iframe id="stream" src="$safeUrl" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+ <div id="brand">TELAVIVA · AO VIVO</div>
+ <button id="center" aria-label="Reproduzir ou pausar">▶</button>
+ <div id="bar"><span>Transmissão ao vivo</span><button id="full">Tela cheia</button></div>
+</div>
+<script>
+(function(){
+ const player=document.getElementById('player'),frame=document.getElementById('stream');
+ const center=document.getElementById('center');let playing=false,timer=null;
+ function command(name){frame.contentWindow.postMessage(JSON.stringify({event:'command',func:name,args:[]}), '*');}
+ function show(){player.classList.remove('hidden');if(timer)clearTimeout(timer);if(playing)timer=setTimeout(()=>player.classList.add('hidden'),4000);}
+ function toggle(){if(player.classList.contains('hidden'))show();else{if(timer)clearTimeout(timer);player.classList.add('hidden');}}
+ function sync(){center.textContent=playing?'Ⅱ':'▶';center.setAttribute('aria-label',playing?'Pausar':'Reproduzir');}
+ function togglePlay(){playing=!playing;command(playing?'playVideo':'pauseVideo');sync();show();}
+ document.getElementById('stage').addEventListener('click',toggle);
+ center.addEventListener('click',e=>{e.stopPropagation();togglePlay();});
+ document.getElementById('full').addEventListener('click',e=>{e.stopPropagation();if(document.fullscreenElement)document.exitFullscreen();else player.requestFullscreen?.();show();});
+ document.addEventListener('keydown',e=>{if(e.key===' '||e.key==='k'){e.preventDefault();togglePlay();}});
+ show();
+})();
+</script>
+</body>
+</html>
+''', baseUrl: 'https://lexo4k.github.io/Genese/');
+    } else if (_isDirectVideoUrl(url)) {
       final safeUrl = _escapeHtml(url);
       await _controller.loadHtmlString('''
 <!doctype html>
@@ -229,6 +284,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
         controller: _controller,
         key: ValueKey(widget.url),
       );
+}
+
+bool _isYouTubeEmbed(String value) {
+  final uri = Uri.tryParse(value);
+  final host = uri?.host.toLowerCase() ?? '';
+  return (host == 'youtube.com' || host.endsWith('.youtube.com') ||
+          host == 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com')) &&
+      (uri?.path.startsWith('/embed/') ?? false);
 }
 
 bool _isDirectVideoUrl(String value) {
