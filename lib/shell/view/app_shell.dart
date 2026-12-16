@@ -268,7 +268,7 @@ class _RailLink extends HookWidget {
       onEnter: (_) => hovered.value = true,
       onExit: (_) => hovered.value = false,
       child: InkWell(
-        onTap: () => context.go(destination.path),
+        onTap: () => Router.neglect(context, () => context.go(destination.path)),
         borderRadius: BorderRadius.circular(Radii.sm),
         child: Padding(
           padding: const EdgeInsets.symmetric(
