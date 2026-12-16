@@ -42,6 +42,50 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "invalid_payload" }, { status: 400 });
   }
 
+  if (event.type === "invoice.paid") {
+    const invoice = event.data?.object;
+    const rawSubscription = invoice?.subscription ||
+      invoice?.parent?.subscription_details?.subscription || null;
+    const subscriptionId = typeof rawSubscription === "string"
+      ? rawSubscription
+      : rawSubscription?.id || null;
+    if (!subscriptionId || typeof invoice?.id !== "string") {
+      return Response.json({ received: true, ignored: true });
+    }
+    const amountPaid = invoice.amount_paid;
+    const currency = typeof invoice.currency === "string" ? invoice.currency.toLowerCase() : "";
+    if (typeof amountPaid !== "number" || amountPaid <= 0 || currency !== "brl") {
+      return Response.json({ received: true, ignored: true });
+    }
+    const { data: entitlement, error: entitlementError } = await admin
+      .from("viewer_entitlements")
+      .select("user_id")
+      .eq("stripe_subscription_id", subscriptionId)
+      .maybeSingle();
+    if (entitlementError) {
+      console.error("TelaViva invoice lookup failed", entitlementError.code || entitlementError.message);
+      return Response.json({ error: "invoice_owner_lookup_failed" }, { status: 500 });
+    }
+    if (!entitlement?.user_id) return Response.json({ received: true, ignored: true });
+
+    const paidAt = typeof invoice.status_transitions?.paid_at === "number"
+      ? new Date(invoice.status_transitions.paid_at * 1000).toISOString()
+      : new Date(event.created * 1000).toISOString();
+    const { data, error } = await admin.rpc("record_telaviva_subscription_payment", {
+      p_invoice_id: invoice.id,
+      p_subscription_id: subscriptionId,
+      p_user_id: entitlement.user_id,
+      p_amount_minor: amountPaid,
+      p_currency: currency,
+      p_paid_at: paidAt,
+    });
+    if (error) {
+      console.error("TelaViva invoice payment record failed", error.code || error.message);
+      return Response.json({ error: "invoice_payment_record_failed" }, { status: 500 });
+    }
+    return Response.json({ received: true, recorded: data === true });
+  }
+
   const supported = new Set([
     "customer.subscription.created",
     "customer.subscription.updated",
