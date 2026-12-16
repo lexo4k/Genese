@@ -22,7 +22,7 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
     // A single lightweight loop drives the incoming matter and light streams.
     _flow = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 12),
+      duration: const Duration(seconds: 20),
     )..repeat();
   }
 
@@ -59,12 +59,12 @@ class _CinematicBackdropPainter extends CustomPainter {
     final scale = math.min(size.width, size.height);
     // Match the supplied composition: the dark core sits left of centre,
     // with a broad diagonal accretion disc spanning almost the full frame.
-    final center = Offset(size.width * 0.405, size.height * 0.475);
+    final center = Offset(size.width * 0.405, size.height * 0.465);
     final r = scale * 0.125;
     final oval = Rect.fromCenter(
       center: center,
       width: size.width * 1.12,
-      height: r * 2.45,
+      height: r * 3.05,
     );
 
     canvas.drawRect(
@@ -73,7 +73,7 @@ class _CinematicBackdropPainter extends CustomPainter {
         ..shader = const RadialGradient(
           center: Alignment(0, -0.15),
           radius: 1.15,
-          colors: [Color(0xFF17243A), Color(0xFF090D19), Color(0xFF020308)],
+          colors: [Color(0xFF17243A), Color(0xFF080B16), Color(0xFF010205)],
           stops: [0, 0.58, 1],
         ).createShader(bounds),
     );
@@ -105,7 +105,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     // Rotate the entire plasma structure around the event horizon.
     canvas.save();
     canvas.translate(center.dx, center.dy);
-    canvas.rotate(0.34);
+    canvas.rotate(0.39);
     canvas.translate(-center.dx, -center.dy);
     _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false);
     canvas.restore();
@@ -443,19 +443,44 @@ class _CinematicBackdropPainter extends CustomPainter {
     canvas.drawOval(rect, hot);
 
     // Layered turbulent plasma bands create a thick, irregular luminous disc.
-    for (var band = 0; band < 5; band++) {
-      final bandRect = rect.deflate(r * (0.025 + band * 0.035));
+    for (var band = 0; band < 7; band++) {
+      final bandRect = rect.deflate(r * (0.018 + band * 0.027));
       final phase = time * math.pi * 2 * (band.isEven ? 1.0 : -0.72) + band * math.pi * 0.72;
       final bandPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = r * (0.030 - band * 0.003)
+        ..strokeWidth = r * (0.026 - band * 0.002)
         ..shader = SweepGradient(
           transform: GradientRotation(phase),
           colors: const [Color(0x00A9D8FF), Color(0x887FC7FF), Color(0xDDF7E3C1), Color(0x99FF784D), Color(0x007FC7FF)],
           stops: const [0.0, 0.24, 0.43, 0.66, 1.0],
         ).createShader(bandRect);
-      canvas.drawArc(bandRect, phase * 0.23 + band * 1.1, math.pi * (0.58 + band * 0.06), false, bandPaint);
+      canvas.drawArc(bandRect, phase * 0.23 + band * 1.1, math.pi * (0.66 + band * 0.045), false, bandPaint);
+    }
+
+    // Thin, offset plasma filaments rotate at different rates to create
+    // visible turbulent flow rather than a static glowing ring.
+    for (var filament = 0; filament < 11; filament++) {
+      final inset = r * (0.10 + (filament % 4) * 0.055);
+      final filamentRect = rect.deflate(inset);
+      final phase = time * math.pi * 2 * (filament.isEven ? 1.0 : -0.63) + filament * 0.91;
+      final start = phase + filament * 0.42;
+      final sweep = math.pi * (0.16 + (filament % 5) * 0.055);
+      final alpha = 0.18 + (filament % 3) * 0.09;
+      canvas.drawArc(
+        filamentRect,
+        start,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = r * (0.010 + (filament % 3) * 0.004)
+          ..color = (filament % 3 == 0
+                  ? const Color(0xFFFFE4C0)
+                  : const Color(0xFF9BCFFF))
+              .withValues(alpha: alpha),
+      );
     }
 
     final inner = rect.deflate(r * 0.105);
