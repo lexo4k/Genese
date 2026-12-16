@@ -96,6 +96,9 @@ class _CinematicBackdropPainter extends CustomPainter {
     }
 
     _drawIncomingLight(canvas, size, center, r, _flow.value);
+    // Blue relativistic jets are drawn behind the event horizon so they
+    // emerge from both poles and disappear naturally behind the black core.
+    _drawRelativisticJets(canvas, size, center, r, _flow.value);
 
     // Rear half of the accretion disc.
     canvas.save();
@@ -155,6 +158,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     canvas.clipRect(Rect.fromLTRB(0, center.dy, size.width, size.height));
     _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false);
     canvas.restore();
+    _drawAccretionDebris(canvas, size, center, r, _flow.value);
 
     // Vignette protects poster and title legibility around screen edges.
     canvas.drawRect(
@@ -328,6 +332,81 @@ class _CinematicBackdropPainter extends CustomPainter {
     }
   }
 
+
+  void _drawRelativisticJets(
+    Canvas canvas, Size size, Offset center, double radius, double time,
+  ) {
+    // The reference image has a diagonal blue polar jet crossing the disc.
+    final angle = 1.08;
+    final axis = Offset(math.cos(angle), math.sin(angle));
+    final pulse = 0.82 + 0.18 * math.sin(time * math.pi * 4);
+    for (final sign in [-1.0, 1.0]) {
+      final length = math.max(size.width, size.height) * 0.72;
+      final start = center + axis * (radius * 0.72 * sign);
+      final end = center + axis * (length * sign);
+      final bend = Offset(-axis.dy, axis.dx) * (radius * 0.12 * sign);
+      final control1 = Offset.lerp(start, end, 0.34)! + bend;
+      final control2 = Offset.lerp(start, end, 0.72)! - bend * 0.55;
+      final path = Path()
+        ..moveTo(start.dx, start.dy)
+        ..cubicTo(control1.dx, control1.dy, control2.dx, control2.dy, end.dx, end.dy);
+      final rect = Rect.fromPoints(start, end).inflate(radius * 0.42);
+      canvas.drawPath(path, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = radius * 0.34 * pulse
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18)
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [
+            const Color(0x001B5BFF),
+            const Color(0x553C83FF),
+            const Color(0xAA8DC8FF),
+            const Color(0x223D8EFF),
+            const Color(0x001B5BFF),
+          ],
+        ).createShader(rect));
+      canvas.drawPath(path, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = radius * 0.095 * pulse
+        ..color = const Color(0xFF83BFFF).withValues(alpha: 0.48));
+      canvas.drawPath(path, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = radius * 0.025
+        ..color = const Color(0xFFE0F1FF).withValues(alpha: 0.62));
+    }
+  }
+
+  void _drawAccretionDebris(
+    Canvas canvas, Size size, Offset center, double radius, double time,
+  ) {
+    // A stream of hot fragments and dust spirals inward from the outer disc.
+    for (var i = 0; i < 34; i++) {
+      final phase = (time * 0.34 + i * 0.071) % 1.0;
+      final side = i.isEven ? 1.0 : -1.0;
+      final start = Offset(
+        center.dx + size.width * (side * (0.20 + (i % 5) * 0.075)),
+        center.dy + math.sin(i * 2.17 + time * 1.5) * radius * 1.5,
+      );
+      final progress = phase;
+      final inward = Offset.lerp(start, center, 0.20 + progress * 0.72)!;
+      final tangent = Offset(-inward.dy + center.dy, inward.dx - center.dx);
+      final point = inward + tangent * (0.0008 * side * (1 + progress));
+      final fade = (math.sin(progress * math.pi) * 0.85).clamp(0.0, 0.85);
+      final fragmentRadius = (0.8 + (i % 4) * 0.65) * (1.0 + progress * 0.5);
+      final color = i % 4 == 0
+          ? const Color(0xFFFFE4B6)
+          : (i % 3 == 0 ? const Color(0xFFFF9B54) : const Color(0xFFB9D9FF));
+      canvas.drawCircle(point, fragmentRadius * 2.8, Paint()
+        ..color = color.withValues(alpha: fade * 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+      canvas.drawCircle(point, fragmentRadius, Paint()
+        ..color = color.withValues(alpha: fade));
+    }
+  }
+
   void _drawAccretion(
     Canvas canvas,
     Rect oval,
@@ -340,10 +419,11 @@ class _CinematicBackdropPainter extends CustomPainter {
     final rect = oval.shift(Offset(shift, 0));
     final broad = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = r * (rear ? 0.42 : 0.48)
+      ..strokeWidth = r * (rear ? 0.48 : 0.54)
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFE36C48)
-          .withValues(alpha: rear ? 0.22 : 0.30);
+      ..color = const Color(0xFFFFA45F)
+          .withValues(alpha: rear ? 0.30 : 0.38)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
     canvas.drawOval(rect, broad);
 
     final hot = Paint()
