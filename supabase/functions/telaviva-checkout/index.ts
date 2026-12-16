@@ -46,6 +46,22 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "subscription_already_exists", message: "Sua assinatura já existe. Use Gerenciar assinatura." }, { status: 409, headers: cors });
   }
 
+  // Do not expose a checkout that cannot accept charges or pay out funds.
+  // Stripe onboarding/verification must be completed before customers are
+  // sent to a live payment page.
+  const accountResponse = await fetch("https://api.stripe.com/v1/account", {
+    headers: { Authorization: "Bearer " + stripeSecret },
+  });
+  const stripeAccount = await accountResponse.json();
+  if (!accountResponse.ok ||
+      stripeAccount.charges_enabled !== true ||
+      stripeAccount.payouts_enabled !== true) {
+    return Response.json({
+      error: "stripe_verification_pending",
+      message: "Os pagamentos estão temporariamente indisponíveis enquanto a Stripe conclui a verificação da conta TelaViva.",
+    }, { status: 503, headers: cors });
+  }
+
   const form = new URLSearchParams();
   form.set("mode", "subscription");
   form.set("line_items[0][price]", "price_1Un05CCfMlec2Aknd8JEzXx0");
