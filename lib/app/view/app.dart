@@ -87,9 +87,12 @@ class _AppState extends State<App> {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.dark,
             routerConfig: _router,
-            builder: (context, child) => FocusTraversalGroup(
-              policy: ReadingOrderTraversalPolicy(),
-              child: child ?? const SizedBox.shrink(),
+            builder: (context, child) => ColoredBox(
+              color: const Color(0xFF080809),
+              child: FocusTraversalGroup(
+                policy: ReadingOrderTraversalPolicy(),
+                child: child ?? const SizedBox.expand(),
+              ),
             ),
             locale: const Locale('pt', 'BR'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
