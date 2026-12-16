@@ -411,7 +411,9 @@ class _Stage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = state.playbackUrl;
     final viewport = MediaQuery.sizeOf(context);
-    final isCompact = viewport.width < Breakpoints.compact;
+    // A phone stays compact after rotation. This prevents the player subtree
+    // from being reparented when its width crosses the desktop breakpoint.
+    final isCompact = viewport.shortestSide < Breakpoints.compact;
 
     final picture = switch (state.kind) {
       PlaybackKind.nothing => _NoPlayback(state: state),
@@ -422,6 +424,7 @@ class _Stage extends StatelessWidget {
           message: 'Este dispositivo não oferece reprodução incorporada.',
         ),
       _ => WebEmbed(
+          key: ValueKey('telaviva-player-${state.kind}-${state.activeSource?.id ?? 'trailer'}-$url'),
           url: url!,
           headers: state.kind == PlaybackKind.source
               ? state.activeSource?.headers ?? const {}
@@ -432,29 +435,22 @@ class _Stage extends StatelessWidget {
         ),
     };
 
-    // Phones get the full width; there is no room to be precious about it.
-    if (isCompact) {
-      if (wide) {
-        return SizedBox.expand(
-          child: ColoredBox(color: Colors.black, child: picture),
-        );
-      }
-      return ColoredBox(
-        color: Colors.black,
-        child: AspectRatio(aspectRatio: 16 / 9, child: picture),
-      );
-    }
-
+    // Identical ancestry in portrait and landscape keeps the decoder mounted.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxHeight =
-            viewport.height * (wide ? _wideHeight : _theaterHeight);
-        final maxWidth = math.min(
-          constraints.maxWidth - (wide ? 0 : Insets.xxl * 2),
-          wide ? _wideWidth : _theaterWidth,
-        );
+        final landscape = viewport.width > viewport.height;
+        final cinematic = wide || landscape;
+        final availableWidth = math.max(0.0, constraints.maxWidth);
+        final maxWidth = isCompact
+            ? availableWidth
+            : math.min(
+                availableWidth - (wide ? 0 : Insets.xxl * 2),
+                wide ? _wideWidth : _theaterWidth,
+              );
+        final maxHeight = isCompact
+            ? viewport.height * (cinematic ? 0.86 : _theaterHeight)
+            : viewport.height * (wide ? _wideHeight : _theaterHeight);
 
-        // Fit 16:9 inside whichever bound binds first.
         var width = maxWidth;
         var height = width * 9 / 16;
         if (height > maxHeight) {
@@ -465,7 +461,9 @@ class _Stage extends StatelessWidget {
         return Container(
           width: double.infinity,
           color: Colors.black,
-          padding: EdgeInsets.symmetric(vertical: wide ? 0 : Insets.lg),
+          padding: EdgeInsets.symmetric(
+            vertical: wide || (isCompact && landscape) ? 0 : Insets.lg,
+          ),
           child: Center(
             child: AnimatedContainer(
               duration: Motion.base,
@@ -473,9 +471,9 @@ class _Stage extends StatelessWidget {
               width: width,
               height: height,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(wide ? 0 : Radii.md),
-                border: wide ? null : Border.all(color: AppColors.ash),
-                boxShadow: wide
+                borderRadius: cinematic ? BorderRadius.zero : BorderRadius.circular(Radii.md),
+                border: cinematic ? null : Border.all(color: AppColors.ash),
+                boxShadow: cinematic
                     ? null
                     : [
                         BoxShadow(
