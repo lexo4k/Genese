@@ -592,6 +592,42 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
               padding: EdgeInsets.all(20),
             ),
           ))),
+          if (_controlsVisible && !_touchLocked)
+            Center(
+              child: StreamBuilder<bool>(
+                stream: _player.stream.playing,
+                initialData: _player.state.playing,
+                builder: (context, snapshot) {
+                  final isPlaying = snapshot.data ?? false;
+                  return Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _player.playOrPause,
+                      child: Ink(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .48),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: .28),
+                            width: 1,
+                          ),
+                        ),
+                        child: Icon(
+                          isPlaying
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 46,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           if (_dragDelta != Duration.zero)
             Center(child: DecoratedBox(
               decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12)),
