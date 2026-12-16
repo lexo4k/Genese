@@ -239,18 +239,64 @@ class _LaunchAtmospherePainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(sweepX - 110, 0, 220, size.height));
     canvas.drawRect(bounds, sweep);
 
-    final pulse = 0.5 + 0.5 * math.sin(progress * math.pi);
+    final pulse = 0.5 + 0.5 * math.sin(progress * math.pi * 2);
+    final center = Offset(size.width * 0.5, size.height * 0.48);
+    final radius = math.min(size.width, size.height) * 0.23;
     final halo = Paint()
       ..shader = RadialGradient(
         colors: [
-          AppColors.lamp.withValues(alpha: 0.035 + pulse * 0.025),
+          AppColors.lamp.withValues(alpha: 0.12 + pulse * 0.05),
+          AppColors.lamp.withValues(alpha: 0.035),
           Colors.transparent,
         ],
+        stops: const [0, 0.42, 1],
       ).createShader(Rect.fromCircle(
-        center: Offset(size.width * 0.5, size.height * 0.48),
-        radius: math.max(size.width, size.height) * 0.52,
+        center: center,
+        radius: math.max(size.width, size.height) * 0.62,
       ));
     canvas.drawRect(bounds, halo);
+
+    // Deep central void and a thin, animated red accretion ring.
+    canvas.drawCircle(
+      center,
+      radius * 0.58,
+      Paint()
+        ..color = const Color(0xFF010102)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+    );
+    canvas.drawCircle(
+      center,
+      radius * 0.47,
+      Paint()..color = const Color(0xFF000000),
+    );
+    final ringRect = Rect.fromCenter(
+      center: center,
+      width: radius * 2.55,
+      height: radius * 0.76,
+    );
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(-0.18 + progress * math.pi * 0.12);
+    canvas.translate(-center.dx, -center.dy);
+    canvas.drawOval(
+      ringRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2
+        ..shader = SweepGradient(
+          colors: [
+            Colors.transparent,
+            AppColors.lamp.withValues(alpha: 0.12),
+            AppColors.lamp.withValues(alpha: 0.95),
+            const Color(0xFFFF6A54).withValues(alpha: 0.72),
+            Colors.transparent,
+          ],
+          stops: const [0, 0.24, 0.48, 0.72, 1],
+          transform: GradientRotation(progress * math.pi * 2),
+        ).createShader(ringRect)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+    );
+    canvas.restore();
 
     final vignette = Paint()
       ..shader = const RadialGradient(
