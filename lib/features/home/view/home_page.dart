@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
+import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/widgets/media_row.dart';
 import 'package:telaviva/core/widgets/state_views.dart';
 import 'package:telaviva/data/models/media_item.dart';
@@ -50,6 +51,15 @@ class HomeView extends StatelessWidget {
         final isLoading =
             state.status == HomeStatus.loading ||
             state.status == HomeStatus.initial;
+
+        // Keep the in-between loading frame cinematic instead of exposing
+        // an empty grey/white canvas before the first catalogue payload.
+        if (isLoading && featured == null && state.rails.isEmpty) {
+          return const ColoredBox(
+            color: AppColors.ink,
+            child: Center(child: LoadingView()),
+          );
+        }
 
         return CustomScrollView(
           slivers: [
