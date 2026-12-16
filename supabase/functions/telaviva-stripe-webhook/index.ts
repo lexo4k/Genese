@@ -42,6 +42,8 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "invalid_payload" }, { status: 400 });
   }
 
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
   if (event.type === "invoice.paid") {
     const invoice = event.data?.object;
     const rawSubscription = invoice?.subscription ||
@@ -117,7 +119,6 @@ Deno.serve(async (req: Request) => {
     ? subscription.customer
     : subscription.customer?.id || null;
 
-  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await admin.rpc("sync_telaviva_subscription", {
     p_event_id: event.id,
     p_event_type: event.type,
