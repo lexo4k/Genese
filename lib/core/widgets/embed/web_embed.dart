@@ -12,7 +12,7 @@ enum PlaybackAddressKind {
 }
 
 /// Routes direct media URLs to TelaViva's player and allows only the
-/// explicitly configured MyEmbed provider page as a contained fallback.
+/// explicitly configured provider pages as contained fallbacks (including MyEmbed, StreamBetter and BingeAPI).
 class WebEmbed extends StatelessWidget {
   const WebEmbed({
     required this.url,
