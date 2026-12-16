@@ -17,12 +17,14 @@ class TelaVivaPlayer extends StatefulWidget {
     required this.url,
     this.headers = const {},
     this.onPlaybackError,
+    this.fillScreen = false,
     super.key,
   });
 
   final String url;
   final Map<String, String> headers;
   final ValueChanged<String>? onPlaybackError;
+  final bool fillScreen;
 
   @override
   State<TelaVivaPlayer> createState() => _TelaVivaPlayerState();
@@ -580,7 +582,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
             onHorizontalDragEnd: _dragEnd,
             child: Video(
             controller: _videoController,
-            fit: BoxFit.contain,
+            fit: widget.fillScreen ? BoxFit.cover : BoxFit.contain,
             controls: (state) => const SizedBox.shrink(),
             subtitleViewConfiguration: const SubtitleViewConfiguration(
               style: TextStyle(

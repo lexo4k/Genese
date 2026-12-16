@@ -429,6 +429,7 @@ class _Stage extends StatelessWidget {
           headers: state.kind == PlaybackKind.source
               ? state.activeSource?.headers ?? const {}
               : const {},
+          fillScreen: wide,
           onPlaybackError: state.kind == PlaybackKind.source
               ? (_) => context.read<WatchCubit>().tryNextSource()
               : null,
@@ -441,25 +442,28 @@ class _Stage extends StatelessWidget {
         final landscape = viewport.width > viewport.height;
         final cinematic = wide || landscape;
         final availableWidth = math.max(0.0, constraints.maxWidth);
-        final maxWidth = isCompact
+        final maxWidth = wide
             ? availableWidth
-            : math.min(
-                availableWidth - (wide ? 0 : Insets.xxl * 2),
-                wide ? _wideWidth : _theaterWidth,
-              );
-        final maxHeight = isCompact
-            ? viewport.height * (cinematic ? 0.94 : _theaterHeight)
-            : viewport.height * (wide ? 0.94 : _theaterHeight);
-
+            : isCompact
+                ? availableWidth
+                : math.min(availableWidth - Insets.xxl * 2, _theaterWidth);
+        final maxHeight = wide
+            ? viewport.height
+            : isCompact
+                ? viewport.height * (cinematic ? 0.94 : _theaterHeight)
+                : viewport.height * _theaterHeight;
         var width = maxWidth;
-        var height = width * 9 / 16;
-        if (height > maxHeight) {
+        var height = wide
+            ? (constraints.maxHeight.isFinite ? constraints.maxHeight : viewport.height)
+            : width * 9 / 16;
+        if (!wide && height > maxHeight) {
           height = maxHeight;
           width = height * 16 / 9;
         }
 
         return Container(
           width: double.infinity,
+          height: wide ? viewport.height : null,
           color: Colors.black,
           padding: EdgeInsets.symmetric(
             vertical: wide || (isCompact && landscape) ? 0 : Insets.lg,
@@ -468,7 +472,7 @@ class _Stage extends StatelessWidget {
             child: AnimatedContainer(
               duration: Motion.base,
               curve: Curves.easeOutCubic,
-              width: width,
+              width: wide ? availableWidth : width,
               height: height,
               decoration: BoxDecoration(
                 borderRadius: cinematic ? BorderRadius.zero : BorderRadius.circular(Radii.md),

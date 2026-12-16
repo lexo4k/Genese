@@ -74,7 +74,7 @@ class AppShell extends HookWidget {
           if (notification is ScrollUpdateNotification) {
             final delta = notification.scrollDelta ?? 0;
             if (delta.abs() > 0.1) {
-              catalogGravityMotion.value = (delta / 42).clamp(-1.0, 1.0).toDouble();
+              catalogGravityMotion.value = (delta / 14).clamp(-1.0, 1.0).toDouble();
             }
             if (notification.depth == 0) {
               final next = notification.metrics.pixels > 24;
@@ -95,6 +95,9 @@ class AppShell extends HookWidget {
                 child: ShellChrome(headerHeight: headerHeight, child: child),
               ),
             ),
+            // A non-interactive lens sits above the catalogue so its
+            // gravitational movement is visible while rails are dragged.
+            const Positioned.fill(child: CinematicForeground()),
             Positioned(
               top: 0,
               left: 0,

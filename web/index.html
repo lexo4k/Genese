@@ -28,12 +28,12 @@
 
   <style>
     html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: #080809;
-      overscroll-behavior: none;
+      margin: 0; padding: 0; width: 100%; height: 100%; min-height: 100%;
+      background: #080809 !important; overscroll-behavior: none;
     }
+    body, #boot, flutter-view, flt-glass-pane, flt-scene-host,
+    flt-platform-view, canvas { background-color: #080809 !important; }
+    flutter-view, flt-glass-pane, flt-scene-host { min-width:100%; min-height:100%; }
 
     #boot {
       position: fixed;
@@ -143,13 +143,21 @@
   </div>
 
   <script>
-    // Flutter clears the boot screen once the first frame is on screen.
-    window.addEventListener('flutter-first-frame', function () {
-      var boot = document.getElementById('boot');
-      if (!boot) return;
-      boot.classList.add('done');
-      setTimeout(function () { boot.remove(); }, 360);
-    });
+    // Hold the black-hole cover until Flutter paints and the dark frame is stable.
+    (function () {
+      var painted = false, minimumElapsed = false;
+      function finish() {
+        if (!painted || !minimumElapsed) return;
+        var boot = document.getElementById('boot');
+        if (!boot) return;
+        boot.classList.add('done');
+        window.setTimeout(function () { boot.remove(); }, 440);
+      }
+      window.setTimeout(function () { minimumElapsed = true; finish(); }, 1000);
+      window.addEventListener('flutter-first-frame', function () {
+        painted = true; finish();
+      }, { once: true });
+    })();
   </script>
   <script>
     {{flutter_js}}

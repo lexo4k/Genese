@@ -18,6 +18,7 @@ class WebEmbed extends StatelessWidget {
     required this.url,
     this.headers = const {},
     this.onPlaybackError,
+    this.fillScreen = false,
     super.key,
   });
 
@@ -77,6 +78,7 @@ class WebEmbed extends StatelessWidget {
   final String url;
   final Map<String, String> headers;
   final ValueChanged<String>? onPlaybackError;
+  final bool fillScreen;
 
   @override
   Widget build(BuildContext context) {
@@ -87,9 +89,9 @@ class WebEmbed extends StatelessWidget {
       case PlaybackAddressKind.dash:
       case PlaybackAddressKind.unknownHttp:
         if (kIsWeb) return impl.buildMediaPlayer(url, onPlaybackError: onPlaybackError);
-        return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError);
+        return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError, fillScreen: fillScreen);
       case PlaybackAddressKind.nativeStream:
-        if (!kIsWeb) return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError);
+        if (!kIsWeb) return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError, fillScreen: fillScreen);
         return const _SourceDiagnostic(title:'Protocolo não disponível no navegador',
           detail:'Este protocolo requer o mecanismo nativo do TelaViva. Abra a versão Android para tentar reproduzi-lo.');
       case PlaybackAddressKind.providerPage:
