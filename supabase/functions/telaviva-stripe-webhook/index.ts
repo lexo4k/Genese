@@ -88,6 +88,45 @@ Deno.serve(async (req: Request) => {
     return Response.json({ received: true, recorded: data === true });
   }
 
+  if (event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded") {
+    const session = event.data?.object;
+    const metadata = session?.metadata || {};
+    if (session?.mode !== "payment" ||
+        metadata.application !== "telaviva" ||
+        metadata.payment_type !== "vip_30_days") {
+      return Response.json({ received: true, ignored: true });
+    }
+    // Pix is asynchronous: checkout.session.completed may arrive before
+    // payment confirmation. Only the paid state or async success grants VIP.
+    if (session.payment_status !== "paid") {
+      return Response.json({ received: true, pending: true });
+    }
+    const userId = metadata.user_id;
+    if (typeof userId !== "string" || !uuidPattern.test(userId) ||
+        typeof session.id !== "string" ||
+        typeof event.id !== "string" || typeof event.created !== "number" ||
+        session.amount_total !== 1940 ||
+        typeof session.currency !== "string" ||
+        session.currency.toLowerCase() !== "brl") {
+      return Response.json({ error: "invalid_telaviva_pix_session" }, { status: 400 });
+    }
+    const paidAt = new Date(event.created * 1000).toISOString();
+    const { data, error } = await admin.rpc("apply_telaviva_pix_payment", {
+      p_event_id: event.id,
+      p_session_id: session.id,
+      p_user_id: userId,
+      p_amount: session.amount_total,
+      p_currency: session.currency.toLowerCase(),
+      p_paid_at: paidAt,
+    });
+    if (error) {
+      console.error("TelaViva Pix payment record failed", error.code || error.message);
+      return Response.json({ error: "pix_payment_record_failed" }, { status: 500 });
+    }
+    return Response.json({ received: true, recorded: data === true });
+  }
+
   const supported = new Set([
     "customer.subscription.created",
     "customer.subscription.updated",
