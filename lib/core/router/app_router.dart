@@ -184,7 +184,7 @@ CustomTransitionPage<void> _catalogReveal(
         child: child,
         builder: (context, page) {
           final value = progress.value;
-          final reveal = ((value - 0.22) / 0.78).clamp(0.0, 1.0);
+          final reveal = ((value - 0.22) / 0.78).clamp(0.0, 1.0).toDouble();
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -219,14 +219,14 @@ class _BlackHoleRevealPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
-    final fade = (1 - progress).clamp(0.0, 1.0);
+    final fade = (1 - progress).clamp(0.0, 1.0).toDouble();
     canvas.drawRect(
       bounds,
       Paint()..color = const Color(0xFF020204).withValues(alpha: fade * 0.92),
     );
 
     final center = Offset(size.width * 0.5, size.height * 0.48);
-    final dimension = math.max(size.width, size.height);
+    final dimension = math.max(size.width, size.height).toDouble();
     final radius = dimension * (0.43 * fade + 0.018);
     final ringRect = Rect.fromCenter(
       center: center,
