@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Subtle animated cinematic texture behind catalog content. It stays dark
-/// enough for poster art and text to remain the visual focus.
+/// Persistent central black-hole scene. Scroll gestures feed the gravity field
+/// so energy reacts while catalog cards remain in the foreground.
+final ValueNotifier<double> catalogGravityMotion = ValueNotifier<double>(0);
+
 class CinematicBackdrop extends StatefulWidget {
   const CinematicBackdrop({super.key});
 
@@ -33,9 +35,12 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
   @override
   Widget build(BuildContext context) => RepaintBoundary(
         child: AnimatedBuilder(
-          animation: _motion,
+          animation: Listenable.merge([_motion, catalogGravityMotion]),
           builder: (context, _) => CustomPaint(
-            painter: _CinematicBackdropPainter(_motion.value),
+            painter: _CinematicBackdropPainter(
+              _motion.value,
+              catalogGravityMotion.value,
+            ),
             child: const SizedBox.expand(),
           ),
         ),
@@ -43,9 +48,10 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
 }
 
 class _CinematicBackdropPainter extends CustomPainter {
-  const _CinematicBackdropPainter(this.progress);
+  const _CinematicBackdropPainter(this.progress, this.gravityMotion);
 
   final double progress;
+  final double gravityMotion;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -81,16 +87,17 @@ class _CinematicBackdropPainter extends CustomPainter {
     );
 
     // Persistent black-hole focal point, kept subtle beneath catalog artwork.
-    final holeCenter = Offset(size.width * 0.5, size.height * 0.48);
-    final holeRadius = math.min(size.width, size.height) * 0.22;
+    final holeCenter = Offset(size.width * 0.5, size.height * 0.50);
+    final holeRadius = math.min(size.width, size.height) * 0.25;
     canvas.drawCircle(
       holeCenter,
       holeRadius * 1.65,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFFE50920).withValues(alpha: 0.055),
-            const Color(0xFFE50920).withValues(alpha: 0.018),
+            const Color(0xFF55BFFF).withValues(alpha: 0.105),
+            const Color(0xFFE50920).withValues(alpha: 0.065),
+            const Color(0xFFE50920).withValues(alpha: 0.025),
             Colors.transparent,
           ],
           stops: const [0, 0.45, 1],
@@ -101,7 +108,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     );
     canvas.drawCircle(
       holeCenter,
-      holeRadius * 0.48,
+      holeRadius * 0.56,
       Paint()
         ..color = const Color(0xFF010102)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
@@ -113,8 +120,8 @@ class _CinematicBackdropPainter extends CustomPainter {
     );
     final orbit = Rect.fromCenter(
       center: holeCenter,
-      width: holeRadius * 3.0,
-      height: holeRadius * 0.78,
+      width: holeRadius * (3.25 + gravityMotion.abs() * 0.22),
+      height: holeRadius * 0.92,
     );
     canvas.save();
     canvas.translate(holeCenter.dx, holeCenter.dy);
@@ -124,10 +131,42 @@ class _CinematicBackdropPainter extends CustomPainter {
       orbit,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..color = const Color(0xFFE50920).withValues(alpha: 0.15 + drift.abs() * 0.06)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        ..strokeWidth = 7.0
+        ..shader = SweepGradient(
+          transform: GradientRotation(progress * math.pi * 2 + gravityMotion * 0.8),
+          colors: [
+            const Color(0xFF3CAEFF).withValues(alpha: 0.34),
+            const Color(0xFFEAF8FF).withValues(alpha: 0.52),
+            const Color(0xFFE50920).withValues(alpha: 0.38),
+            const Color(0xFF3CAEFF).withValues(alpha: 0.34),
+          ],
+        ).createShader(orbit)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
+    // Luminous streams bend inward and disappear at the event horizon.
+    final streamPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.35
+      ..color = const Color(0xFFB9E9FF).withValues(alpha: 0.16 + gravityMotion.abs() * 0.12)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4);
+    for (var i = 0; i < 16; i++) {
+      final angle = i * math.pi / 8 + progress * math.pi * 0.7 + gravityMotion * 0.42;
+      final start = Offset(
+        holeCenter.dx + math.cos(angle) * holeRadius * 2.0,
+        holeCenter.dy + math.sin(angle) * holeRadius * 1.35,
+      );
+      final control = Offset(
+        holeCenter.dx + math.cos(angle + 0.24) * holeRadius * 0.95,
+        holeCenter.dy + math.sin(angle + 0.24) * holeRadius * 0.72,
+      );
+      final end = Offset(
+        holeCenter.dx + math.cos(angle + 0.10) * holeRadius * 0.53,
+        holeCenter.dy + math.sin(angle + 0.10) * holeRadius * 0.43,
+      );
+      final stream = Path()..moveTo(start.dx, start.dy)..quadraticBezierTo(control.dx, control.dy, end.dx, end.dy);
+      canvas.drawPath(stream, streamPaint);
+    }
     canvas.restore();
 
     final gridPaint = Paint()
@@ -215,5 +254,5 @@ class _CinematicBackdropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CinematicBackdropPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress || oldDelegate.gravityMotion != gravityMotion;
 }
