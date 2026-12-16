@@ -62,7 +62,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     final r = scale * 0.19;
     final oval = Rect.fromCenter(
       center: center,
-      width: r * (4.25 + motion.abs() * 0.08),
+      width: math.max(r * (4.25 + motion.abs() * 0.08), size.width * 0.86),
       height: r * 1.08,
     );
 
@@ -88,8 +88,10 @@ class _CinematicBackdropPainter extends CustomPainter {
         Offset(x, y),
         i % 11 == 0 ? 1.45 : (i % 3 == 0 ? 0.85 : 0.55),
         Paint()
-          ..color = const Color(0xFFD5E8FF)
-              .withValues(alpha: 0.12 + (i % 4) * 0.035),
+          ..color = const Color(0xFFD5E8FF).withValues(
+            alpha: (0.10 + (i % 4) * 0.035) *
+                (0.72 + 0.28 * math.sin(_flow.value * math.pi * 2 + i).abs()),
+          ),
       );
     }
 
@@ -98,7 +100,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     // Rear half of the accretion disc.
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(0, 0, size.width, center.dy));
-    _drawAccretion(canvas, oval, r, motion, rear: true);
+    _drawAccretion(canvas, oval, r, motion, _flow.value, rear: true);
     canvas.restore();
 
     // Gravitationally lensed photon ring.
@@ -113,6 +115,7 @@ class _CinematicBackdropPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(1.4, r * 0.035)
         ..shader = SweepGradient(
+          transform: GradientRotation(_flow.value * math.pi * 2),
           colors: const [
             Color(0x00FFFFFF),
             Color(0x99A9D8FF),
@@ -150,7 +153,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     // Front half of the disc.
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(0, center.dy, size.width, size.height));
-    _drawAccretion(canvas, oval, r, motion, rear: false);
+    _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false);
     canvas.restore();
 
     // Vignette protects poster and title legibility around screen edges.
@@ -262,7 +265,8 @@ class _CinematicBackdropPainter extends CustomPainter {
               math.sin(angle) * radius * 0.70);
       final midpoint = Offset.lerp(start, end, 0.52)!;
       final bend = Offset(-math.sin(angle), math.cos(angle)) *
-          (radius * (i.isEven ? 0.72 : -0.72));
+          (radius * (i.isEven ? 0.72 : -0.72)) *
+          (0.82 + 0.18 * math.sin(time * math.pi * 2 + i));
       final control = midpoint + bend;
       final path = Path()
         ..moveTo(start.dx, start.dy)
@@ -281,9 +285,9 @@ class _CinematicBackdropPainter extends CustomPainter {
       );
 
       // Two particles per stream, phase-shifted for a constant inward flow.
-      for (var particle = 0; particle < 2; particle++) {
+      for (var particle = 0; particle < 3; particle++) {
         final progress =
-            (time + i * 0.071 + particle * 0.5) % 1.0;
+            (time + i * 0.071 + particle / 3) % 1.0;
         final inverse = 1.0 - progress;
         final point = start * (inverse * inverse) +
             control * (2 * inverse * progress) +
@@ -328,7 +332,8 @@ class _CinematicBackdropPainter extends CustomPainter {
     Canvas canvas,
     Rect oval,
     double r,
-    double motion, {
+    double motion,
+    double time, {
     required bool rear,
   }) {
     final shift = motion * r * 0.025;
@@ -354,9 +359,25 @@ class _CinematicBackdropPainter extends CustomPainter {
           Color(0xAA8BBCEB),
           Color(0x002B72B7),
         ],
-        transform: GradientRotation(motion * 0.12),
+        transform: GradientRotation(time * math.pi * 2 + motion * 0.12),
       ).createShader(rect);
     canvas.drawOval(rect, hot);
+
+    // Independent plasma filaments rotate continuously around the horizon.
+    for (var band = 0; band < 3; band++) {
+      final bandRect = rect.deflate(r * (0.035 + band * 0.055));
+      final phase = time * math.pi * 2 * (band.isEven ? 1.0 : -0.72) + band * math.pi * 0.72;
+      final bandPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = r * (0.018 - band * 0.003)
+        ..shader = SweepGradient(
+          transform: GradientRotation(phase),
+          colors: const [Color(0x00A9D8FF), Color(0x887FC7FF), Color(0xDDF7E3C1), Color(0x99FF784D), Color(0x007FC7FF)],
+          stops: const [0.0, 0.24, 0.43, 0.66, 1.0],
+        ).createShader(bandRect);
+      canvas.drawArc(bandRect, phase * 0.23 + band * 1.1, math.pi * (0.38 + band * 0.08), false, bandPaint);
+    }
 
     final inner = rect.deflate(r * 0.105);
     canvas.drawOval(
