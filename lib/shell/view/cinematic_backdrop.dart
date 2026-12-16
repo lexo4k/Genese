@@ -86,9 +86,39 @@ class _CinematicBackdropPainter extends CustomPainter {
         )),
     );
 
-    // Persistent black-hole focal point, kept subtle beneath catalog artwork.
+    // Fine gravitational light filaments enter from the screen edges and
+    // curve toward the event horizon. They stay behind the catalogue layer.
     final holeCenter = Offset(size.width * 0.5, size.height * 0.50);
-    final holeRadius = math.min(size.width, size.height) * 0.285;
+    final holeRadius = math.min(size.width, size.height) * 0.35;
+    final rayPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.15
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+    for (var i = 0; i < 22; i++) {
+      final angle = i * math.pi * 2 / 22 + progress * 0.16;
+      final edge = Offset(
+        holeCenter.dx + math.cos(angle) * size.width * 0.78,
+        holeCenter.dy + math.sin(angle) * size.height * 0.78,
+      );
+      final bend = Offset(
+        holeCenter.dx + math.cos(angle + 0.20) * holeRadius * 2.0,
+        holeCenter.dy + math.sin(angle + 0.20) * holeRadius * 1.55,
+      );
+      final end = Offset(
+        holeCenter.dx + math.cos(angle + 0.08) * holeRadius * 0.72,
+        holeCenter.dy + math.sin(angle + 0.08) * holeRadius * 0.58,
+      );
+      rayPaint.color = (i % 3 == 0
+          ? const Color(0xFFFF4A55)
+          : const Color(0xFF65C8FF)).withValues(
+        alpha: 0.045 + (i % 4) * 0.012 + gravityMotion.abs() * 0.025,
+      );
+      final ray = Path()
+        ..moveTo(edge.dx, edge.dy)
+        ..quadraticBezierTo(bend.dx, bend.dy, end.dx, end.dy);
+      canvas.drawPath(ray, rayPaint);
+    }
     canvas.drawCircle(
       holeCenter,
       holeRadius * 1.65,
@@ -134,7 +164,7 @@ class _CinematicBackdropPainter extends CustomPainter {
           transform: GradientRotation(-progress * math.pi * 2),
           colors: [
             const Color(0xFF247DFF).withValues(alpha: 0.04),
-            const Color(0xFFB9E9FF).withValues(alpha: 0.58),
+            const Color(0xFFB9E9FF).withValues(alpha: 0.25),
             const Color(0xFFFF344F).withValues(alpha: 0.72),
             const Color(0xFFFFB36B).withValues(alpha: 0.42),
             const Color(0xFF247DFF).withValues(alpha: 0.04),
@@ -151,7 +181,7 @@ class _CinematicBackdropPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.2
-        ..color = const Color(0xFFFFE3C2).withValues(alpha: 0.38)
+        ..color = const Color(0xFFFFE3C2).withValues(alpha: 0.20)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
     );
     // Polar jets stream above and below the accretion disk.
@@ -234,7 +264,7 @@ class _CinematicBackdropPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.35
-      ..color = const Color(0xFFB9E9FF).withValues(alpha: 0.16 + gravityMotion.abs() * 0.12)
+      ..color = const Color(0xFF8EDBFF).withValues(alpha: 0.10 + gravityMotion.abs() * 0.07)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4);
     for (var i = 0; i < 10; i++) {
       final angle = i * math.pi / 5 + progress * math.pi * 0.7 + gravityMotion * 0.42;

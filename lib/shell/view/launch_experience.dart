@@ -231,7 +231,7 @@ class _LaunchAtmospherePainter extends CustomPainter {
         colors: [
           Colors.transparent,
           AppColors.lamp.withValues(alpha: 0.16),
-          Colors.white.withValues(alpha: 0.035),
+          Colors.transparent,
           Colors.transparent,
         ],
         stops: const [0, 0.42, 0.54, 1],
