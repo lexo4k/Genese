@@ -9,7 +9,7 @@ class CinematicBackdrop extends StatelessWidget {
   const CinematicBackdrop({super.key});
 
   @override
-  Widget build(BuildContext context) => const RepaintBoundary(
+  Widget build(BuildContext context) => RepaintBoundary(
         child: CustomPaint(
           painter: _CinematicBackdropPainter(),
           child: SizedBox.expand(),
@@ -20,7 +20,7 @@ class CinematicBackdrop extends StatelessWidget {
 /// A restrained, static deep-space composition. It avoids per-frame blur,
 /// particle animation and foreground overlays so catalogues remain responsive.
 class _CinematicBackdropPainter extends CustomPainter {
-  const _CinematicBackdropPainter() : super(repaint: catalogGravityMotion);
+  _CinematicBackdropPainter() : super(repaint: catalogGravityMotion);
 
   @override
   void paint(Canvas canvas, Size size) {
