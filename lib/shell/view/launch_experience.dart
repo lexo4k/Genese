@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/core/widgets/wordmark.dart';
 
-/// A restrained, cinematic brand reveal over the app that is already opening.
+/// Cinematic brand reveal over the app that is already opening.
+/// The dark treatment avoids a white flash and keeps the motion restrained.
 class LaunchExperience extends StatefulWidget {
   const LaunchExperience({required this.child, super.key});
 
@@ -26,15 +29,15 @@ class _LaunchExperienceState extends State<LaunchExperience>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1450),
+      duration: const Duration(milliseconds: 2050),
     );
     _screenFade = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(begin: 0.0, end: 1.0)
             .chain(CurveTween(curve: Curves.easeOutCubic)),
-        weight: 18,
+        weight: 14,
       ),
-      TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 58),
+      TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 62),
       TweenSequenceItem(
         tween: Tween<double>(begin: 1.0, end: 0.0)
             .chain(CurveTween(curve: Curves.easeInOutCubic)),
@@ -43,12 +46,12 @@ class _LaunchExperienceState extends State<LaunchExperience>
     ]).animate(_controller);
     _logoFade = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.10, 0.48, curve: Curves.easeOut),
+      curve: const Interval(0.12, 0.52, curve: Curves.easeOutCubic),
     );
-    _logoScale = Tween<double>(begin: 0.94, end: 1).animate(
+    _logoScale = Tween<double>(begin: 0.91, end: 1).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.08, 0.62, curve: Curves.easeOutCubic),
+        curve: const Interval(0.08, 0.66, curve: Curves.easeOutBack),
       ),
     );
     _controller.addStatusListener((status) {
@@ -83,16 +86,19 @@ class _LaunchExperienceState extends State<LaunchExperience>
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Color(0xFF151313),
-                        Color(0xFF090909),
-                        Color(0xFF050505),
+                        Color(0xFF111117),
+                        Color(0xFF09090D),
+                        Color(0xFF050506),
                       ],
-                      stops: [0, 0.52, 1],
+                      stops: [0, 0.54, 1],
                     ),
                   ),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
+                      CustomPaint(
+                        painter: _LaunchAtmospherePainter(_controller.value),
+                      ),
                       Positioned(
                         top: -190,
                         left: -150,
@@ -103,7 +109,7 @@ class _LaunchExperienceState extends State<LaunchExperience>
                             shape: BoxShape.circle,
                             gradient: RadialGradient(
                               colors: [
-                                AppColors.lamp.withValues(alpha: 0.19),
+                                AppColors.lamp.withValues(alpha: 0.20),
                                 AppColors.lamp.withValues(alpha: 0),
                               ],
                             ),
@@ -120,7 +126,7 @@ class _LaunchExperienceState extends State<LaunchExperience>
                             shape: BoxShape.circle,
                             gradient: RadialGradient(
                               colors: [
-                                AppColors.silver.withValues(alpha: 0.09),
+                                AppColors.silver.withValues(alpha: 0.10),
                                 AppColors.silver.withValues(alpha: 0),
                               ],
                             ),
@@ -135,28 +141,51 @@ class _LaunchExperienceState extends State<LaunchExperience>
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Wordmark(size: 37),
-                                const SizedBox(height: 22),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(22),
+                                    color: const Color(0xFF111116)
+                                        .withValues(alpha: 0.42),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.07),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.lamp
+                                            .withValues(alpha: 0.12),
+                                        blurRadius: 42,
+                                        spreadRadius: 2,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Wordmark(size: 39),
+                                ),
+                                const SizedBox(height: 25),
                                 Text(
                                   'SEU UNIVERSO DE ENTRETENIMENTO',
                                   textAlign: TextAlign.center,
                                   style: AppTypography.monoStyle(
                                     size: 9,
-                                    letterSpacing: 1.65,
+                                    letterSpacing: 1.8,
                                     color: AppColors.screenDim,
                                   ),
                                 ),
-                                const SizedBox(height: 17),
+                                const SizedBox(height: 20),
                                 Container(
-                                  width: 30,
+                                  width: 42,
                                   height: 2,
                                   decoration: BoxDecoration(
                                     color: AppColors.lamp,
                                     borderRadius: BorderRadius.circular(8),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: AppColors.lamp.withValues(alpha: 0.42),
-                                        blurRadius: 12,
+                                        color: AppColors.lamp
+                                            .withValues(alpha: 0.55),
+                                        blurRadius: 16,
                                         spreadRadius: 1,
                                       ),
                                     ],
@@ -176,4 +205,62 @@ class _LaunchExperienceState extends State<LaunchExperience>
       ],
     );
   }
+}
+
+class _LaunchAtmospherePainter extends CustomPainter {
+  const _LaunchAtmospherePainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final grid = Paint()
+      ..color = Colors.white.withValues(alpha: 0.018)
+      ..strokeWidth = 0.7;
+    const spacing = 58.0;
+    for (var x = 0.0; x <= size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+    }
+    for (var y = 0.0; y <= size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+
+    final sweepX = size.width * (-0.18 + progress * 1.36);
+    final sweep = Paint()
+      ..shader = LinearGradient(
+        colors: [
+          Colors.transparent,
+          AppColors.lamp.withValues(alpha: 0.16),
+          Colors.white.withValues(alpha: 0.035),
+          Colors.transparent,
+        ],
+        stops: const [0, 0.42, 0.54, 1],
+      ).createShader(Rect.fromLTWH(sweepX - 110, 0, 220, size.height));
+    canvas.drawRect(bounds, sweep);
+
+    final pulse = 0.5 + 0.5 * math.sin(progress * math.pi);
+    final halo = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          AppColors.lamp.withValues(alpha: 0.035 + pulse * 0.025),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.width * 0.5, size.height * 0.48),
+        radius: math.max(size.width, size.height) * 0.52,
+      ));
+    canvas.drawRect(bounds, halo);
+
+    final vignette = Paint()
+      ..shader = const RadialGradient(
+        colors: [Colors.transparent, Color(0x99000000)],
+        stops: [0.42, 1],
+      ).createShader(bounds);
+    canvas.drawRect(bounds, vignette);
+  }
+
+  @override
+  bool shouldRepaint(_LaunchAtmospherePainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
