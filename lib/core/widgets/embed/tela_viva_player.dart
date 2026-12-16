@@ -876,15 +876,40 @@ class _TelaVivaFullscreen extends StatefulWidget {
 }
 
 class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
+  bool _controlsVisible = true;
+  Timer? _controlsTimer;
+
+  void _showControls() {
+    if (!mounted) return;
+    setState(() => _controlsVisible = true);
+    _controlsTimer?.cancel();
+    _controlsTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted && widget.player.state.playing) {
+        setState(() => _controlsVisible = false);
+      }
+    });
+  }
+
+  void _toggleControls() {
+    if (_controlsVisible) {
+      _controlsTimer?.cancel();
+      setState(() => _controlsVisible = false);
+    } else {
+      _showControls();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    _showControls();
   }
 
   @override
   void dispose() {
+    _controlsTimer?.cancel();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     super.dispose();
@@ -893,35 +918,195 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.black,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            Video(
-              controller: widget.controller,
-              controls: AdaptiveVideoControls,
-              subtitleViewConfiguration: const SubtitleViewConfiguration(
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  backgroundColor: Color(0xCC000000),
-                ),
-                textAlign: TextAlign.center,
-                padding: EdgeInsets.all(24),
-              ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: SafeArea(
-                child: IconButton(
-                  tooltip: 'Sair da tela cheia',
-                  color: Colors.white,
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.fullscreen_exit_rounded, size: 30),
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _toggleControls,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Video(
+                controller: widget.controller,
+                controls: (state) => const SizedBox.shrink(),
+                subtitleViewConfiguration: const SubtitleViewConfiguration(
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    backgroundColor: Color(0xCC000000),
+                  ),
+                  textAlign: TextAlign.center,
+                  padding: EdgeInsets.all(24),
                 ),
               ),
-            ),
-          ],
+              if (_controlsVisible)
+                Center(
+                  child: StreamBuilder<bool>(
+                    stream: widget.player.stream.playing,
+                    initialData: widget.player.state.playing,
+                    builder: (context, snapshot) {
+                      final isPlaying = snapshot.data ?? false;
+                      return Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: widget.player.playOrPause,
+                          child: Ink(
+                            width: 82,
+                            height: 82,
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: .5),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: .3),
+                              ),
+                            ),
+                            child: Icon(
+                              isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 50,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              if (_controlsVisible)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: SafeArea(
+                    child: IconButton(
+                      tooltip: 'Sair da tela cheia',
+                      color: Colors.white,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.fullscreen_exit_rounded, size: 30),
+                    ),
+                  ),
+                ),
+              if (_controlsVisible)
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 18,
+                  child: SafeArea(
+                    top: false,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0),
+                            Colors.black.withValues(alpha: .78),
+                          ],
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
+                        child: StreamBuilder<Duration>(
+                          stream: widget.player.stream.position,
+                          initialData: Duration.zero,
+                          builder: (context, positionSnapshot) =>
+                              StreamBuilder<Duration>(
+                            stream: widget.player.stream.duration,
+                            initialData: widget.player.state.duration,
+                            builder: (context, durationSnapshot) {
+                              final position =
+                                  positionSnapshot.data ?? Duration.zero;
+                              final duration =
+                                  durationSnapshot.data ?? Duration.zero;
+                              final max = duration.inMilliseconds
+                                  .toDouble()
+                                  .clamp(1, double.infinity)
+                                  .toDouble();
+                              final value = position.inMilliseconds
+                                  .toDouble()
+                                  .clamp(0, max)
+                                  .toDouble();
+                              String time(Duration d) {
+                                final h = d.inHours;
+                                final m = d.inMinutes
+                                    .remainder(60)
+                                    .toString()
+                                    .padLeft(2, '0');
+                                final s = d.inSeconds
+                                    .remainder(60)
+                                    .toString()
+                                    .padLeft(2, '0');
+                                return h > 0 ? '$h:$m:$s' : '$m:$s';
+                              }
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Slider(
+                                    value: value,
+                                    max: max,
+                                    onChanged: duration == Duration.zero
+                                        ? null
+                                        : (next) => widget.player.seek(
+                                              Duration(
+                                                milliseconds: next.round(),
+                                              ),
+                                            ),
+                                    activeColor: Colors.white,
+                                    inactiveColor: Colors.white38,
+                                  ),
+                                  Row(
+                                    children: [
+                                      Text(
+                                        '${time(position)} / ${time(duration)}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      IconButton(
+                                        tooltip: 'Voltar 10 segundos',
+                                        color: Colors.white,
+                                        onPressed: () => widget.player.seek(
+                                          position - const Duration(seconds: 10) <
+                                                  Duration.zero
+                                              ? Duration.zero
+                                              : position -
+                                                  const Duration(seconds: 10),
+                                        ),
+                                        icon: const Icon(
+                                          Icons.replay_10_rounded,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Avançar 10 segundos',
+                                        color: Colors.white,
+                                        onPressed: () {
+                                          final next = position +
+                                              const Duration(seconds: 10);
+                                          widget.player.seek(
+                                            duration > Duration.zero &&
+                                                    next > duration
+                                                ? duration
+                                                : next,
+                                          );
+                                        },
+                                        icon: const Icon(
+                                          Icons.forward_10_rounded,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       );
 }
