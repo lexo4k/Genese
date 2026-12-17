@@ -1,11 +1,11 @@
-name = "telaviva-cloudflare-control"
+name = "telaviva-cloudflare-control-plane"
 main = "src/index.ts"
 compatibility_date = "2026-12-16"
 workers_dev = true
 
-# Configure secrets with Wrangler only after reviewing the isolated test setup:
+# Secrets are configured out-of-band and must never be committed:
 # wrangler secret put CONTROL_TOKEN
 # wrangler secret put CLOUDFLARE_API_TOKEN
 #
-# The Cloudflare API token should have Zone:Read and DNS:Read only.
+# CLOUDFLARE_API_TOKEN must be limited to Zone:Read and DNS:Read only.
 # Do not bind this Worker to telaviva.dev.br or any production hostname.
