@@ -19,11 +19,12 @@ The table shown by the user contains these five entries:
 - CNAME `rsend.telaviva.dev.br` → `rsend-sae1.forge.rmta.net`.
 - CNAME `send.telaviva.dev.br` → `send.forge.rmta.net`.
 - CNAME `www.telaviva.dev.br` → `telaviva-web.onrender.com`.
+- Apex A record `telaviva.dev.br` → `216.24.57.1` is also present in Registro.br, as the user has now explicitly confirmed; this matches the public DNS result.
 
 Do not delete or edit these entries. In particular, preserve the TLSA record until its DANE/TLS implications have been checked against the actual TLS deployment.
 
 ## Public DNS snapshot (Google Public DNS, 2026-12-17)
-- Apex A: `216.24.57.1` (TTL 3600) — publicly resolves, but was not present in the five-row table text supplied by the user. It may be outside the visible table or configured elsewhere; reconcile this directly in Registro.br before any changes.
+- Apex A: `216.24.57.1` (TTL 3600) — publicly resolves and user confirms the matching A record is present in Registro.br.
 - Apex AAAA: no answer observed.
 - `www` CNAME: `telaviva-web.onrender.com.` (TTL 3600).
 - Authoritative NS: `a.sec.dns.br.` and `b.sec.dns.br.` (Registro.br).
@@ -34,7 +35,7 @@ Do not delete or edit these entries. In particular, preserve the TLSA record unt
 - `resend._domainkey` TXT: DKIM key is published.
 - `receive` CNAME: no answer observed.
 
-The Registro.br snapshot is user-provided but may not show every row if the table is scrollable or partially captured. Public recursive DNS is not a complete authoritative export. Before any DNS migration, reconcile every record directly in Registro.br, including A/AAAA, MX, TXT, CAA, TLSA, and service-specific records. Confirm Resend's current required sending/receiving records in its dashboard; do not infer that absent public records are safe to delete.
+The user-provided inventory confirms the apex A record as well as the five entries listed above. Public recursive DNS is not a complete authoritative export. Before any DNS migration, reconcile every remaining record directly in Registro.br, including AAAA, MX, TXT, CAA, TLSA, and service-specific records. Confirm Resend's current required sending/receiving records in its dashboard; do not infer that absent public records are safe to delete.
 
 ## Branch isolation
 Compared with production branch `telaviva-native-tv`, `cloudflare-integration-lab` is 21 commits ahead, 0 behind at the time of the original comparison. The diff showed only newly added Cloudflare preparation/workflow/documentation files; no existing production files were modified.
@@ -44,4 +45,4 @@ Compared with production branch `telaviva-native-tv`, `cloudflare-integration-la
 - Do not merge `cloudflare-integration-lab` into `telaviva-native-tv`.
 - Current service remains on Render and Registro.br.
 - The isolated Worker can be abandoned without changing production by leaving the integration branch unmerged and keeping the existing DNS unchanged.
-- A production Cloudflare proxy/CDN cutover remains NO-GO until the complete Registro.br DNS inventory, apex A reconciliation, origin/TLS/DANE checks, mail-provider requirements, and tested rollback procedure are available and separately approved.
+- A production Cloudflare proxy/CDN cutover remains NO-GO until the complete Registro.br DNS inventory, origin/TLS/DANE checks, mail-provider requirements, and tested rollback procedure are available and separately approved.
