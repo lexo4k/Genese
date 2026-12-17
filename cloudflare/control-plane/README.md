@@ -7,8 +7,8 @@ This Worker is isolated from TelaViva production. It does not change DNS, namese
 - GET /health — health check.
 - GET /ready — public readiness check for Zone:Read and DNS:Read. Returns only connection status and never exposes DNS record values or zone identifiers.
 - GET /origin-check — fetches the fixed Render website origin and returns only HTTP status and content type; it does not proxy or cache visitor traffic.
-- GET /v1/zones — list zones.
-- GET /v1/zones/{zone_id}/dns_records — list DNS records for a zone.
+- GET /v1/zones?page=1&per_page=50 — list zones with pagination (`per_page` 1–50).
+- GET /v1/zones/{zone_id}/dns_records?page=1&per_page=100 — list DNS records with pagination (`per_page` 1–100). The Cloudflare response includes pagination metadata so every page can be retrieved.
 
 All endpoints except /health and /ready require Authorization: Bearer <CONTROL_TOKEN>. Non-GET requests are rejected. No write endpoint is implemented.
 
