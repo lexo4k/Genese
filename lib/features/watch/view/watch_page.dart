@@ -158,6 +158,16 @@ class WatchView extends HookWidget {
     // Theater by default: the picture should not swallow the whole viewport.
     final wide = useState(false);
 
+    // If the viewer leaves the watch page while in cinema mode, restore the
+    // app's normal orientation and system bars instead of leaving Android
+    // locked in landscape or immersive mode.
+    useEffect(() {
+      return () {
+        unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+        unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+      };
+    }, const []);
+
     return Scaffold(
       backgroundColor: AppColors.ink,
       body: BlocBuilder<WatchCubit, WatchState>(
