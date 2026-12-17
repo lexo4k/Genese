@@ -18,6 +18,7 @@ class WebEmbed extends StatelessWidget {
     required this.url,
     this.headers = const {},
     this.onPlaybackError,
+    this.onPlaybackEvent,
     this.fillScreen = false,
     super.key,
   });
@@ -78,6 +79,7 @@ class WebEmbed extends StatelessWidget {
   final String url;
   final Map<String, String> headers;
   final ValueChanged<String>? onPlaybackError;
+  final void Function(String eventType, String sessionId, Duration position, Duration duration)? onPlaybackEvent;
   final bool fillScreen;
 
   @override
@@ -89,7 +91,7 @@ class WebEmbed extends StatelessWidget {
       case PlaybackAddressKind.dash:
       case PlaybackAddressKind.unknownHttp:
         if (kIsWeb) return impl.buildMediaPlayer(url, onPlaybackError: onPlaybackError);
-        return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError, fillScreen: fillScreen);
+        return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError, onPlaybackEvent: onPlaybackEvent, fillScreen: fillScreen);
       case PlaybackAddressKind.nativeStream:
         if (!kIsWeb) return TelaVivaPlayer(url: url, headers: headers, onPlaybackError: onPlaybackError, fillScreen: fillScreen);
         return const _SourceDiagnostic(title:'Protocolo não disponível no navegador',
