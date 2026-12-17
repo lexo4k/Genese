@@ -528,7 +528,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     try {
       await access.releaseDeviceSlot(slot);
       if (current) {
-        await access.signOut();
+        await access.signOutLocally();
       } else {
         _deviceSlotsFuture = access.loadDeviceSlots();
       }
