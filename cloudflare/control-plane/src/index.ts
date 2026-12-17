@@ -78,7 +78,7 @@ export default {
     if (url.pathname === "/v1/zones") {
       path = `/zones?per_page=50&page=1`;
     } else {
-      const match = url.pathname.match(/^\\/v1\\/zones\\/([a-f0-9]{32})\\/dns_records$/i);
+      const match = url.pathname.match(/^\/v1\/zones\/([a-f0-9]{32})\/dns_records$/i);
       if (match) path = `/zones/${match[1]}/dns_records?per_page=100&page=1`;
     }
     if (!path) return json({ error: "not_found" }, 404);
