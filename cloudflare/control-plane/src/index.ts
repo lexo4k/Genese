@@ -27,6 +27,15 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "telaviva-cloudflare-control", mode: "read-only" });
     }
+    if (request.method === "GET" && url.pathname === "/ready") {
+      if (!env.CLOUDFLARE_API_TOKEN) return json({ ok: false, cloudflare_api: "missing" }, 503);
+      const upstream = await cfGet("/zones?name=telaviva.dev.br&per_page=1", env);
+      const body = await upstream.json().catch(() => null) as { success?: boolean; result?: unknown[] } | null;
+      if (!upstream.ok || body?.success !== true) {
+        return json({ ok: false, cloudflare_api: "rejected", status: upstream.status }, 502);
+      }
+      return json({ ok: true, cloudflare_api: "connected", zone_found: Array.isArray(body.result) && body.result.length > 0 });
+    }
     if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
     if (!env.CLOUDFLARE_API_TOKEN) return json({ error: "cloudflare_api_token_not_configured" }, 503);
     if (request.method !== "GET") return json({ error: "read_only_endpoint" }, 405);
