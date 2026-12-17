@@ -172,3 +172,5 @@ jobs:
         if: always()
         shell: bash
         run: rm -f "$RUNNER_TEMP/telaviva-release.jks"
+
+# Audience analytics integration verification.
