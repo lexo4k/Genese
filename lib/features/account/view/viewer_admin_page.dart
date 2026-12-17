@@ -113,6 +113,9 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
             separatorBuilder: (_, __) => const SizedBox(height: Insets.sm),
             itemBuilder: (context, index) {
               if (index == 0) {
+                return _AudienceOverview(future: _analytics);
+              }
+              if (index == 1) {
                 return TextField(
                   controller: _search,
                   onChanged: (value) => setState(() => _query = value),
