@@ -74,3 +74,13 @@ Compared with production branch `telaviva-native-tv`, `cloudflare-integration-la
 - Deployment run `49972545826` completed its TypeScript type-check and separate Worker deployment successfully. Live checks confirm `/health`, `/ready`, and `/origin-check` still work; the new endpoint returns HTTP 401 without authorization. Authenticated record retrieval remains untested because the bearer token must remain private.
 
 - Latest isolated Worker verification: `/health` returned `ok: true`; `/ready` confirmed Cloudflare API, exact zone lookup, and DNS read access; `/origin-check` returned Render HTTP 200; unauthenticated `/v1/telaviva/dns_records` returned HTTP 401.
+
+
+## Public Resend / email DNS checks — 2026-12-17
+- Google Public DNS confirms the root domain has no published MX answer. This means Resend inbound receiving is not currently visible as configured at the apex; inbound receiving is optional and requires the exact MX record shown in the Resend dashboard. Do not add it at the apex without confirming that no existing mailbox service would be displaced.
+- Google Public DNS confirms no root TXT answer and no `_dmarc.telaviva.dev.br` TXT answer. DMARC is not currently published at the root; Resend recommends adding DMARC after domain verification. Do not invent a policy or publish one without deciding how mail from all legitimate senders is handled.
+- The `send` CNAME resolves to Resend's regional sending host, whose SPF TXT is publicly visible. The `rsend` CNAME resolves to the regional feedback host, whose SPF TXT is publicly visible.
+- `resend._domainkey.telaviva.dev.br` TXT is publicly visible. The public key value is intentionally not copied into this report.
+- `_443._tcp.telaviva.dev.br` TLSA is publicly visible with usage/selector/matching type `3 1 1`. Its digest is intentionally not copied into this report. Keep the record unchanged until the certificate it authenticates and the TLS deployment are verified.
+- These are recursive public DNS observations, not a full authoritative export of the Registro.br zone. No DNS record was changed.
+- Official Resend references: https://resend.com/docs/add-a-domain and https://resend.com/docs/dashboard/receiving/custom-domains
