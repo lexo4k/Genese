@@ -46,7 +46,7 @@ The user-provided inventory confirms the apex A record as well as the five entri
 - References: https://developers.cloudflare.com/dns/proxy-status/ ; https://developers.cloudflare.com/dns/proxy-status/use-cases/ ; https://datatracker.ietf.org/doc/rfc6698/
 
 ## Branch isolation
-Compared with production branch `telaviva-native-tv`, `cloudflare-integration-lab` is 21 commits ahead, 0 behind at the time of the original comparison. The diff showed only newly added Cloudflare preparation/workflow/documentation files; no existing production files were modified.
+Compared with production branch `telaviva-native-tv`, `cloudflare-integration-lab` was 21 commits ahead, 0 behind at the time of the original comparison; subsequent isolated integration commits have been added. The diff showed only newly added Cloudflare preparation/workflow/documentation files; no existing production files were modified.
 
 ## Rollback / go-no-go
 - Do not change nameservers or DNS records yet.
@@ -63,3 +63,12 @@ Compared with production branch `telaviva-native-tv`, `cloudflare-integration-la
 - Unauthenticated requests to `/v1/zones` returned HTTP 401, confirming the inventory route is protected by the bearer token.
 - Pagination input validation is implemented (`page` positive integer; `per_page` bounded to 1–50 for zones and 1–100 for DNS records). Authenticated multi-page retrieval has not yet been exercised because the bearer token must remain private.
 - Production comparison against `telaviva-native-tv` shows only nine added integration/workflow/documentation files; no existing production files are modified. Do not merge or change DNS as part of this verification.
+
+
+## Fixed-zone DNS inventory endpoint — 2026-12-17
+- Added protected `GET /v1/telaviva/dns_records?page=1&per_page=100`.
+- The endpoint looks up only the exact Cloudflare zone name `telaviva.dev.br`; the caller does not need to supply or discover a zone ID.
+- It rejects unauthenticated requests, accepts only GET, validates positive integer page numbers and `per_page` from 1 to 100, and makes Cloudflare API GET requests only.
+- It does not create, update, delete, or proxy DNS records. The response is marked `mode: read-only` and includes the Cloudflare DNS-record response for the requested page.
+- Source commit: `87889888d719f2eb5d1155667ec2992b5395c609`.
+- Deployment and runtime endpoint verification are pending; do not treat this endpoint as live until its GitHub Actions run succeeds and an authenticated test is performed without exposing the token.
