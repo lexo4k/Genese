@@ -29,6 +29,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   bool _register = false;
   bool _busy = false;
   bool _obscure = true;
+  Future<List<Map<String, dynamic>>>? _deviceSlotsFuture;
 
   @override
   void dispose() {
@@ -498,6 +499,120 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     }
   }
 
+
+  Future<void> _releaseDevice(ViewerAccessRepository access, int slot, {required bool current}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await access.releaseDeviceSlot(slot);
+      if (current) {
+        await access.signOut();
+      } else {
+        _deviceSlotsFuture = access.loadDeviceSlots();
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(current ? 'Aparelho liberado. Você saiu desta conta neste aparelho.' : 'Aparelho liberado.')),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _deviceSlotTile(ViewerAccessRepository access, int slot, List<Map<String, dynamic>> devices) {
+    final matches = devices.where((item) => item['slot'] == slot).toList();
+    final device = matches.isEmpty ? null : matches.first;
+    final isCurrent = device != null && device['device_id'] == access.currentDeviceId;
+    final label = switch (slot) {
+      1 => 'Quarto 1',
+      2 => 'Quarto 2',
+      _ => 'Sala de estar',
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: Insets.xs),
+      padding: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: Insets.sm),
+      decoration: BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: isCurrent ? AppColors.lamp : AppColors.ash),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.tv_rounded, color: device == null ? AppColors.screenDim : AppColors.lamp, size: 20),
+          const SizedBox(width: Insets.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: AppTypography.bodyStyle(size: 13, color: AppColors.emulsion)),
+                Text(
+                  device == null ? 'Disponível' : (isCurrent ? 'Este aparelho' : 'Vinculado'),
+                  style: AppTypography.bodyStyle(size: 11, color: device == null ? AppColors.screenDim : AppColors.lamp),
+                ),
+              ],
+            ),
+          ),
+          if (device != null)
+            TextButton(
+              onPressed: _busy ? null : () => _releaseDevice(access, slot, current: isCurrent),
+              child: Text(isCurrent ? 'Liberar e sair' : 'Liberar'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _deviceSlotsSection(ViewerAccessRepository access) {
+    _deviceSlotsFuture ??= access.loadDeviceSlots();
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _deviceSlotsFuture,
+      builder: (context, snapshot) {
+        final devices = snapshot.data ?? const <Map<String, dynamic>>[];
+        return Container(
+          margin: const EdgeInsets.only(top: Insets.md),
+          padding: const EdgeInsets.all(Insets.md),
+          decoration: BoxDecoration(
+            color: AppColors.soot,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.ash),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('APARELHOS AUTORIZADOS', style: AppTypography.monoStyle(size: 10, letterSpacing: 1.8, color: AppColors.lamp)),
+              const SizedBox(height: Insets.xs),
+              Text('Sua conta pode usar até três aparelhos ao mesmo tempo. Cada aparelho ocupa uma vaga.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+              if (snapshot.connectionState == ConnectionState.waiting) ...[
+                const SizedBox(height: Insets.md),
+                const Center(child: CircularProgressIndicator()),
+              ] else if (snapshot.hasError) ...[
+                const SizedBox(height: Insets.sm),
+                Text('Não foi possível carregar os aparelhos.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+                TextButton(
+                  onPressed: () => setState(() => _deviceSlotsFuture = access.loadDeviceSlots()),
+                  child: const Text('Tentar novamente'),
+                ),
+              ] else ...[
+                _deviceSlotTile(access, 1, devices),
+                _deviceSlotTile(access, 2, devices),
+                _deviceSlotTile(access, 3, devices),
+              ],
+              if (access.deviceLimitReached) ...[
+                const SizedBox(height: Insets.sm),
+                Text('Os três aparelhos já estão ocupados. Libere um aparelho antigo para autorizar este.', style: AppTypography.bodyStyle(size: 12, color: AppColors.lamp)),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _accountContent(ViewerAccessRepository access) {
     final expiry = access.expiryDate;
     final expiryText = expiry == null ? 'Não disponível' : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
@@ -588,6 +703,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             ],
           ),
         ),
+        _deviceSlotsSection(access),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
