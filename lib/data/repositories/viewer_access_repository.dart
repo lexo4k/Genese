@@ -838,6 +838,11 @@ class ViewerAccessRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> signOutLocally() async {
+    await _clearSession();
+    notifyListeners();
+  }
+
   Future<void> signOut() async {
     final token = _accessToken;
     if (token != null) {
