@@ -30,11 +30,26 @@ export default {
     if (request.method === "GET" && url.pathname === "/ready") {
       if (!env.CLOUDFLARE_API_TOKEN) return json({ ok: false, cloudflare_api: "missing" }, 503);
       const upstream = await cfGet("/zones?name=telaviva.dev.br&per_page=1", env);
-      const body = await upstream.json().catch(() => null) as { success?: boolean; result?: unknown[] } | null;
+      const body = await upstream.json().catch(() => null) as { success?: boolean; result?: Array<{ id?: string }> } | null;
       if (!upstream.ok || body?.success !== true) {
         return json({ ok: false, cloudflare_api: "rejected", status: upstream.status }, 502);
       }
-      return json({ ok: true, cloudflare_api: "connected", zone_found: Array.isArray(body.result) && body.result.length > 0 });
+      const zone = Array.isArray(body.result) ? body.result[0] : undefined;
+      if (!zone?.id) {
+        return json({ ok: true, cloudflare_api: "connected", zone_found: false, dns_api: "not_checked" });
+      }
+      const dns = await cfGet(`/zones/${zone.id}/dns_records?per_page=1&page=1`, env);
+      const dnsBody = await dns.json().catch(() => null) as { success?: boolean; result?: unknown[] } | null;
+      if (!dns.ok || dnsBody?.success !== true) {
+        return json({ ok: false, cloudflare_api: "connected", zone_found: true, dns_api: "rejected", status: dns.status }, 502);
+      }
+      return json({
+        ok: true,
+        cloudflare_api: "connected",
+        zone_found: true,
+        dns_api: "connected",
+        dns_records_readable: true,
+      });
     }
     if (!authorized(request, env)) return json({ error: "unauthorized" }, 401);
     if (!env.CLOUDFLARE_API_TOKEN) return json({ error: "cloudflare_api_token_not_configured" }, 503);
