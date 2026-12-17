@@ -15,6 +15,7 @@ class ViewerAdminPage extends StatefulWidget {
 
 class _ViewerAdminPageState extends State<ViewerAdminPage> {
   late Future<List<Map<String, dynamic>>> _users;
+  late Future<Map<String, dynamic>> _analytics;
   bool _busy = false;
   final TextEditingController _search = TextEditingController();
   String _query = '';
@@ -22,7 +23,9 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
   @override
   void initState() {
     super.initState();
-    _users = context.read<ViewerAccessRepository>().loadAdminUsers();
+    final repository = context.read<ViewerAccessRepository>();
+    _users = repository.loadAdminUsers();
+    _analytics = repository.loadAdminAnalytics();
   }
 
   @override
@@ -32,7 +35,11 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
   }
 
   void _reload() {
-    setState(() => _users = context.read<ViewerAccessRepository>().loadAdminUsers());
+    final repository = context.read<ViewerAccessRepository>();
+    setState(() {
+      _users = repository.loadAdminUsers();
+      _analytics = repository.loadAdminAnalytics();
+    });
   }
 
   Future<void> _grant(String userId) async {
@@ -102,7 +109,7 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
           }).toList(growable: false);
           return ListView.separated(
             padding: const EdgeInsets.all(Insets.md),
-            itemCount: filtered.length + 1,
+            itemCount: filtered.length + 2,
             separatorBuilder: (_, __) => const SizedBox(height: Insets.sm),
             itemBuilder: (context, index) {
               if (index == 0) {
@@ -133,7 +140,7 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
                   child: Center(child: Text(users.isEmpty ? 'Nenhuma conta cadastrada.' : 'Nenhuma conta encontrada.')),
                 );
               }
-              final user = filtered[index - 1];
+              final user = filtered[index - 2];
               final contact = user['email'] ?? user['phone'] ?? 'Sem contato';
               final payments = user['payments'] is List ? (user['payments'] as List).length : 0;
               return Container(
@@ -188,4 +195,110 @@ class _ViewerAdminPageState extends State<ViewerAdminPage> {
       ),
     );
   }
+}
+
+
+class _AudienceOverview extends StatelessWidget {
+  const _AudienceOverview({required this.future});
+  final Future<Map<String, dynamic>> future;
+
+  String _number(Object? value) =>
+      value is num ? NumberFormat.decimalPattern('pt_BR').format(value) : '0';
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(Insets.md),
+      decoration: BoxDecoration(
+        color: AppColors.soot,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: AppColors.ash),
+      ),
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Padding(
+              padding: EdgeInsets.all(Insets.md),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (snapshot.hasError) {
+            return Text('Audiência indisponível: ${snapshot.error}',
+                style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim));
+          }
+          final data = snapshot.data ?? const <String, dynamic>{};
+          final totals = data['totals'] is Map
+              ? Map<String, dynamic>.from(data['totals'] as Map)
+              : data;
+          final starts = totals['playback_starts'] ?? totals['starts'];
+          final completions = totals['playback_completions'] ?? totals['completions'];
+          final errors = totals['playback_errors'] ?? totals['errors'];
+          final viewers = totals['unique_viewers'] ?? totals['viewers'];
+          final hours = totals['estimated_viewing_hours'] ?? totals['viewing_hours'];
+          final hasEvents = starts is num && starts > 0;
+          final popular = data['popular_titles'] is List
+              ? data['popular_titles'] as List
+              : const [];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('AUDIÊNCIA · ÚLTIMOS 30 DIAS',
+                  style: AppTypography.monoStyle(size: 10, color: AppColors.lamp)),
+              const SizedBox(height: Insets.sm),
+              if (!hasEvents)
+                Text(
+                  'Coleta preparada, aguardando integração do player. Nenhuma visualização real foi registrada ainda.',
+                  style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim),
+                )
+              else ...[
+                Wrap(
+                  spacing: 18,
+                  runSpacing: 12,
+                  children: [
+                    _metric('Inícios', _number(starts)),
+                    _metric('Concluídos', _number(completions)),
+                    _metric('Pessoas', _number(viewers)),
+                    _metric('Horas estimadas', _number(hours)),
+                    _metric('Erros', _number(errors)),
+                  ],
+                ),
+                if (popular.isNotEmpty) ...[
+                  const SizedBox(height: Insets.md),
+                  Text('Mais assistidos', style: AppTypography.bodyStyle(size: 13, weight: 600)),
+                  const SizedBox(height: 6),
+                  for (final item in popular.take(5))
+                    if (item is Map)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '${item['content_title'] ?? item['title'] ?? 'Título'} · ${_number(item['views'] ?? item['starts'])} inícios',
+                          style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim),
+                        ),
+                      ),
+                ],
+              ],
+              if (data['truncated'] == true)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('A consulta atingiu o limite de registros; os totais podem estar incompletos.',
+                      style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim)),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _metric(String label, String value) => SizedBox(
+    width: 112,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: AppTypography.displayStyle(size: 20, color: AppColors.emulsion)),
+        Text(label, style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim)),
+      ],
+    ),
+  );
 }
