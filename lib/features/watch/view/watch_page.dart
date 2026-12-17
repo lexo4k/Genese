@@ -487,6 +487,24 @@ class _Stage extends StatelessWidget {
           onPlaybackError: state.kind == PlaybackKind.source
               ? (_) => context.read<WatchCubit>().tryNextSource()
               : null,
+          onPlaybackEvent: state.kind == PlaybackKind.source
+              ? (eventType, sessionId, position, duration) {
+                  final detail = state.detail;
+                  if (detail == null) return;
+                  final episodeSuffix = state.season != null && state.episode != null
+                      ? '-s${state.season}-e${state.episode}'
+                      : '';
+                  unawaited(context.read<ViewerAccessRepository>().recordPlaybackEvent(
+                    eventType: eventType,
+                    sessionId: sessionId,
+                    contentId: '${detail.id}$episodeSuffix',
+                    contentTitle: detail.title,
+                    mediaType: detail.type == MediaType.movie ? 'movie' : 'episode',
+                    positionSeconds: position.inSeconds,
+                    durationSeconds: duration.inSeconds,
+                  ));
+                }
+              : null,
         ),
     };
 
