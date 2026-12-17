@@ -502,6 +502,28 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
 
   Future<void> _releaseDevice(ViewerAccessRepository access, int slot, {required bool current}) async {
     if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.soot,
+        title: const Text('Desconectar aparelho?'),
+        content: Text(
+          current
+              ? 'Este aparelho será removido e sua conta será desconectada aqui.'
+              : 'O aparelho será removido da conta e desconectado automaticamente em até 30 segundos.',
+          style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink),
+            child: const Text('Desconectar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
       await access.releaseDeviceSlot(slot);
@@ -512,7 +534,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(current ? 'Aparelho liberado. Você saiu desta conta neste aparelho.' : 'Aparelho liberado.')),
+          SnackBar(content: Text(current ? 'Aparelho liberado e conta desconectada.' : 'Aparelho liberado. A sessão dele será encerrada em até 30 segundos.')),
         );
       }
     } on Object catch (error) {
@@ -533,6 +555,16 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       2 => 'Quarto 2',
       _ => 'Sala de estar',
     };
+    final deviceName = device?['device_name'] as String? ?? 'Aparelho';
+    final platform = device?['platform'] as String? ?? '';
+    final model = device?['device_model'] as String? ?? '';
+    final room = device?['room_name'] as String? ?? label;
+    final lastSeen = device?['last_seen_at'] is String
+        ? DateTime.tryParse(device!['last_seen_at'] as String)
+        : null;
+    final lastSeenText = lastSeen == null
+        ? 'Atividade ainda não registrada'
+        : 'Visto por último: ${DateFormat('dd/MM/yyyy HH:mm').format(lastSeen.toLocal())}';
     return Container(
       margin: const EdgeInsets.only(top: Insets.xs),
       padding: const EdgeInsets.symmetric(horizontal: Insets.md, vertical: Insets.sm),
@@ -542,8 +574,16 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         border: Border.all(color: isCurrent ? AppColors.lamp : AppColors.ash),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.tv_rounded, color: device == null ? AppColors.screenDim : AppColors.lamp, size: 20),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              platform == 'Android TV' ? Icons.tv_rounded : Icons.devices_rounded,
+              color: device == null ? AppColors.screenDim : AppColors.lamp,
+              size: 21,
+            ),
+          ),
           const SizedBox(width: Insets.sm),
           Expanded(
             child: Column(
@@ -551,16 +591,27 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               children: [
                 Text(label, style: AppTypography.bodyStyle(size: 13, color: AppColors.emulsion)),
                 Text(
-                  device == null ? 'Disponível' : (isCurrent ? 'Este aparelho' : 'Vinculado'),
-                  style: AppTypography.bodyStyle(size: 11, color: device == null ? AppColors.screenDim : AppColors.lamp),
+                  device == null ? 'Disponível' : '$deviceName · $platform',
+                  style: AppTypography.bodyStyle(size: 12, color: device == null ? AppColors.screenDim : AppColors.lamp),
                 ),
+                if (device != null && model.isNotEmpty && model != deviceName)
+                  Text(model, style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim)),
+                if (device != null)
+                  Text('Local: $room', style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim)),
+                if (device != null)
+                  Text(lastSeenText, style: AppTypography.bodyStyle(size: 10, color: AppColors.screenDim)),
+                if (isCurrent)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text('APARELHO ATUAL', style: AppTypography.monoStyle(size: 9, letterSpacing: 1.1, color: AppColors.lamp)),
+                  ),
               ],
             ),
           ),
           if (device != null)
             TextButton(
               onPressed: _busy ? null : () => _releaseDevice(access, slot, current: isCurrent),
-              child: Text(isCurrent ? 'Liberar e sair' : 'Liberar'),
+              child: const Text('Desconectar'),
             ),
         ],
       ),
@@ -586,7 +637,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             children: [
               Text('APARELHOS AUTORIZADOS', style: AppTypography.monoStyle(size: 10, letterSpacing: 1.8, color: AppColors.lamp)),
               const SizedBox(height: Insets.xs),
-              Text('Sua conta pode usar até três aparelhos ao mesmo tempo. Cada aparelho ocupa uma vaga.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+              Text('Sua conta pode usar três aparelhos no total, incluindo este. Veja o modelo, o cômodo e a última atividade de cada um.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
               if (snapshot.connectionState == ConnectionState.waiting) ...[
                 const SizedBox(height: Insets.md),
                 const Center(child: CircularProgressIndicator()),
