@@ -27,6 +27,25 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return json({ ok: true, service: "telaviva-cloudflare-control", mode: "read-only" });
     }
+    if (request.method === "GET" && url.pathname === "/origin-check") {
+      try {
+        const origin = await fetch("https://telaviva-web.onrender.com/", {
+          method: "GET",
+          redirect: "follow",
+          signal: AbortSignal.timeout(10000),
+        });
+        const result = {
+          ok: origin.ok,
+          origin: "render",
+          upstream_status: origin.status,
+          content_type: origin.headers.get("content-type") ?? "unknown",
+        };
+        await origin.body?.cancel();
+        return json(result, origin.ok ? 200 : 502);
+      } catch {
+        return json({ ok: false, origin: "render", error: "origin_unreachable_or_timeout" }, 502);
+      }
+    }
     if (request.method === "GET" && url.pathname === "/ready") {
       if (!env.CLOUDFLARE_API_TOKEN) return json({ ok: false, cloudflare_api: "missing" }, 503);
       const upstream = await cfGet("/zones?name=telaviva.dev.br&per_page=1", env);
@@ -59,7 +78,7 @@ export default {
     if (url.pathname === "/v1/zones") {
       path = `/zones?per_page=50&page=1`;
     } else {
-      const match = url.pathname.match(/^\/v1\/zones\/([a-f0-9]{32})\/dns_records$/i);
+      const match = url.pathname.match(/^\\/v1\\/zones\\/([a-f0-9]{32})\\/dns_records$/i);
       if (match) path = `/zones/${match[1]}/dns_records?per_page=100&page=1`;
     }
     if (!path) return json({ error: "not_found" }, 404);
