@@ -74,6 +74,39 @@ export default {
     if (!env.CLOUDFLARE_API_TOKEN) return json({ error: "cloudflare_api_token_not_configured" }, 503);
     if (request.method !== "GET") return json({ error: "read_only_endpoint" }, 405);
 
+    if (url.pathname === "/v1/telaviva/dns_records") {
+      const perPage = Number(url.searchParams.get("per_page") ?? "100");
+      if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+        return json({ error: "invalid_per_page", expected: "integer_1_to_100" }, 400);
+      }
+      const zoneResponse = await cfGet("/zones?name=telaviva.dev.br&per_page=1", env);
+      const zoneBody = await zoneResponse.json().catch(() => null) as {
+        success?: boolean;
+        result?: Array<{ id?: string; name?: string }>;
+      } | null;
+      if (!zoneResponse.ok || zoneBody?.success !== true) {
+        return json({ error: "zone_lookup_failed", status: zoneResponse.status }, 502);
+      }
+      const zone = Array.isArray(zoneBody.result)
+        ? zoneBody.result.find((item) => item.name === "telaviva.dev.br" && typeof item.id === "string")
+        : undefined;
+      if (!zone?.id) return json({ error: "telaviva_zone_not_found" }, 404);
+
+      const recordsResponse = await cfGet(
+        `/zones/${zone.id}/dns_records?per_page=${perPage}&page=${page}`,
+        env,
+      );
+      const recordsBody = await recordsResponse.json().catch(() => null);
+      if (!recordsResponse.ok) {
+        return json({ error: "dns_records_lookup_failed", status: recordsResponse.status }, 502);
+      }
+      return json({
+        zone: "telaviva.dev.br",
+        mode: "read-only",
+        records: recordsBody,
+      });
+    }
+
     let path: string | null = null;
     const page = Number(url.searchParams.get("page") ?? "1");
     if (!Number.isSafeInteger(page) || page < 1) {
