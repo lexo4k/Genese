@@ -70,5 +70,7 @@ Compared with production branch `telaviva-native-tv`, `cloudflare-integration-la
 - The endpoint looks up only the exact Cloudflare zone name `telaviva.dev.br`; the caller does not need to supply or discover a zone ID.
 - It rejects unauthenticated requests, accepts only GET, validates positive integer page numbers and `per_page` from 1 to 100, and makes Cloudflare API GET requests only.
 - It does not create, update, delete, or proxy DNS records. The response is marked `mode: read-only` and includes the Cloudflare DNS-record response for the requested page.
-- Source commit: `87889888d719f2eb5d1155667ec2992b5395c609`.
-- Deployment and runtime endpoint verification are pending; do not treat this endpoint as live until its GitHub Actions run succeeds and an authenticated test is performed without exposing the token.
+- Initial source commit: `87889888d719f2eb5d1155667ec2992b5395c609`; pagination declaration-order fix: `54d41ead887f75c04fbb89c689fb934e53f77976`.
+- Deployment run `49972545826` completed its TypeScript type-check and separate Worker deployment successfully. Live checks confirm `/health`, `/ready`, and `/origin-check` still work; the new endpoint returns HTTP 401 without authorization. Authenticated record retrieval remains untested because the bearer token must remain private.
+
+- Latest isolated Worker verification: `/health` returned `ok: true`; `/ready` confirmed Cloudflare API, exact zone lookup, and DNS read access; `/origin-check` returned Render HTTP 200; unauthenticated `/v1/telaviva/dns_records` returned HTTP 401.
