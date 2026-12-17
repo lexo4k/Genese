@@ -517,15 +517,33 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         const SizedBox(height: Insets.md),
         Text('CONTATOS DA CONTA', style: AppTypography.monoStyle(size: 10, letterSpacing: 1.8, color: AppColors.lamp)),
         const SizedBox(height: Insets.xs),
-        Text('Adicione e confirme os dois contatos para manter e recuperar o acesso. O e-mail confirmado fica como contato principal.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
-        const SizedBox(height: Insets.sm),
-        _field(_contactEmail, 'Adicionar e-mail', keyboardType: TextInputType.emailAddress),
-        const SizedBox(height: Insets.xs),
-        OutlinedButton(onPressed: _busy ? null : () => _changeContact(access, phone: false), child: const Text('Adicionar e confirmar e-mail')),
-        const SizedBox(height: Insets.sm),
-        _field(_contactPhone, 'Adicionar telefone com +55...', keyboardType: TextInputType.phone),
-        const SizedBox(height: Insets.xs),
-        OutlinedButton(onPressed: _busy ? null : () => _changeContact(access, phone: true), child: const Text('Adicionar e confirmar telefone')),
+        Text('Os contatos já vinculados aparecem aqui. Só solicite um novo contato quando ele ainda não estiver cadastrado.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+        if (access.email == null || access.email!.trim().isEmpty) ...[
+          const SizedBox(height: Insets.sm),
+          _field(_contactEmail, 'Adicionar e-mail', keyboardType: TextInputType.emailAddress),
+          const SizedBox(height: Insets.xs),
+          OutlinedButton(onPressed: _busy ? null : () => _changeContact(access, phone: false), child: const Text('Adicionar e confirmar e-mail')),
+        ] else ...[
+          const SizedBox(height: Insets.sm),
+          Row(children: [
+            const Icon(Icons.mark_email_read_outlined, color: AppColors.lamp, size: 18),
+            const SizedBox(width: Insets.xs),
+            Expanded(child: Text('E-mail já vinculado: ${access.email}', style: AppTypography.bodyStyle(size: 12, color: AppColors.emulsion))),
+          ]),
+        ],
+        if (access.phone == null || access.phone!.trim().isEmpty) ...[
+          const SizedBox(height: Insets.sm),
+          _field(_contactPhone, 'Adicionar telefone com +55...', keyboardType: TextInputType.phone),
+          const SizedBox(height: Insets.xs),
+          OutlinedButton(onPressed: _busy ? null : () => _changeContact(access, phone: true), child: const Text('Adicionar e confirmar telefone')),
+        ] else ...[
+          const SizedBox(height: Insets.sm),
+          Row(children: [
+            const Icon(Icons.phone_iphone_rounded, color: AppColors.lamp, size: 18),
+            const SizedBox(width: Insets.xs),
+            Expanded(child: Text('Telefone já vinculado: ${access.phone}', style: AppTypography.bodyStyle(size: 12, color: AppColors.emulsion))),
+          ]),
+        ],
         if (access.pendingContactEmail || access.pendingContactPhone) ...[
           const SizedBox(height: Insets.sm),
           _field(_contactOtp, 'Código de confirmação', keyboardType: TextInputType.number),
