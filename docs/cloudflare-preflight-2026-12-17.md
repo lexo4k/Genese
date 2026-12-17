@@ -54,3 +54,12 @@ Compared with production branch `telaviva-native-tv`, `cloudflare-integration-la
 - Current service remains on Render and Registro.br.
 - The isolated Worker can be abandoned without changing production by leaving the integration branch unmerged and keeping the existing DNS unchanged.
 - A production Cloudflare proxy/CDN cutover remains NO-GO until the complete Registro.br DNS inventory, origin/TLS/DANE checks, mail-provider requirements, and tested rollback procedure are available and separately approved.
+
+## Latest isolated Worker verification — 2026-12-17
+- Deployment run `49972001484` completed successfully; Node dependency installation, TypeScript type-check, and Worker deployment all passed.
+- `/health` returned `ok: true` and `mode: read-only`.
+- `/ready` returned Cloudflare API connected, zone found, and DNS records readable.
+- `/origin-check` returned Render upstream HTTP 200 with `text/html; charset=utf-8`.
+- Unauthenticated requests to `/v1/zones` returned HTTP 401, confirming the inventory route is protected by the bearer token.
+- Pagination input validation is implemented (`page` positive integer; `per_page` bounded to 1–50 for zones and 1–100 for DNS records). Authenticated multi-page retrieval has not yet been exercised because the bearer token must remain private.
+- Production comparison against `telaviva-native-tv` shows only nine added integration/workflow/documentation files; no existing production files are modified. Do not merge or change DNS as part of this verification.
