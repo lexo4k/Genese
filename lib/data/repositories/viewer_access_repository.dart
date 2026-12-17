@@ -811,6 +811,18 @@ class ViewerAccessRepository extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  Future<Map<String, dynamic>> loadAdminAnalytics() async {
+    final token = _accessToken;
+    if (token == null || !isAdmin) {
+      throw StateError('Acesso administrativo não autorizado.');
+    }
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-analytics',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return Map<String, dynamic>.from(response.data ?? const <String, dynamic>{});
+  }
+
   Future<void> grantThirtyDays(String viewerId, {String note = ''}) async {
     final token = _accessToken;
     if (token == null || !isAdmin) {
