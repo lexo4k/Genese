@@ -54,6 +54,50 @@ class WatchPage extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
+        if (!trailer && access.active && !access.deviceAuthorized) {
+          return Scaffold(
+            backgroundColor: AppColors.ink,
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 430),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.devices_rounded, size: 44, color: AppColors.lamp),
+                      const SizedBox(height: 18),
+                      Text(
+                        access.deviceLimitReached ? 'Limite de aparelhos atingido' : 'Aparelho não autorizado',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.displayStyle(size: 25),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        access.deviceLimitReached
+                            ? 'Sua conta já está usando os três aparelhos: Quarto 1, Quarto 2 e Sala de estar. Entre na sua conta e libere um aparelho que não utiliza mais.'
+                            : 'Não foi possível confirmar a autorização deste aparelho. Verifique sua conexão e consulte os aparelhos vinculados à sua conta.',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
+                      ),
+                      const SizedBox(height: 22),
+                      FilledButton(
+                        onPressed: () => context.go('/account'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.lamp,
+                          foregroundColor: AppColors.ink,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                        ),
+                        child: const Text('Gerenciar aparelhos'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
         if (!trailer && !access.active) {
           return Scaffold(
             backgroundColor: AppColors.ink,
