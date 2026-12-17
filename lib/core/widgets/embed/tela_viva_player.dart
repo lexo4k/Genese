@@ -911,7 +911,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
       const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
     ));
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
-    _showControls();
+    // Start with a clean picture: playback controls appear only after a tap.
   }
 
   @override
