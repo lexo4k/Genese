@@ -37,6 +37,14 @@ Do not delete or edit these entries. In particular, preserve the TLSA record unt
 
 The user-provided inventory confirms the apex A record as well as the five entries listed above. Public recursive DNS is not a complete authoritative export. Before any DNS migration, reconcile every remaining record directly in Registro.br, including AAAA, MX, TXT, CAA, TLSA, and service-specific records. Confirm Resend's current required sending/receiving records in its dashboard; do not infer that absent public records are safe to delete.
 
+## TLSA / Cloudflare proxy compatibility — verified documentation review
+- The user-provided apex TLSA record is `_443._tcp.telaviva.dev.br` with usage/selector/matching type `3 1 1`.
+- Cloudflare documents that only A, AAAA, and CNAME records serving HTTP(S) can be proxied; TLSA itself is not a proxied record.
+- When a web record is proxied, TLS terminates at Cloudflare and Cloudflare creates a separate TLS connection to the origin. A DANE-EE TLSA association for the public endpoint can therefore fail for DANE-validating clients if it still identifies the Render/origin key rather than the Cloudflare edge certificate.
+- RFC 6698 explicitly warns that TLS-intercepting proxies can cause TLSA certificate associations not to match.
+- Decision: do not enable the orange-cloud proxy for the apex while this TLSA record remains unexplained and unvalidated. Keep web records DNS-only during any DNS-only migration, or obtain a deliberate TLSA/DANE redesign and validate it before proxy activation. Do not delete or rewrite TLSA as a shortcut.
+- References: https://developers.cloudflare.com/dns/proxy-status/ ; https://developers.cloudflare.com/dns/proxy-status/use-cases/ ; https://datatracker.ietf.org/doc/rfc6698/
+
 ## Branch isolation
 Compared with production branch `telaviva-native-tv`, `cloudflare-integration-lab` is 21 commits ahead, 0 behind at the time of the original comparison. The diff showed only newly added Cloudflare preparation/workflow/documentation files; no existing production files were modified.
 
