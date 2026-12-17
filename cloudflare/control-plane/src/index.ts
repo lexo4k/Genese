@@ -75,11 +75,26 @@ export default {
     if (request.method !== "GET") return json({ error: "read_only_endpoint" }, 405);
 
     let path: string | null = null;
+    const page = Number(url.searchParams.get("page") ?? "1");
+    if (!Number.isSafeInteger(page) || page < 1) {
+      return json({ error: "invalid_page", expected: "positive_integer" }, 400);
+    }
+
     if (url.pathname === "/v1/zones") {
-      path = `/zones?per_page=50&page=1`;
+      const perPage = Number(url.searchParams.get("per_page") ?? "50");
+      if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 50) {
+        return json({ error: "invalid_per_page", expected: "integer_1_to_50" }, 400);
+      }
+      path = `/zones?per_page=${perPage}&page=${page}`;
     } else {
       const match = url.pathname.match(/^\/v1\/zones\/([a-f0-9]{32})\/dns_records$/i);
-      if (match) path = `/zones/${match[1]}/dns_records?per_page=100&page=1`;
+      if (match) {
+        const perPage = Number(url.searchParams.get("per_page") ?? "100");
+        if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
+          return json({ error: "invalid_per_page", expected: "integer_1_to_100" }, 400);
+        }
+        path = `/zones/${match[1]}/dns_records?per_page=${perPage}&page=${page}`;
+      }
     }
     if (!path) return json({ error: "not_found" }, 404);
 
