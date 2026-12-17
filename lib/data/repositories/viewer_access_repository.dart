@@ -811,6 +811,36 @@ class ViewerAccessRepository extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  Future<void> recordPlaybackEvent({
+    required String eventType,
+    required String sessionId,
+    required String contentId,
+    required String contentTitle,
+    required String mediaType,
+    required int positionSeconds,
+    required int durationSeconds,
+  }) async {
+    final token = _accessToken;
+    if (token == null || !_deviceAuthorized || !_serverActive) return;
+    try {
+      await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-analytics',
+        data: {
+          'eventType': eventType,
+          'sessionId': sessionId,
+          'contentId': contentId,
+          'contentTitle': contentTitle,
+          'mediaType': mediaType,
+          'positionSeconds': positionSeconds.clamp(0, 604800),
+          'durationSeconds': durationSeconds.clamp(0, 604800),
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on Object {
+      // Analytics is best-effort and must never interrupt playback.
+    }
+  }
+
   Future<Map<String, dynamic>> loadAdminAnalytics() async {
     final token = _accessToken;
     if (token == null || !isAdmin) {
