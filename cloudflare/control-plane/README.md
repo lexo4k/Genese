@@ -5,10 +5,11 @@ This Worker is isolated from TelaViva production. It does not change DNS, namese
 ## Read-only endpoints
 
 - GET /health — health check.
+- GET /ready — public readiness check for Zone:Read and DNS:Read. Returns only connection status and never exposes DNS record values or zone identifiers.
 - GET /v1/zones — list zones.
 - GET /v1/zones/{zone_id}/dns_records — list DNS records for a zone.
 
-All endpoints except /health require Authorization: Bearer <CONTROL_TOKEN>. Non-GET requests are rejected. No write endpoint is implemented.
+All endpoints except /health and /ready require Authorization: Bearer <CONTROL_TOKEN>. Non-GET requests are rejected. No write endpoint is implemented.
 
 ## Secrets (never commit)
 
