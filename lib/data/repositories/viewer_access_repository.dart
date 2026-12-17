@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,7 @@ class ViewerAccessRepository extends ChangeNotifier {
   static const _refreshKey = 'telaviva.viewer.refresh';
   static const _identifierKey = 'telaviva.viewer.identifier';
   static const _pendingEmailKey = 'telaviva.viewer.pending_email';
+  static const _deviceIdKey = 'telaviva.viewer.device_id';
   // Signup stays on the account page; password recovery has its own secure callback.
   static const _accountRedirect = 'https://telaviva.dev.br/account';
   static const _passwordRecoveryRedirect = 'https://telaviva.dev.br/redefinir-senha';
@@ -43,9 +45,18 @@ class ViewerAccessRepository extends ChangeNotifier {
   Timer? _entitlementRefreshTimer;
   bool _passwordRecoveryPending = false;
   bool _loading = true;
+  bool _deviceAuthorized = false;
+  bool _deviceLimitReached = false;
+  int? _currentDeviceSlot;
+  String? _deviceId;
   String? _message;
 
   bool get loading => _loading;
+  bool get deviceAuthorized => _deviceAuthorized;
+  bool get deviceLimitReached => _deviceLimitReached;
+  int? get currentDeviceSlot => _currentDeviceSlot;
+  String? get currentDeviceId => _deviceId;
+  bool get canWatch => active && _deviceAuthorized;
   bool get authenticated => _accessToken != null && _user != null;
   bool get pendingPhone => _pendingPhone != null;
   bool get pendingContactPhone => _pendingContactPhone != null;
@@ -534,6 +545,88 @@ class ViewerAccessRepository extends ChangeNotifier {
     return url;
   }
 
+
+  Future<String> _getStableDeviceId() async {
+    if (_deviceId != null) return _deviceId!;
+    final saved = _preferences.getString(_deviceIdKey);
+    if (saved != null && saved.length >= 16) {
+      _deviceId = saved;
+      return saved;
+    }
+    final random = math.Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+    final id = '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+    _deviceId = id;
+    await _preferences.setString(_deviceIdKey, id);
+    return id;
+  }
+
+  Future<void> _registerCurrentDevice() async {
+    final token = _accessToken;
+    if (token == null) {
+      _deviceAuthorized = false;
+      _currentDeviceSlot = null;
+      _deviceLimitReached = false;
+      return;
+    }
+    try {
+      final deviceId = await _getStableDeviceId();
+      final response = await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-device-slots',
+        data: {'action': 'claim', 'deviceId': deviceId},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final device = response.data?['device'];
+      _deviceAuthorized = device is Map && device['ok'] == true;
+      _currentDeviceSlot = device is Map ? int.tryParse('${device['slot']}') : null;
+      _deviceLimitReached = false;
+    } on DioException catch (error) {
+      _deviceAuthorized = false;
+      _currentDeviceSlot = null;
+      _deviceLimitReached = error.response?.statusCode == 409;
+    } on Object {
+      _deviceAuthorized = false;
+      _currentDeviceSlot = null;
+      _deviceLimitReached = false;
+    }
+    notifyListeners();
+  }
+
+  Future<List<Map<String, dynamic>>> loadDeviceSlots() async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na conta para consultar os aparelhos.');
+    final response = await _auth.post<Map<String, dynamic>>(
+      '/functions/v1/telaviva-device-slots',
+      data: {'action': 'list'},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final devices = response.data?['devices'];
+    if (devices is! List) return const [];
+    return devices
+        .whereType<Map<dynamic, dynamic>>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
+
+  Future<void> releaseDeviceSlot(int slot) async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na conta para liberar um aparelho.');
+    if (![1, 2, 3].contains(slot)) throw ArgumentError('Aparelho inválido.');
+    await _auth.post<void>(
+      '/functions/v1/telaviva-device-slots',
+      data: {'action': 'release', 'slot': slot},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    if (_currentDeviceSlot == slot) {
+      _deviceAuthorized = false;
+      _currentDeviceSlot = null;
+    }
+    notifyListeners();
+  }
+
   Future<void> _loadViewer() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta.');
@@ -567,6 +660,7 @@ class ViewerAccessRepository extends ChangeNotifier {
         }
       },
     );
+    await _registerCurrentDevice();
   }
 
   Future<List<Map<String, dynamic>>> loadAdminUsers() async {
