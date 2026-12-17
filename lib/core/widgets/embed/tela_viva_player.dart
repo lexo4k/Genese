@@ -905,16 +905,21 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    // Full-screen playback is a landscape experience. Hiding system chrome
+    // avoids Android status/navigation overlays appearing over the video.
+    unawaited(SystemChrome.setPreferredOrientations(
+      const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
+    ));
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
     _showControls();
   }
 
   @override
   void dispose() {
     _controlsTimer?.cancel();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    // Return orientation and system bars to the app's normal responsive mode.
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
     super.dispose();
   }
 
