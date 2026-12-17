@@ -74,6 +74,11 @@ export default {
     if (!env.CLOUDFLARE_API_TOKEN) return json({ error: "cloudflare_api_token_not_configured" }, 503);
     if (request.method !== "GET") return json({ error: "read_only_endpoint" }, 405);
 
+    const page = Number(url.searchParams.get("page") ?? "1");
+    if (!Number.isSafeInteger(page) || page < 1) {
+      return json({ error: "invalid_page", expected: "positive_integer" }, 400);
+    }
+
     if (url.pathname === "/v1/telaviva/dns_records") {
       const perPage = Number(url.searchParams.get("per_page") ?? "100");
       if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 100) {
@@ -108,11 +113,6 @@ export default {
     }
 
     let path: string | null = null;
-    const page = Number(url.searchParams.get("page") ?? "1");
-    if (!Number.isSafeInteger(page) || page < 1) {
-      return json({ error: "invalid_page", expected: "positive_integer" }, 400);
-    }
-
     if (url.pathname === "/v1/zones") {
       const perPage = Number(url.searchParams.get("per_page") ?? "50");
       if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 50) {
