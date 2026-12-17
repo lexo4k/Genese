@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:telaviva/core/config/app_config.dart';
@@ -43,6 +44,8 @@ class ViewerAccessRepository extends ChangeNotifier {
   bool _serverActive = false;
   Duration _serverClockOffset = Duration.zero;
   Timer? _entitlementRefreshTimer;
+  Timer? _deviceHeartbeatTimer;
+  bool _deviceHeartbeatInFlight = false;
   bool _passwordRecoveryPending = false;
   bool _loading = true;
   bool _deviceAuthorized = false;
@@ -564,6 +567,121 @@ class ViewerAccessRepository extends ChangeNotifier {
     return id;
   }
 
+  Future<Map<String, String>> _readDeviceMetadata() async {
+    final plugin = DeviceInfoPlugin();
+    if (kIsWeb) {
+      final info = await plugin.webBrowserInfo;
+      final browser = info.browserName.name;
+      return {
+        'deviceName': 'Navegador $browser',
+        'platform': 'Web',
+        'deviceModel': browser,
+      };
+    }
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        final info = await plugin.androidInfo;
+        final manufacturer = info.manufacturer.trim();
+        final model = info.model.trim();
+        final name = [manufacturer, model].where((part) => part.isNotEmpty).join(' ');
+        final isTv = info.systemFeatures.contains('android.software.leanback') ||
+            info.systemFeatures.contains('android.hardware.type.television');
+        return {
+          'deviceName': name.isEmpty ? (isTv ? 'Android TV' : 'Android') : name,
+          'platform': isTv ? 'Android TV' : 'Android',
+          'deviceModel': model,
+        };
+      case TargetPlatform.iOS:
+        final info = await plugin.iosInfo;
+        return {
+          'deviceName': info.name,
+          'platform': 'iOS',
+          'deviceModel': info.model,
+        };
+      case TargetPlatform.macOS:
+        final info = await plugin.macOsInfo;
+        return {
+          'deviceName': info.computerName,
+          'platform': 'macOS',
+          'deviceModel': info.model,
+        };
+      case TargetPlatform.windows:
+        final info = await plugin.windowsInfo;
+        return {
+          'deviceName': info.computerName,
+          'platform': 'Windows',
+          'deviceModel': info.productName,
+        };
+      case TargetPlatform.linux:
+        final info = await plugin.linuxInfo;
+        return {
+          'deviceName': info.prettyName,
+          'platform': 'Linux',
+          'deviceModel': info.machineId ?? 'Linux',
+        };
+      case TargetPlatform.fuchsia:
+        return {
+          'deviceName': 'Dispositivo Fuchsia',
+          'platform': 'Fuchsia',
+          'deviceModel': 'Fuchsia',
+        };
+    }
+  }
+
+  void _startDeviceHeartbeat() {
+    _deviceHeartbeatTimer?.cancel();
+    _deviceHeartbeatTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => unawaited(_checkCurrentDeviceAuthorization()),
+    );
+  }
+
+  Future<void> _checkCurrentDeviceAuthorization() async {
+    if (_deviceHeartbeatInFlight ||
+        !_deviceAuthorized ||
+        _accessToken == null ||
+        _deviceId == null) return;
+    _deviceHeartbeatInFlight = true;
+    try {
+      await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-device-slots',
+        data: {'action': 'check', 'deviceId': _deviceId},
+        options: Options(headers: {'Authorization': 'Bearer $_accessToken'}),
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 403) {
+        await _clearSession();
+        _deviceAuthorized = false;
+        _currentDeviceSlot = null;
+        _message = 'Este aparelho foi desconectado pelo titular da conta.';
+        notifyListeners();
+      } else if (error.response?.statusCode == 401 && _refreshToken != null) {
+        try {
+          await _refreshSession();
+          await _auth.post<Map<String, dynamic>>(
+            '/functions/v1/telaviva-device-slots',
+            data: {'action': 'check', 'deviceId': _deviceId},
+            options: Options(headers: {'Authorization': 'Bearer $_accessToken'}),
+          );
+        } on DioException catch (retryError) {
+          if (retryError.response?.statusCode == 403) {
+            await _clearSession();
+            _deviceAuthorized = false;
+            _currentDeviceSlot = null;
+            _message = 'Este aparelho foi desconectado pelo titular da conta.';
+            notifyListeners();
+          }
+        } on Object {
+          // A transient network error must not sign out an authorized device.
+        }
+      }
+    } on Object {
+      // A transient network error must not sign out an authorized device.
+    } finally {
+      _deviceHeartbeatInFlight = false;
+    }
+  }
+
   Future<void> _registerCurrentDevice() async {
     final token = _accessToken;
     if (token == null) {
@@ -574,23 +692,34 @@ class ViewerAccessRepository extends ChangeNotifier {
     }
     try {
       final deviceId = await _getStableDeviceId();
+      final metadata = await _readDeviceMetadata();
       final response = await _auth.post<Map<String, dynamic>>(
         '/functions/v1/telaviva-device-slots',
-        data: {'action': 'claim', 'deviceId': deviceId},
+        data: {'action': 'claim', 'deviceId': deviceId, ...metadata},
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       final device = response.data?['device'];
       _deviceAuthorized = device is Map && device['ok'] == true;
       _currentDeviceSlot = device is Map ? int.tryParse('${device['slot']}') : null;
       _deviceLimitReached = false;
+      if (_deviceAuthorized) {
+        _startDeviceHeartbeat();
+      } else {
+        _deviceHeartbeatTimer?.cancel();
+        _deviceHeartbeatTimer = null;
+      }
     } on DioException catch (error) {
       _deviceAuthorized = false;
       _currentDeviceSlot = null;
       _deviceLimitReached = error.response?.statusCode == 409;
+      _deviceHeartbeatTimer?.cancel();
+      _deviceHeartbeatTimer = null;
     } on Object {
       _deviceAuthorized = false;
       _currentDeviceSlot = null;
       _deviceLimitReached = false;
+      _deviceHeartbeatTimer?.cancel();
+      _deviceHeartbeatTimer = null;
     }
     notifyListeners();
   }
@@ -623,6 +752,8 @@ class ViewerAccessRepository extends ChangeNotifier {
     if (_currentDeviceSlot == slot) {
       _deviceAuthorized = false;
       _currentDeviceSlot = null;
+      _deviceHeartbeatTimer?.cancel();
+      _deviceHeartbeatTimer = null;
     }
     notifyListeners();
   }
@@ -732,6 +863,11 @@ class ViewerAccessRepository extends ChangeNotifier {
     _serverClockOffset = Duration.zero;
     _entitlementRefreshTimer?.cancel();
     _entitlementRefreshTimer = null;
+    _deviceHeartbeatTimer?.cancel();
+    _deviceHeartbeatTimer = null;
+    _deviceAuthorized = false;
+    _deviceLimitReached = false;
+    _currentDeviceSlot = null;
     _pendingPhone = null;
     _pendingEmail = null;
     _pendingContactPhone = null;
@@ -746,6 +882,7 @@ class ViewerAccessRepository extends ChangeNotifier {
   @override
   void dispose() {
     _entitlementRefreshTimer?.cancel();
+    _deviceHeartbeatTimer?.cancel();
     _auth.close();
     super.dispose();
   }
