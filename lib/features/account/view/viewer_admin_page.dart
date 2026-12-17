@@ -231,11 +231,11 @@ class _AudienceOverview extends StatelessWidget {
           final totals = data['totals'] is Map
               ? Map<String, dynamic>.from(data['totals'] as Map)
               : data;
-          final starts = totals['playback_starts'] ?? totals['starts'];
-          final completions = totals['playback_completions'] ?? totals['completions'];
-          final errors = totals['playback_errors'] ?? totals['errors'];
-          final viewers = totals['unique_viewers'] ?? totals['viewers'];
-          final hours = totals['estimated_viewing_hours'] ?? totals['viewing_hours'];
+          final starts = totals['playbackStarts'] ?? totals['starts'];
+          final completions = totals['completed'] ?? totals['completions'];
+          final errors = totals['playbackErrors'] ?? totals['errors'];
+          final viewers = totals['uniqueViewers'] ?? totals['viewers'];
+          final hours = totals['viewingHours'] ?? totals['viewing_hours'];
           final hasEvents = starts is num && starts > 0;
           final popular = data['popular_titles'] is List
               ? data['popular_titles'] as List
@@ -272,7 +272,7 @@ class _AudienceOverview extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
-                          '${item['content_title'] ?? item['title'] ?? 'Título'} · ${_number(item['views'] ?? item['starts'])} inícios',
+                          '${item['title'] ?? item['content_title'] ?? 'Título'} · ${_number(item['views'] ?? item['starts'])} inícios',
                           style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim),
                         ),
                       ),
