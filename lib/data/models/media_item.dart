@@ -13,6 +13,7 @@ class MediaItem extends Equatable {
     this.externalPosterUrl,
     this.externalBackdropUrl,
     this.overview = '',
+    this.isAdult = false,
     this.voteAverage = 0,
     this.releaseDate,
     this.genreIds = const [],
@@ -41,6 +42,7 @@ class MediaItem extends Equatable {
       posterPath: json['poster_path'] as String?,
       backdropPath: json['backdrop_path'] as String?,
       overview: json['overview'] as String? ?? '',
+      isAdult: json['adult'] == true,
       voteAverage: (json['vote_average'] as num?)?.toDouble() ?? 0,
       releaseDate: date.isEmpty ? null : DateTime.tryParse(date),
       genreIds:
@@ -57,6 +59,7 @@ class MediaItem extends Equatable {
   final String? externalPosterUrl;
   final String? externalBackdropUrl;
   final String overview;
+  final bool isAdult;
   final double voteAverage;
   final DateTime? releaseDate;
   final List<int> genreIds;
