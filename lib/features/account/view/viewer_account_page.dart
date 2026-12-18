@@ -8,6 +8,7 @@ import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/data/repositories/viewer_access_repository.dart';
 import 'package:telaviva/features/settings/view/settings_sheet.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ViewerAccountPage extends StatefulWidget {
   const ViewerAccountPage({super.key});
@@ -23,6 +24,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   bool _register = false;
   bool _busy = false;
   bool _obscure = true;
+  bool _checkoutBusy = false;
 
   @override
   void dispose() {
@@ -271,6 +273,24 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     );
   }
 
+  Future<void> _startCheckout(ViewerAccessRepository access) async {
+    if (_checkoutBusy) return;
+    setState(() => _checkoutBusy = true);
+    try {
+      final uri = await access.createCheckoutSession();
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) throw StateError('Não foi possível abrir a página segura de pagamento.');
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(access.message ?? error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checkoutBusy = false);
+    }
+  }
+
   Widget _accountContent(ViewerAccessRepository access) {
     final expiry = access.expiryDate;
     final expiryText = expiry == null ? 'Não disponível' : DateFormat('dd/MM/yyyy HH:mm').format(expiry.toLocal());
@@ -345,6 +365,24 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           ),
         ),
         const SizedBox(height: Insets.lg),
+        FilledButton.icon(
+          onPressed: _checkoutBusy ? null : () => _startCheckout(access),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.lamp,
+            foregroundColor: AppColors.ink,
+            padding: const EdgeInsets.symmetric(vertical: 15),
+          ),
+          icon: _checkoutBusy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.lock_outline_rounded),
+          label: Text(_checkoutBusy ? 'Abrindo pagamento seguro…' : 'Comprar mais 30 dias · R$ 17,90'),
+        ),
+        const SizedBox(height: Insets.xs),
+        Text(
+          'Pagamento único por Pix ou cartão. Sem assinatura e sem renovação automática.',
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
+        ),
         if (access.active)
           OutlinedButton.icon(onPressed: access.refreshViewer, icon: const Icon(Icons.refresh_rounded), label: const Text('Atualizar validade')),
         if (access.isAdmin) ...[
