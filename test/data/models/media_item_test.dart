@@ -39,11 +39,11 @@ void main() {
     });
 
 
-    test('keeps the explicit adult flag from TMDB metadata', () {
-      final adult = MediaItem.fromJson(const {
+    test('does not treat TMDB adult metadata as explicit-adult content', () {
+      final ageRestricted = MediaItem.fromJson(const {
         'id': 999,
         'media_type': 'movie',
-        'title': 'Adult title',
+        'title': 'Age-restricted film',
         'adult': true,
       });
       final general = MediaItem.fromJson(const {
@@ -53,7 +53,7 @@ void main() {
         'adult': false,
       });
 
-      expect(adult.isAdult, isTrue);
+      expect(ageRestricted.isAdult, isFalse);
       expect(general.isAdult, isFalse);
     });
 
