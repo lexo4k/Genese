@@ -167,7 +167,7 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                         ),
                       ] else ...[
                         const Text(
-                          'Defina um novo código de quatro números para proteger esta área.',
+                          'O PIN tem quatro números. Para alterá-lo, confirme sua identidade pelo e-mail cadastrado.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AppColors.screenDim, height: 1.5),
                         ),
