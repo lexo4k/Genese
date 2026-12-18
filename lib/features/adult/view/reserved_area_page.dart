@@ -6,11 +6,71 @@ import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/data/repositories/viewer_access_repository.dart';
 
-/// Private adult-area entry point. No adult metadata, artwork, search results,
-/// or playback is rendered until a compliant age-verification provider is
-/// integrated and returns a server-verified adult attestation.
-class ReservedAreaPage extends StatelessWidget {
+class ReservedAreaPage extends StatefulWidget {
   const ReservedAreaPage({super.key});
+
+  @override
+  State<ReservedAreaPage> createState() => _ReservedAreaPageState();
+}
+
+class _ReservedAreaPageState extends State<ReservedAreaPage> {
+  final _pinController = TextEditingController();
+  final _currentPinController = TextEditingController();
+  final _newPinController = TextEditingController();
+  bool _busy = false;
+  bool _unlocked = false;
+  bool _changingPin = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _currentPinController.dispose();
+    _newPinController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify(ViewerAccessRepository access) async {
+    if (_pinController.text.length != 6) {
+      setState(() => _error = 'Digite os seis números do código.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      await access.verifyAdultPin(_pinController.text);
+      if (mounted) setState(() { _unlocked = true; _pinController.clear(); });
+    } on Object catch (error) {
+      if (mounted) setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _changePin(ViewerAccessRepository access) async {
+    if (_currentPinController.text.length != 6 || _newPinController.text.length != 6) {
+      setState(() => _error = 'Informe o código atual e um novo código de seis números.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      await access.changeAdultPin(
+        currentPin: _currentPinController.text,
+        newPin: _newPinController.text,
+      );
+      if (mounted) {
+        setState(() {
+          _changingPin = false;
+          _currentPinController.clear();
+          _newPinController.clear();
+          _error = 'Código alterado.';
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,20 +80,26 @@ class ReservedAreaPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.ink,
         foregroundColor: AppColors.emulsion,
-        title: Text('Área reservada', style: AppTypography.displayStyle(size: 19)),
+        title: Text('Área +18', style: AppTypography.displayStyle(size: 19)),
       ),
       body: AnimatedBuilder(
         animation: access,
         builder: (context, _) {
-          if (access.loading) {
-            return const Center(child: CircularProgressIndicator());
+          if (access.loading) return const Center(child: CircularProgressIndicator());
+          if (!access.authenticated) {
+            return Center(
+              child: FilledButton(
+                onPressed: () => context.go('/account'),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink),
+                child: const Text('Entrar na conta'),
+              ),
+            );
           }
-          final signedIn = access.authenticated;
           return Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(Insets.lg),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
+                constraints: const BoxConstraints(maxWidth: 420),
                 child: Container(
                   padding: const EdgeInsets.all(Insets.xl),
                   decoration: BoxDecoration(
@@ -44,39 +110,66 @@ class ReservedAreaPage extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.lock_rounded, size: 42, color: AppColors.lamp),
+                      const Icon(Icons.lock_rounded, size: 40, color: AppColors.lamp),
                       const SizedBox(height: Insets.md),
-                      Text('TELAVIVA PRIVADO', style: AppTypography.monoStyle(size: 11, letterSpacing: 2.5, color: AppColors.lamp)),
+                      Text('TELAVIVA +18', style: AppTypography.monoStyle(size: 11, letterSpacing: 2.5, color: AppColors.lamp)),
                       const SizedBox(height: Insets.sm),
                       Text(
-                        signedIn ? 'Acesso protegido' : 'Entre na sua conta',
+                        _unlocked ? 'Acesso protegido' : 'Digite seu código',
                         textAlign: TextAlign.center,
-                        style: AppTypography.displayStyle(size: 25),
+                        style: AppTypography.displayStyle(size: 24),
                       ),
-                      const SizedBox(height: Insets.sm),
-                      Text(
-                        signedIn
-                            ? 'Esta área permanece bloqueada até a integração de um serviço confiável de verificação de idade. Nenhum título, imagem, prévia ou resultado adulto será exibido antes dessa validação.'
-                            : 'A área reservada exige uma conta TelaViva e verificação confiável de idade antes de qualquer conteúdo ser exibido.',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
-                      ),
-                      const SizedBox(height: Insets.lg),
-                      if (!signedIn)
-                        FilledButton(
-                          onPressed: () => context.go('/account'),
-                          style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink),
-                          child: const Text('Entrar na conta'),
-                        )
-                      else
-                        const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.verified_user_outlined, size: 17, color: AppColors.screenDim),
-                            SizedBox(width: Insets.xs),
-                            Text('Verificação etária ainda não conectada', style: TextStyle(color: AppColors.screenDim, fontSize: 12)),
-                          ],
+                      const SizedBox(height: Insets.md),
+                      if (!_unlocked) ...[
+                        TextField(
+                          controller: _pinController,
+                          autofocus: true,
+                          obscureText: true,
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.displayStyle(size: 25, letterSpacing: 8),
+                          decoration: const InputDecoration(hintText: '••••••', counterText: '', border: OutlineInputBorder()),
+                          onSubmitted: (_) => _verify(access),
                         ),
+                        const SizedBox(height: Insets.md),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _busy ? null : () => _verify(access),
+                            style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink),
+                            child: _busy ? const CircularProgressIndicator() : const Text('Entrar'),
+                          ),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Código aceito. O espaço está separado do catálogo comum. Os títulos só aparecerão quando a integração de distribuição licenciada estiver configurada.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.screenDim, height: 1.5),
+                        ),
+                        const SizedBox(height: Insets.lg),
+                        if (_changingPin) ...[
+                          TextField(controller: _currentPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'Código atual', counterText: '')),
+                          const SizedBox(height: Insets.sm),
+                          TextField(controller: _newPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'Novo código (6 números)', counterText: '')),
+                          const SizedBox(height: Insets.md),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: _busy ? null : () => _changePin(access),
+                              child: _busy ? const CircularProgressIndicator() : const Text('Salvar novo código'),
+                            ),
+                          ),
+                        ] else
+                          TextButton(
+                            onPressed: () => setState(() { _changingPin = true; _error = null; }),
+                            child: const Text('Alterar código'),
+                          ),
+                      ],
+                      if (_error != null) ...[
+                        const SizedBox(height: Insets.md),
+                        Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent)),
+                      ],
                     ],
                   ),
                 ),
