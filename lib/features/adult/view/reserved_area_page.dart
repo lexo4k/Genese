@@ -31,8 +31,8 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
   }
 
   Future<void> _verify(ViewerAccessRepository access) async {
-    if (_pinController.text.length != 6) {
-      setState(() => _error = 'Digite os seis números do código.');
+    if (_pinController.text.length != 4) {
+      setState(() => _error = 'Digite os quatro números do código.');
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -47,8 +47,8 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
   }
 
   Future<void> _changePin(ViewerAccessRepository access) async {
-    if (_currentPinController.text.length != 6 || _newPinController.text.length != 6) {
-      setState(() => _error = 'Informe o código atual e um novo código de seis números.');
+    if (_currentPinController.text.length != 4 || _newPinController.text.length != 4) {
+      setState(() => _error = 'Informe o código atual e um novo código de quatro números.');
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -126,10 +126,10 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                           autofocus: true,
                           obscureText: true,
                           keyboardType: TextInputType.number,
-                          maxLength: 6,
+                          maxLength: 4,
                           textAlign: TextAlign.center,
                           style: AppTypography.displayStyle(size: 25, letterSpacing: 8),
-                          decoration: const InputDecoration(hintText: '••••••', counterText: '', border: OutlineInputBorder()),
+                          decoration: const InputDecoration(hintText: '••••', counterText: '', border: OutlineInputBorder()),
                           onSubmitted: (_) => _verify(access),
                         ),
                         const SizedBox(height: Insets.md),
@@ -149,9 +149,9 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                         ),
                         const SizedBox(height: Insets.lg),
                         if (_changingPin) ...[
-                          TextField(controller: _currentPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'Código atual', counterText: '')),
+                          TextField(controller: _currentPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Código atual', counterText: '')),
                           const SizedBox(height: Insets.sm),
-                          TextField(controller: _newPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 6, decoration: const InputDecoration(labelText: 'Novo código (6 números)', counterText: '')),
+                          TextField(controller: _newPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Novo código (4 números)', counterText: '')),
                           const SizedBox(height: Insets.md),
                           SizedBox(
                             width: double.infinity,
