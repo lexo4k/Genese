@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
@@ -132,6 +133,8 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                           autofocus: true,
                           obscureText: true,
                           keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                           maxLength: 4,
                           textAlign: TextAlign.center,
                           style: AppTypography.displayStyle(size: 25, letterSpacing: 8),
@@ -155,9 +158,9 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                         ),
                         const SizedBox(height: Insets.lg),
                         if (_changingPin) ...[
-                          TextField(controller: _currentPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Código atual', counterText: '')),
+                          TextField(controller: _currentPinController, obscureText: true, keyboardType: TextInputType.number, textInputAction: TextInputAction.next, inputFormatters: [FilteringTextInputFormatter.digitsOnly], maxLength: 4, decoration: const InputDecoration(labelText: 'Código atual', counterText: '')),
                           const SizedBox(height: Insets.sm),
-                          TextField(controller: _newPinController, obscureText: true, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Novo código (4 números)', counterText: '')),
+                          TextField(controller: _newPinController, obscureText: true, keyboardType: TextInputType.number, textInputAction: TextInputAction.done, inputFormatters: [FilteringTextInputFormatter.digitsOnly], maxLength: 4, decoration: const InputDecoration(labelText: 'Novo código (4 números)', counterText: '')),
                           const SizedBox(height: Insets.md),
                           SizedBox(
                             width: double.infinity,
