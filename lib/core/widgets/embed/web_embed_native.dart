@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
+import 'package:telaviva/core/widgets/embed/embed_sandbox_policy.dart';
 
 const isEmbedSupported = true;
 
@@ -240,6 +241,11 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
       // them as the top-level WebView shows their "open inside iframe" page.
       // Host them inside a real responsive iframe with fullscreen permissions.
       final safeUrl = _escapeHtml(url);
+      // Keep native Android/iOS embeds on the same provider-specific policy
+      // as the browser: only documented providers run without sandbox.
+      final sandboxAttribute = providerRequiresUnsandboxedIframe(url)
+          ? ''
+          : 'sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"';
       await _controller.loadHtmlString('''
 <!doctype html>
 <html lang="pt-BR">
@@ -254,7 +260,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
 </style>
 </head>
 <body>
-<iframe id="frame" src="$safeUrl"
+<iframe id="frame" src="$safeUrl" $sandboxAttribute
   allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"
   allowfullscreen webkitallowfullscreen mozallowfullscreen
   referrerpolicy="strict-origin-when-cross-origin"></iframe>
