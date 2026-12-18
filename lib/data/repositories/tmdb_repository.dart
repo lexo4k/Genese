@@ -447,44 +447,78 @@ class TmdbRepository {
     );
   }
 
-  /// Adult-only metadata discovery. Kept separate from every normal feed/search.
-  Future<MediaPage> adultDiscover(MediaType type, {int page = 1}) async {
-    final result = await _page(
-      '/discover/${type.wire}',
-      page: page,
-      fallbackType: type,
-      query: {
-        'include_adult': true,
-        'sort_by': 'popularity.desc',
-        'vote_count.gte': 1,
-      },
-    );
-    final adultOnly = result.items.where((item) => item.isAdult).toList();
-    return MediaPage(
-      items: adultOnly,
-      page: result.page,
-      totalPages: result.totalPages,
-      totalResults: adultOnly.length,
-    );
-  }
+  /// Dedicated explicit-adult catalogue. It deliberately does not use TMDB's
+  /// generic adult flag: that flag includes ordinary age-restricted titles.
+  /// The media origin must return only rights-cleared, public-player-eligible
+  /// entries explicitly classified as explicit_adult.
+  Future<MediaPage> adultCatalog(
+    MediaType type, {
+    int page = 1,
+    String query = '',
+  }) async {
+    var origin = AppConfig.mediaSourceBaseUrl.trim();
+    while (origin.endsWith('/')) {
+      origin = origin.substring(0, origin.length - 1);
+    }
+    if (origin.isEmpty) return const MediaPage.empty();
 
-  /// Adult-only search, isolated from the regular search implementation.
-  Future<MediaPage> adultSearch(String query, MediaType type, {int page = 1}) {
-    if (query.trim().isEmpty) return Future.value(const MediaPage.empty());
-    return _page(
-      '/search/${type.wire}',
-      page: page,
-      fallbackType: type,
-      query: {'query': query.trim(), 'include_adult': true},
-    ).then((result) {
-      final adultOnly = result.items.where((item) => item.isAdult).toList();
-      return MediaPage(
-        items: adultOnly,
-        page: result.page,
-        totalPages: result.totalPages,
-        totalResults: adultOnly.length,
+    try {
+      final response = await Dio(BaseOptions(
+        baseUrl: origin,
+        connectTimeout: const Duration(seconds: 5),
+        receiveTimeout: const Duration(seconds: 12),
+        headers: const {'accept': 'application/json'},
+      )).get<Map<String, dynamic>>(
+        '/v1/public/adult/catalog',
+        queryParameters: {
+          'type': type.wire,
+          'page': page,
+          if (query.trim().isNotEmpty) 'query': query.trim(),
+        },
       );
-    });
+      final payload = response.data ?? const <String, dynamic>{};
+      final entries = payload['items'];
+      if (entries is! List) return const MediaPage.empty();
+
+      final items = <MediaItem>[];
+      for (final raw in entries.whereType<Map<String, dynamic>>()) {
+        final category = raw['contentCategory'];
+        final rightsCleared = raw['rightsCleared'] == true;
+        final playable = raw['playableInPublicPlayer'] == true;
+        final businessModel = raw['businessModel'];
+        final id = raw['tmdbId'];
+        final title = raw['title'];
+        final kind = raw['type'] ?? raw['kind'];
+        final expectedKind = type == MediaType.movie ? 'movie' : 'tv';
+        if (category != 'explicit_adult' ||
+            !rightsCleared ||
+            !playable ||
+            businessModel != null ||
+            id is! int ||
+            id <= 0 ||
+            title is! String ||
+            title.trim().isEmpty ||
+            kind != expectedKind) {
+          continue;
+        }
+        items.add(MediaItem(
+          id: id,
+          type: type,
+          title: title.trim(),
+          overview: raw['synopsis'] as String? ?? '',
+          externalPosterUrl: raw['posterUrl'] as String?,
+          isAdult: true,
+        ));
+      }
+      return MediaPage(
+        items: items,
+        page: payload['page'] as int? ?? page,
+        totalPages: payload['totalPages'] as int? ?? page,
+        totalResults: items.length,
+      );
+    } on Object {
+      return const MediaPage.empty();
+    }
   }
 
   Future<MediaPage> discover(
