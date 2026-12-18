@@ -173,7 +173,7 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                           Text(
                             access.email == null || access.email!.trim().isEmpty
                                 ? 'Sua conta precisa ter um e-mail confirmado para alterar o PIN.'
-                                : 'Vamos enviar um código de confirmação para \${access.email}. Digite esse código para autorizar a troca.',
+                                : 'Vamos enviar um código de confirmação para ' + access.email! + '. Digite esse código para autorizar a troca.',
                             textAlign: TextAlign.center,
                             style: const TextStyle(color: AppColors.screenDim, height: 1.5),
                           ),
