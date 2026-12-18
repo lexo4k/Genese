@@ -138,6 +138,22 @@ void main() {
 
   group('StreamSources', () {
 
+    test('includes VidRift as an optional movie and episode provider', () {
+      final sources = StreamSources.all;
+      final myEmbed = sources.firstWhere((item) => item.id == 'myembed');
+      final vidRift = sources.firstWhere((item) => item.id == 'vidrift');
+
+      expect(sources.indexOf(vidRift), greaterThan(sources.indexOf(myEmbed)));
+      expect(
+        vidRift.movieUrl(27205),
+        'https://embed.vidrift.net/embed/movie/27205?brandColor=e50914&exit=1',
+      );
+      expect(
+        vidRift.episodeUrl(1396, 2, 7),
+        'https://embed.vidrift.net/embed/tv/1396/2/7?brandColor=e50914&exit=1',
+      );
+    });
+
     test('includes MyEmbed, BingeAPI, and StreamBetter movie and episode routes', () {
       final sources = StreamSources.all;
       final bingeApi = sources.firstWhere((item) => item.id == 'bingeapi');
