@@ -96,7 +96,7 @@ class MainActivity : FlutterActivity() {
                     val duration = call.argument<Int>("durationMillis") ?: 0
                     val isEpisode = call.argument<Boolean>("isEpisode") ?: false
                     if (contentId.isBlank() || title.isBlank() || poster.isBlank() ||
-                        intentUri.isBlank() || duration <= 0 || position < 30_000 ||
+                        intentUri.isBlank() || duration <= 0 || position < 60_000 ||
                         position >= duration - 30_000
                     ) {
                         result.success(false)
@@ -113,7 +113,6 @@ class MainActivity : FlutterActivity() {
                         put(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS, System.currentTimeMillis())
                         put(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS, position)
                         put(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS, duration)
-                        put(TvContract.WatchNextPrograms.COLUMN_BROWSABLE, 1)
                         put(TvContract.WatchNextPrograms.COLUMN_TYPE, if (isEpisode) TvContract.WatchNextPrograms.TYPE_TV_EPISODE else TvContract.WatchNextPrograms.TYPE_MOVIE)
                     }
                     var existing: Uri? = null
