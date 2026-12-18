@@ -18,6 +18,7 @@ class ReservedAreaPage extends StatefulWidget {
 class _ReservedAreaPageState extends State<ReservedAreaPage> {
   final _pinController = TextEditingController();
   final _emailCodeController = TextEditingController();
+  final _currentPinController = TextEditingController();
   final _newPinController = TextEditingController();
   bool _busy = false;
   bool _unlocked = false;
@@ -29,6 +30,7 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
   void dispose() {
     _pinController.dispose();
     _emailCodeController.dispose();
+    _currentPinController.dispose();
     _newPinController.dispose();
     super.dispose();
   }
@@ -62,19 +64,20 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
   }
 
   Future<void> _changePin(ViewerAccessRepository access) async {
-    if (_emailCodeController.text.trim().length != 6 || _newPinController.text.length != 4) {
-      setState(() => _error = 'Informe o código de seis números recebido no e-mail e um novo PIN de quatro números.');
+    if (_emailCodeController.text.trim().length != 6 || _currentPinController.text.length != 4 || _newPinController.text.length != 4) {
+      setState(() => _error = 'Informe o código recebido no e-mail, o PIN atual e o novo PIN de quatro números.');
       return;
     }
     setState(() { _busy = true; _error = null; });
     try {
       await access.verifyAdultPinEmailCode(_emailCodeController.text);
-      await access.changeAdultPin(newPin: _newPinController.text);
+      await access.changeAdultPin(currentPin: _currentPinController.text, newPin: _newPinController.text);
       if (mounted) {
         setState(() {
           _changingPin = false;
           _emailCodeSent = false;
           _emailCodeController.clear();
+          _currentPinController.clear();
           _newPinController.clear();
           _error = 'PIN alterado após confirmação pelo e-mail.';
         });
@@ -199,6 +202,16 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                               maxLength: 6,
                               decoration: const InputDecoration(labelText: 'Código recebido no e-mail', counterText: ''),
+                            ),
+                            const SizedBox(height: Insets.sm),
+                            TextField(
+                              controller: _currentPinController,
+                              obscureText: true,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              maxLength: 4,
+                              decoration: const InputDecoration(labelText: 'PIN atual (4 números)', counterText: ''),
                             ),
                             const SizedBox(height: Insets.sm),
                             TextField(
