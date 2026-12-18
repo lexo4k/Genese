@@ -12,6 +12,7 @@ import { searchOpenArchive } from './open-library-discovery.mjs';
 import { analyzeStreamManifest } from './stream-analysis.mjs';
 import { resolveViewer } from './viewer-access.mjs';
 import { discoverStreamBetterAudioSources } from './streambetter-audio.mjs';
+import { getLicensedAdultCatalog } from './adult-provider.mjs';
 
 
 const SAFE_ID = /^[a-f0-9-]{36}$/i;
@@ -183,17 +184,19 @@ async function handle(req, res) {
     res.writeHead(204, CORS_HEADERS);
     return res.end();
   }
-  // The explicit-adult catalogue is intentionally isolated from TMDB and
-  // from the general partner catalogue. Until a supplier with verified BR
-  // distribution rights and a dedicated API is configured, fail closed.
+  // Separate provider API: never query TMDB or the general partner catalogue
+  // for explicit-adult content. The adapter validates explicit BR rights.
   if (req.method === 'GET' && url.pathname === '/v1/public/adult/catalog') {
-    return json(res, 200, {
-      configured: false,
-      status: 'awaiting_licensed_provider',
-      territory: 'BR',
-      items: [],
-      message: 'O catálogo adulto aguarda a integração de um fornecedor licenciado para o Brasil.',
-    }, { 'cache-control': 'no-store' });
+    try {
+      const result = await getLicensedAdultCatalog({
+        type: url.searchParams.get('type') || 'movie',
+        page: Number(url.searchParams.get('page') || 1),
+        query: url.searchParams.get('query') || '',
+      });
+      return json(res, 200, result, { 'cache-control': 'no-store' });
+    } catch (error) {
+      return json(res, 502, { configured: true, status: 'provider_unavailable', items: [], error: String(error.message || error) }, { 'cache-control': 'no-store' });
+    }
   }
   if (req.method === 'GET' && url.pathname === '/admin/media') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
