@@ -183,6 +183,18 @@ async function handle(req, res) {
     res.writeHead(204, CORS_HEADERS);
     return res.end();
   }
+  // The explicit-adult catalogue is intentionally isolated from TMDB and
+  // from the general partner catalogue. Until a supplier with verified BR
+  // distribution rights and a dedicated API is configured, fail closed.
+  if (req.method === 'GET' && url.pathname === '/v1/public/adult/catalog') {
+    return json(res, 200, {
+      configured: false,
+      status: 'awaiting_licensed_provider',
+      territory: 'BR',
+      items: [],
+      message: 'O catálogo adulto aguarda a integração de um fornecedor licenciado para o Brasil.',
+    }, { 'cache-control': 'no-store' });
+  }
   if (req.method === 'GET' && url.pathname === '/admin/media') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     return res.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TelaViva · Ingestão de mídia</title><style>
