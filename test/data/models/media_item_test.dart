@@ -38,6 +38,25 @@ void main() {
       expect(item.year, '2008');
     });
 
+
+    test('keeps the explicit adult flag from TMDB metadata', () {
+      final adult = MediaItem.fromJson(const {
+        'id': 999,
+        'media_type': 'movie',
+        'title': 'Adult title',
+        'adult': true,
+      });
+      final general = MediaItem.fromJson(const {
+        'id': 1000,
+        'media_type': 'movie',
+        'title': 'General title',
+        'adult': false,
+      });
+
+      expect(adult.isAdult, isTrue);
+      expect(general.isAdult, isFalse);
+    });
+
     test('survives a payload with nothing but an id', () {
       final item = MediaItem.fromJson(const {'id': 1});
 
