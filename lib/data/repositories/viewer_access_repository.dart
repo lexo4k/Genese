@@ -340,6 +340,31 @@ class ViewerAccessRepository extends ChangeNotifier {
     );
   }
 
+  /// Creates a one-time TelaViva payment session. The server validates the
+  /// signed-in viewer and keeps the Stripe secret key out of the client.
+  Future<Uri> createCheckoutSession() async {
+    final token = _accessToken;
+    if (token == null || _user == null) {
+      throw StateError('Entre na sua conta antes de continuar para o pagamento.');
+    }
+    try {
+      final response = await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-checkout',
+        data: const <String, dynamic>{},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final value = response.data?['url'];
+      final uri = value is String ? Uri.tryParse(value) : null;
+      if (uri == null || uri.scheme != 'https' || uri.host != 'checkout.stripe.com') {
+        throw StateError('A Stripe não retornou um link de pagamento válido.');
+      }
+      return uri;
+    } on DioException catch (error) {
+      _message = _errorMessage(error);
+      rethrow;
+    }
+  }
+
   Future<void> refreshViewer() async {
     if (_accessToken == null) return;
     try {
