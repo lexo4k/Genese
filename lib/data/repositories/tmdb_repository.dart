@@ -447,6 +447,30 @@ class TmdbRepository {
     );
   }
 
+  /// Adult-only metadata discovery. Kept separate from every normal feed/search.
+  Future<MediaPage> adultDiscover(MediaType type, {int page = 1}) =>
+      _page(
+        '/discover/${type.wire}',
+        page: page,
+        fallbackType: type,
+        query: {
+          'include_adult': true,
+          'sort_by': 'popularity.desc',
+          'vote_count.gte': 1,
+        },
+      );
+
+  /// Adult-only search, isolated from the regular search implementation.
+  Future<MediaPage> adultSearch(String query, MediaType type, {int page = 1}) {
+    if (query.trim().isEmpty) return Future.value(const MediaPage.empty());
+    return _page(
+      '/search/${type.wire}',
+      page: page,
+      fallbackType: type,
+      query: {'query': query.trim(), 'include_adult': true},
+    );
+  }
+
   Future<MediaPage> discover(
     MediaType type, {
     int page = 1,
