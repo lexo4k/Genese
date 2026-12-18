@@ -412,24 +412,55 @@ class _Stage extends StatelessWidget {
     final viewport = MediaQuery.sizeOf(context);
     final isCompact = viewport.width < Breakpoints.compact;
 
-    final picture = switch (state.kind) {
-      PlaybackKind.nothing => _NoPlayback(state: state),
-      _ when !WebEmbed.isSupported => const EmptyView(
-          compact: true,
-          icon: Icons.videocam_off_outlined,
-          eyebrow: 'Player indisponível',
-          message: 'Este dispositivo não oferece reprodução incorporada.',
-        ),
-      _ => WebEmbed(
-          url: url!,
-          headers: state.kind == PlaybackKind.source
-              ? state.activeSource?.headers ?? const {}
-              : const {},
-          onPlaybackError: state.kind == PlaybackKind.source
-              ? (_) => context.read<WatchCubit>().tryNextSource()
-              : null,
-        ),
-    };
+    final picture = state.isPreflighting
+        ? const ColoredBox(
+            color: Colors.black,
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                    SizedBox(height: 14),
+                    Text(
+                      'Verificando a melhor fonte disponível…',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      'Prioridade para fontes confirmadas e áudio em português. A verificação é limitada a 1,8 segundo.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        : switch (state.kind) {
+            PlaybackKind.nothing => _NoPlayback(state: state),
+            _ when !WebEmbed.isSupported => const EmptyView(
+                compact: true,
+                icon: Icons.videocam_off_outlined,
+                eyebrow: 'Player indisponível',
+                message: 'Este dispositivo não oferece reprodução incorporada.',
+              ),
+            _ => WebEmbed(
+                url: url!,
+                headers: state.kind == PlaybackKind.source
+                    ? state.activeSource?.headers ?? const {}
+                    : const {},
+                onPlaybackError: state.kind == PlaybackKind.source
+                    ? (_) => context.read<WatchCubit>().tryNextSource()
+                    : null,
+              ),
+          };
 
     // Phones get the full width; there is no room to be precious about it.
     if (isCompact) {
