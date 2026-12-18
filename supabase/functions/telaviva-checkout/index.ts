@@ -42,6 +42,7 @@ Deno.serve(async (req: Request) => {
   const form = new URLSearchParams();
   form.set("mode", "payment");
   form.set("payment_method_types[0]", "card");
+  form.set("payment_method_types[1]", "pix");
   form.set("line_items[0][price_data][currency]", "brl");
   form.set("line_items[0][price_data][unit_amount]", "1790");
   form.set("line_items[0][price_data][product_data][name]", "TelaViva VIP — 30 dias");
@@ -50,8 +51,8 @@ Deno.serve(async (req: Request) => {
   form.set("client_reference_id", user.id);
   form.set("metadata[user_id]", user.id);
   form.set("metadata[application]", "telaviva");
-  form.set("success_url", "https://telaviva-web.onrender.com/account?payment=success&session_id={CHECKOUT_SESSION_ID}");
-  form.set("cancel_url", "https://telaviva-web.onrender.com/account?payment=cancelled");
+  form.set("success_url", "https://telaviva.dev.br/account?payment=success&session_id={CHECKOUT_SESSION_ID}");
+  form.set("cancel_url", "https://telaviva.dev.br/account?payment=cancelled");
   if (user.email) form.set("customer_email", user.email);
 
   const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
