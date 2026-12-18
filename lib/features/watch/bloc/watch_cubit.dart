@@ -30,6 +30,7 @@ class WatchState extends Equatable {
     this.requestedKind,
     this.sourcesExhausted = false,
     this.isDiscoveringSources = false,
+    this.isPreflighting = false,
     this.failedSourceIds = const {},
     List<StreamSource>? sources,
   }) : sources = sources ?? StreamSources.all;
@@ -43,6 +44,7 @@ class WatchState extends Equatable {
   final PlaybackKind? requestedKind;
   final bool sourcesExhausted;
   final bool isDiscoveringSources;
+  final bool isPreflighting;
   final Set<String> failedSourceIds;
   final List<StreamSource> sources;
 
@@ -95,6 +97,7 @@ class WatchState extends Equatable {
     List<StreamSource>? sources,
     bool? sourcesExhausted,
     bool? isDiscoveringSources,
+    bool? isPreflighting,
     Set<String>? failedSourceIds,
   }) => WatchState(
     sources: sources ?? this.sources,
@@ -107,12 +110,13 @@ class WatchState extends Equatable {
     requestedKind: requestedKind == null ? this.requestedKind : requestedKind(),
     sourcesExhausted: sourcesExhausted ?? this.sourcesExhausted,
     isDiscoveringSources: isDiscoveringSources ?? this.isDiscoveringSources,
+    isPreflighting: isPreflighting ?? this.isPreflighting,
     failedSourceIds: failedSourceIds ?? this.failedSourceIds,
   );
 
   @override
   List<Object?> get props =>
-      [status, detail, sourceIndex, season, episode, error, requestedKind, sourcesExhausted, isDiscoveringSources, failedSourceIds, sources];
+      [status, detail, sourceIndex, season, episode, error, requestedKind, sourcesExhausted, isDiscoveringSources, isPreflighting, failedSourceIds, sources];
 }
 
 class WatchCubit extends Cubit<WatchState> {
@@ -193,7 +197,30 @@ class WatchCubit extends Cubit<WatchState> {
         episode: type == MediaType.tv ? selectedEpisode : null,
         sourcesExhausted: false,
         isDiscoveringSources: true,
+        isPreflighting: true,
       ));
+
+      // Give rights-cleared first-party/partner metadata a short opportunity
+      // to identify a known PT-BR option before mounting an embed. Provider
+      // iframe pages do not expose trustworthy resolution/audio metadata, so
+      // the configured source remains the bounded fallback.
+      var preflightWindowOpen = true;
+      try {
+        await _addFirstPartySourceIfAvailable(
+          detail: detail,
+          season: type == MediaType.tv ? selectedSeason : null,
+          episode: type == MediaType.tv ? selectedEpisode : null,
+          canAutoSelect: () => preflightWindowOpen,
+        ).timeout(const Duration(milliseconds: 1800));
+      } on TimeoutException {
+        // The check continues in the background, but cannot interrupt playback
+        // after the viewer-facing preflight deadline.
+      } finally {
+        preflightWindowOpen = false;
+        if (!isClosed && state.detail?.id == detail.id) {
+          emit(state.copyWith(isPreflighting: false));
+        }
+      }
 
       // Discovery results are merged into the active watch state as soon as
       // each provider group finishes. A late result can recover from an
@@ -222,6 +249,7 @@ class WatchCubit extends Cubit<WatchState> {
     required MediaDetail detail,
     int? season,
     int? episode,
+    bool Function()? canAutoSelect,
   }) async {
     try {
       final results = await Future.wait([
@@ -279,6 +307,7 @@ class WatchCubit extends Cubit<WatchState> {
         (item) => item.id == 'streambetter-audio-dublado',
       );
       final shouldSelect = !_hasManualSourceSelection &&
+          (canAutoSelect?.call() ?? true) &&
           (dubbedIndex >= 0 ||
               state.sourcesExhausted ||
               current == null ||
