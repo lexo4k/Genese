@@ -855,7 +855,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           child: TextButton.icon(
             onPressed: () => context.push('/area-reservada'),
             icon: const Icon(Icons.lock_outline_rounded, size: 17),
-            label: const Text('Área reservada'),
+            label: const Text('Área +18 · protegida por código'),
           ),
         ),
         const SizedBox(height: Insets.lg),
