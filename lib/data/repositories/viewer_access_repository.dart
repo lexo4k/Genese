@@ -758,6 +758,45 @@ class ViewerAccessRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> verifyAdultPin(String pin) async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta para acessar a área +18.');
+    try {
+      await _auth.post<void>(
+        '/functions/v1/telaviva-adult-pin',
+        data: {'action': 'verify', 'pin': pin},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['error'] is String) {
+        throw StateError(data['error'] as String);
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> changeAdultPin({
+    required String currentPin,
+    required String newPin,
+  }) async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta para alterar o código.');
+    try {
+      await _auth.post<void>(
+        '/functions/v1/telaviva-adult-pin',
+        data: {'action': 'change', 'pin': currentPin, 'newPin': newPin},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['error'] is String) {
+        throw StateError(data['error'] as String);
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _loadViewer() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta.');
