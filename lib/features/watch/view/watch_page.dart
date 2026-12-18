@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -503,6 +505,16 @@ class _Stage extends StatelessWidget {
                     positionSeconds: position.inSeconds,
                     durationSeconds: duration.inSeconds,
                   ));
+                  _WatchNextPublisher.publish(
+                    type: detail.type,
+                    id: detail.id,
+                    title: detail.title,
+                    posterUri: detail.poster() ?? '',
+                    season: state.season,
+                    episode: state.episode,
+                    position: position,
+                    duration: duration,
+                  );
                 }
               : null,
         ),
@@ -1005,6 +1017,57 @@ class _EpisodePicker extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+
+/// Publishes genuine in-progress playback to Android TV's system Play Next
+/// row. The native side ignores phone builds and devices without the provider.
+class _WatchNextPublisher {
+  static const _channel = MethodChannel('com.telaviva.tv/watch_next');
+  static final Map<String, DateTime> _lastPublished = {};
+
+  static void publish({
+    required MediaType type,
+    required int id,
+    required String title,
+    required String posterUri,
+    required int? season,
+    required int? episode,
+    required Duration position,
+    required Duration duration,
+  }) {
+    if (defaultTargetPlatform != TargetPlatform.android ||
+        position < const Duration(seconds: 30) ||
+        duration <= position + const Duration(seconds: 30) ||
+        duration <= Duration.zero ||
+        posterUri.isEmpty) {
+      return;
+    }
+    final suffix = type == MediaType.tv && season != null && episode != null
+        ? ':s$season:e$episode'
+        : '';
+    final contentId = '${type.wire}:$id$suffix';
+    final now = DateTime.now();
+    final previous = _lastPublished[contentId];
+    if (previous != null && now.difference(previous) < const Duration(seconds: 30)) {
+      return;
+    }
+    _lastPublished[contentId] = now;
+    final route = type == MediaType.tv && season != null && episode != null
+        ? 'telaviva://app/watch/${type.wire}/$id?season=$season&episode=$episode'
+        : 'telaviva://app/watch/${type.wire}/$id';
+    unawaited(
+      _channel.invokeMethod<void>('upsert', {
+        'contentId': contentId,
+        'title': title,
+        'posterUri': posterUri,
+        'intentUri': route,
+        'positionMillis': position.inMilliseconds,
+        'durationMillis': duration.inMilliseconds,
+        'isEpisode': type == MediaType.tv,
+      }).catchError((Object _) {}),
     );
   }
 }
