@@ -162,8 +162,16 @@ abstract final class StreamSources {
         gameTemplate: 'https://streambetter.me/jogo/{name}',
         eventTemplate: 'https://streambetter.me/evento/{slug}',
       ),
+      // VidRift is an optional embedded provider. It stays after the existing
+      // sources so it never replaces MyEmbed as the initial playback choice.
+      const StreamSource(
+        id: 'vidrift',
+        name: 'VidRift · Player 4 (alternativo)',
+        movieTemplate: 'https://embed.vidrift.net/embed/movie/{id}?brandColor=e50914&exit=1',
+        tvTemplate: 'https://embed.vidrift.net/embed/tv/{id}/{season}/{episode}?brandColor=e50914&exit=1',
+      ),
     ];
-    final ids = <String>{'myembed', 'bingeapi', 'streambetter'};
+    final ids = <String>{'myembed', 'bingeapi', 'streambetter', 'vidrift'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
