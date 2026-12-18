@@ -196,10 +196,15 @@ class WatchCubit extends Cubit<WatchState> {
       // each provider group finishes. A late result can recover from an
       // initial empty-origin 404 without requiring the viewer to reopen the
       // title.
+      var preflightWindowOpen = true;
+      unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
+        preflightWindowOpen = false;
+      }));
       unawaited(_addFirstPartySourceIfAvailable(
         detail: detail,
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
+        canAutoSelect: () => preflightWindowOpen,
       ));
       if (discoverExternalSources) {
         unawaited(_discoverForCurrentTitle(
@@ -218,6 +223,7 @@ class WatchCubit extends Cubit<WatchState> {
     required MediaDetail detail,
     int? season,
     int? episode,
+    bool Function()? canAutoSelect,
   }) async {
     bool isCurrentTitle() =>
         !isClosed &&
@@ -278,6 +284,7 @@ class WatchCubit extends Cubit<WatchState> {
           (item) => item.id.startsWith('partner-'),
         );
         final shouldSelect = !_hasManualSourceSelection &&
+            (canAutoSelect?.call() ?? true) &&
             (dubbedIndex >= 0 ||
                 partnerIndex >= 0 ||
                 state.sourcesExhausted ||
@@ -319,6 +326,7 @@ class WatchCubit extends Cubit<WatchState> {
           ? state.sourceIndex
           : merged.indexWhere((item) => item.id == current.id);
       final shouldSelectOrigin = !_hasManualSourceSelection &&
+          (canAutoSelect?.call() ?? true) &&
           (current == null ||
               current.id.startsWith('partner-') ||
               current.id.startsWith('streambetter-audio-') ||
@@ -425,10 +433,7 @@ class WatchCubit extends Cubit<WatchState> {
     // A late direct-media match must replace the legacy embed fallback.
     // Never override a source the viewer explicitly selected.
     final shouldPreferDiscovered = !_hasManualSourceSelection &&
-        (current == null ||
-            current.id == 'telaviva-origin' ||
-            current.id == 'myembed' ||
-            _failedSourceIds.contains(current.id));
+        (current == null || _failedSourceIds.contains(current.id));
     final discoveredIndex = merged.indexWhere(
       (source) => source.id == discovered.first.id,
     );
