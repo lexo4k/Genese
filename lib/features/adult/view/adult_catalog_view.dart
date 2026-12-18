@@ -45,10 +45,8 @@ class _AdultCatalogViewState extends State<AdultCatalogView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.ink,
-      body: SafeArea(
-        child: CustomScrollView(
+    return SafeArea(
+      child: CustomScrollView(
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(Insets.lg, Insets.lg, Insets.lg, Insets.md),
@@ -161,7 +159,6 @@ class _AdultCatalogViewState extends State<AdultCatalogView> {
             ),
           ],
         ),
-      ),
     );
   }
 }
