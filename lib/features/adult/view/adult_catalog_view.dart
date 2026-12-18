@@ -25,7 +25,7 @@ class _AdultCatalogViewState extends State<AdultCatalogView> {
   @override
   void initState() {
     super.initState();
-    _results = context.read<TmdbRepository>().adultDiscover(_type);
+    _results = context.read<TmdbRepository>().adultCatalog(_type);
   }
 
   @override
@@ -38,8 +38,8 @@ class _AdultCatalogViewState extends State<AdultCatalogView> {
     final repository = context.read<TmdbRepository>();
     setState(() {
       _results = _query.isEmpty
-          ? repository.adultDiscover(_type)
-          : repository.adultSearch(_query, _type);
+          ? repository.adultCatalog(_type)
+          : repository.adultCatalog(_type, query: _query);
     });
   }
 
@@ -108,7 +108,7 @@ class _AdultCatalogViewState extends State<AdultCatalogView> {
                     ),
                     const SizedBox(height: Insets.md),
                     const Text(
-                      'Catálogo de informações e capas. A reprodução depende de uma fonte de vídeo autorizada disponível para cada título.',
+                      'Esta área mostra somente conteúdo adulto explícito cadastrado por uma fonte autorizada. Títulos comuns classificados apenas como 18+ não entram aqui.',
                       style: TextStyle(color: AppColors.screenDim, height: 1.45),
                     ),
                   ],
@@ -145,7 +145,7 @@ class _AdultCatalogViewState extends State<AdultCatalogView> {
                 if (items.isEmpty) {
                   return const SliverFillRemaining(
                     hasScrollBody: false,
-                    child: Center(child: Text('Nenhum título encontrado nesta busca.')),
+                    child: Center(child: Text('Nenhum conteúdo adulto explícito e autorizado foi encontrado. O catálogo só será preenchido quando uma fonte própria e licenciada estiver configurada.')),
                   );
                 }
                 return SliverPadding(
