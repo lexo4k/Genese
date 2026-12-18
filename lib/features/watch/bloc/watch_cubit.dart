@@ -192,6 +192,11 @@ class WatchCubit extends Cubit<WatchState> {
         isDiscoveringSources: true,
       ));
 
+      // Keep the already-configured fallback player available immediately.
+      // Partner and first-party checks may promote a confirmed source during
+      // the four-second window, but a slow origin must not leave a blank stage.
+      _addMyEmbedFallbackIfNeeded();
+
       // Discovery results are merged into the active watch state as soon as
       // each provider group finishes. A late result can recover from an
       // initial empty-origin 404 without requiring the viewer to reopen the
@@ -328,6 +333,7 @@ class WatchCubit extends Cubit<WatchState> {
       final shouldSelectOrigin = !_hasManualSourceSelection &&
           (canAutoSelect?.call() ?? true) &&
           (current == null ||
+              current.id == 'myembed' ||
               current.id.startsWith('partner-') ||
               current.id.startsWith('streambetter-audio-') ||
               _failedSourceIds.contains(current.id) ||
