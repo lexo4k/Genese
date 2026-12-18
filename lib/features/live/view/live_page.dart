@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
@@ -31,7 +30,6 @@ class LivePage extends StatefulWidget {
 }
 
 class _LivePageState extends State<LivePage> {
-  static const _playlistKey = 'telaviva_live_m3u_url';
   final _urlController = TextEditingController();
   final _searchController = TextEditingController();
   final _dio = Dio(BaseOptions(
@@ -54,18 +52,9 @@ class _LivePageState extends State<LivePage> {
   @override
   void initState() {
     super.initState();
-    _restorePlaylist();
   }
 
-  Future<void> _restorePlaylist() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_playlistKey);
-    if (!mounted || saved == null || saved.isEmpty) return;
-    _urlController.text = saved;
-    await _loadPlaylist(saved, persist: false);
-  }
-
-  Future<void> _loadPlaylist([String? raw, bool persist = true]) async {
+  Future<void> _loadPlaylist([String? raw]) async {
     final value = (raw ?? _urlController.text).trim();
     final uri = Uri.tryParse(value);
     if (uri == null ||
@@ -95,10 +84,6 @@ class _LivePageState extends State<LivePage> {
       final parsed = _parseM3u(body);
       if (parsed.isEmpty) {
         throw const FormatException('A lista foi recebida, mas nenhum canal M3U válido foi encontrado.');
-      }
-      if (persist) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_playlistKey, value);
       }
       if (!mounted) return;
       setState(() {
@@ -192,8 +177,6 @@ class _LivePageState extends State<LivePage> {
       }).toList(growable: false);
 
   Future<void> _removePlaylist() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_playlistKey);
     if (!mounted) return;
     setState(() {
       _channels = const [];
@@ -440,7 +423,7 @@ class _LivePageState extends State<LivePage> {
           if (_playlistHost != null && _channels.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('Sua lista é salva neste dispositivo para a próxima abertura.',
+              child: Text('O endereço não é salvo: listas podem conter credenciais privadas do seu fornecedor.',
                   style: AppTypography.bodyStyle(size: 10, color: AppColors.screenDim)),
             ),
         ],
