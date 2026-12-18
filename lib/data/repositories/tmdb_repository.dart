@@ -448,17 +448,25 @@ class TmdbRepository {
   }
 
   /// Adult-only metadata discovery. Kept separate from every normal feed/search.
-  Future<MediaPage> adultDiscover(MediaType type, {int page = 1}) =>
-      _page(
-        '/discover/${type.wire}',
-        page: page,
-        fallbackType: type,
-        query: {
-          'include_adult': true,
-          'sort_by': 'popularity.desc',
-          'vote_count.gte': 1,
-        },
-      );
+  Future<MediaPage> adultDiscover(MediaType type, {int page = 1}) async {
+    final result = await _page(
+      '/discover/${type.wire}',
+      page: page,
+      fallbackType: type,
+      query: {
+        'include_adult': true,
+        'sort_by': 'popularity.desc',
+        'vote_count.gte': 1,
+      },
+    );
+    final adultOnly = result.items.where((item) => item.isAdult).toList();
+    return MediaPage(
+      items: adultOnly,
+      page: result.page,
+      totalPages: result.totalPages,
+      totalResults: adultOnly.length,
+    );
+  }
 
   /// Adult-only search, isolated from the regular search implementation.
   Future<MediaPage> adultSearch(String query, MediaType type, {int page = 1}) {
@@ -468,7 +476,15 @@ class TmdbRepository {
       page: page,
       fallbackType: type,
       query: {'query': query.trim(), 'include_adult': true},
-    );
+    ).then((result) {
+      final adultOnly = result.items.where((item) => item.isAdult).toList();
+      return MediaPage(
+        items: adultOnly,
+        page: result.page,
+        totalPages: result.totalPages,
+        totalResults: adultOnly.length,
+      );
+    });
   }
 
   Future<MediaPage> discover(
