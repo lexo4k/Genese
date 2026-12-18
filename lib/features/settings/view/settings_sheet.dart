@@ -173,7 +173,26 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: Insets.xl),
+            const SizedBox(height: Insets.md),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: Insets.sm),
+              leading: const Icon(Icons.lock_rounded, color: AppColors.lamp),
+              title: Text(
+                'Área reservada +18',
+                style: AppTypography.bodyStyle(size: 14, color: AppColors.emulsion, weight: 600),
+              ),
+              subtitle: Text(
+                'Acesso separado protegido por código',
+                style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.screenDim),
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                router.push('/area-reservada');
+              },
+            ),
+            const SizedBox(height: Insets.md),
 
             const _Label('Nome de exibição'),
             const SizedBox(height: Insets.xs),
