@@ -669,14 +669,14 @@ class WatchCubit extends Cubit<WatchState> {
         (current == null ||
             current.id == 'myembed' ||
             _failedSourceIds.contains(current.id));
-    final retainedIndex = current == null
+    final mergedRetainedIndex = current == null
         ? state.sourceIndex
         : merged.indexWhere((source) => source.id == current.id);
     emit(state.copyWith(
       sources: merged,
       sourceIndex: shouldAutoSelect && index >= 0
           ? index
-          : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
+          : (mergedRetainedIndex >= 0 ? mergedRetainedIndex : state.sourceIndex),
       requestedKind: shouldAutoSelect && index >= 0
           ? () => PlaybackKind.source
           : null,
