@@ -83,7 +83,11 @@ Widget _buildFrame(String url, {required bool media}) {
         final requiresUnsandboxedFrame = host == 'streambetter.me' ||
             host.endsWith('.streambetter.me') ||
             host == 'bingeapi.st' ||
-            host.endsWith('.bingeapi.st');
+            host.endsWith('.bingeapi.st') ||
+            host == 'embed.vidrift.net' ||
+            host.endsWith('.embed.vidrift.net') ||
+            host == 'embed.vidrift.in' ||
+            host.endsWith('.embed.vidrift.in');
         frame.src = url;
         if (!requiresUnsandboxedFrame) {
           frame.setAttribute('sandbox',
