@@ -154,8 +154,6 @@ class _CompactBar extends StatelessWidget {
                 color: AppColors.screen,
               ),
               const SizedBox(width: Insets.xs),
-              const _AdultAreaButton(),
-              const SizedBox(width: Insets.xs),
               const _AvatarButton(size: 30),
             ],
           ),
@@ -201,8 +199,6 @@ class _TopRail extends StatelessWidget {
               const Spacer(),
               _SearchAffordance(active: location.startsWith('/search')),
               const SizedBox(width: Insets.sm),
-              const _AdultAreaButton(),
-              const SizedBox(width: Insets.md),
               const _AvatarButton(size: 34),
             ],
           ),
@@ -300,33 +296,6 @@ class _RailLink extends HookWidget {
                 color: AppColors.lamp,
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AdultAreaButton extends StatelessWidget {
-  const _AdultAreaButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Área reservada para adultos',
-      child: InkWell(
-        onTap: () => context.go('/area-reservada'),
-        borderRadius: BorderRadius.circular(Radii.sm),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: Insets.sm, vertical: Insets.xs),
-          decoration: BoxDecoration(
-            color: AppColors.soot.withValues(alpha: 0.82),
-            borderRadius: BorderRadius.circular(Radii.sm),
-            border: Border.all(color: AppColors.lamp.withValues(alpha: 0.65)),
-          ),
-          child: Text(
-            '+18',
-            style: AppTypography.monoStyle(size: 11, weight: FontWeight.w700, color: AppColors.lamp),
           ),
         ),
       ),
