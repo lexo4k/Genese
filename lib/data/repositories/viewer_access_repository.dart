@@ -825,7 +825,25 @@ class ViewerAccessRepository extends ChangeNotifier {
   }) async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para alterar o código.');
-    if (!RegExp(r'^\d{4}
+    if (currentPin.length != 4 || !RegExp(r'^\d{4}').hasMatch(currentPin) ||
+        newPin.length != 4 || !RegExp(r'^\d{4}').hasMatch(newPin)) {
+      throw ArgumentError('O PIN atual e o novo PIN precisam ter quatro números.');
+    }
+    try {
+      await _auth.post<void>(
+        '/functions/v1/telaviva-adult-pin',
+        data: {'action': 'change', 'pin': currentPin, 'newPin': newPin},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['error'] is String) {
+        throw StateError(data['error'] as String);
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _loadViewer() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta.');
