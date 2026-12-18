@@ -197,39 +197,22 @@ class WatchCubit extends Cubit<WatchState> {
         episode: type == MediaType.tv ? selectedEpisode : null,
         sourcesExhausted: false,
         isDiscoveringSources: true,
-        isPreflighting: true,
+        isPreflighting: false,
       ));
 
-      // Give rights-cleared first-party/partner metadata a short opportunity
-      // to identify a known PT-BR option before mounting an embed. Provider
-      // iframe pages do not expose trustworthy resolution/audio metadata, so
-      // the configured source remains the bounded fallback.
+      // Mount the configured player immediately. Partner metadata lookup
+      // runs once in the background and may auto-select a verified option
+      // only during the first four seconds. It never blocks the UI.
       var preflightWindowOpen = true;
-      try {
-        await _addFirstPartySourceIfAvailable(
-          detail: detail,
-          season: type == MediaType.tv ? selectedSeason : null,
-          episode: type == MediaType.tv ? selectedEpisode : null,
-          canAutoSelect: () => preflightWindowOpen,
-        ).timeout(const Duration(milliseconds: 1800));
-      } on TimeoutException {
-        // The check continues in the background, but cannot interrupt playback
-        // after the viewer-facing preflight deadline.
-      } finally {
+      unawaited(Future<void>(() async {
+        await Future<void>.delayed(const Duration(seconds: 4));
         preflightWindowOpen = false;
-        if (!isClosed && state.detail?.id == detail.id) {
-          emit(state.copyWith(isPreflighting: false));
-        }
-      }
-
-      // Discovery results are merged into the active watch state as soon as
-      // each provider group finishes. A late result can recover from an
-      // initial empty-origin 404 without requiring the viewer to reopen the
-      // title.
+      }));
       unawaited(_addFirstPartySourceIfAvailable(
         detail: detail,
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
+        canAutoSelect: () => preflightWindowOpen,
       ));
       if (discoverExternalSources) {
         unawaited(_discoverForCurrentTitle(
