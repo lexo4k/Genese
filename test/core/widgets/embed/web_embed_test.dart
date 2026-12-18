@@ -61,7 +61,7 @@ void main() {
       }
     });
 
-    test('keeps direct HLS and MP4 URLs on the direct media route', () {
+    test('recognizes the documented VidRift .net movie and TV embeds', () {\n      expect(WebEmbed.classify('https://embed.vidrift.net/embed/movie/27205'), PlaybackAddressKind.providerPage);\n      expect(WebEmbed.classify('https://embed.vidrift.net/embed/tv/84773/1/1'), PlaybackAddressKind.providerPage);\n      expect(WebEmbed.isSupportedProviderEmbed('https://embed.vidrift.net/embed/movie/27205'), isTrue);\n    });\n\n    test('keeps direct HLS and MP4 URLs on the direct media route', () {
       expect(
         WebEmbed.classify('https://cdn.example.com/video/master.m3u8'),
         PlaybackAddressKind.hls,
