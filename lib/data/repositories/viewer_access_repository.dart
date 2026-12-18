@@ -776,16 +776,501 @@ class ViewerAccessRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> changeAdultPin({
-    required String currentPin,
-    required String newPin,
+  Future<void> sendAdultPinEmailCode() async {
+    final address = email?.trim().toLowerCase() ?? '';
+    if (address.isEmpty || !address.contains('@')) {
+      throw StateError('Adicione um e-mail confirmado à sua conta antes de alterar o PIN.');
+    }
+    try {
+      await _auth.post<void>(
+        '/auth/v1/otp',
+        data: {'email': address, 'create_user': false},
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['msg'] is String) {
+        throw StateError(data['msg'] as String);
+      }
+      throw StateError(_errorMessage(error));
+    }
+  }
+
+  Future<void> verifyAdultPinEmailCode(String code) async {
+    final address = email?.trim().toLowerCase() ?? '';
+    if (address.isEmpty || !address.contains('@')) {
+      throw StateError('Sua conta não possui um e-mail confirmado.');
+    }
+    if (!RegExp(r'^\\d{6}
+  Future<void> _loadViewer() async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta.');
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-status',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final data = response.data ?? const <String, dynamic>{};
+    final user = data['user'];
+    final entitlement = data['entitlement'];
+    if (user is! Map || entitlement is! Map) {
+      throw StateError('Não foi possível carregar a validade VIP.');
+    }
+    _user = Map<String, dynamic>.from(user);
+    _entitlement = Map<String, dynamic>.from(entitlement);
+    _serverActive = data['active'] == true;
+    final serverTime = data['serverTime'];
+    final parsedServerTime =
+        serverTime is String ? DateTime.tryParse(serverTime) : null;
+    _serverClockOffset = parsedServerTime == null
+        ? Duration.zero
+        : parsedServerTime.toUtc().difference(DateTime.now().toUtc());
+    _entitlementRefreshTimer?.cancel();
+    _entitlementRefreshTimer = Timer.periodic(
+      const Duration(minutes: 5),
+      (_) async {
+        try {
+          await refreshViewer();
+        } on Object {
+          // Keep the server-synced expiry as a local fallback and retry next cycle.
+        }
+      },
+    );
+    await _registerCurrentDevice();
+  }
+
+  Future<List<Map<String, dynamic>>> loadAdminUsers() async {
+    final token = _accessToken;
+    if (token == null || !isAdmin) {
+      throw StateError('Acesso administrativo não autorizado.');
+    }
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-admin',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final users = response.data?['users'];
+    if (users is! List) return const [];
+    return users
+        .whereType<Map<dynamic, dynamic>>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
+
+  Future<void> recordPlaybackEvent({
+    required String eventType,
+    required String sessionId,
+    required String contentId,
+    required String contentTitle,
+    required String mediaType,
+    required int positionSeconds,
+    required int durationSeconds,
   }) async {
     final token = _accessToken;
+    if (token == null || !_deviceAuthorized || !_serverActive) return;
+    try {
+      await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-analytics',
+        data: {
+          'eventType': eventType,
+          'sessionId': sessionId,
+          'contentId': contentId,
+          'contentTitle': contentTitle,
+          'mediaType': mediaType,
+          'positionSeconds': positionSeconds.clamp(0, 604800),
+          'durationSeconds': durationSeconds.clamp(0, 604800),
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on Object {
+      // Analytics is best-effort and must never interrupt playback.
+    }
+  }
+
+  Future<Map<String, dynamic>> loadAdminAnalytics() async {
+    final token = _accessToken;
+    if (token == null || !isAdmin) {
+      throw StateError('Acesso administrativo não autorizado.');
+    }
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-analytics',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return Map<String, dynamic>.from(response.data ?? const <String, dynamic>{});
+  }
+
+  Future<void> grantThirtyDays(String viewerId, {String note = ''}) async {
+    final token = _accessToken;
+    if (token == null || !isAdmin) {
+      throw StateError('Acesso administrativo não autorizado.');
+    }
+    await _auth.post<Map<String, dynamic>>(
+      '/functions/v1/telaviva-admin',
+      data: {'userId': viewerId, 'note': note},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+  }
+
+  Future<void> refreshViewer() async {
+    if (_accessToken == null) return;
+    try {
+      await _loadViewer();
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401 && _refreshToken != null) {
+        await _refreshSession();
+        await _loadViewer();
+      } else {
+        rethrow;
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> signOutLocally() async {
+    await _clearSession();
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    final token = _accessToken;
+    if (token != null) {
+      try {
+        await _auth.post<void>(
+          '/auth/v1/logout',
+          options: Options(headers: {'Authorization': 'Bearer $token'}),
+        );
+      } on Object {
+        // Local credentials are cleared even if the network is unavailable.
+      }
+    }
+    await _clearSession();
+    notifyListeners();
+  }
+
+  Future<void> _clearSession() async {
+    _accessToken = null;
+    _refreshToken = null;
+    _user = null;
+    _entitlement = null;
+    _serverActive = false;
+    _serverClockOffset = Duration.zero;
+    _entitlementRefreshTimer?.cancel();
+    _entitlementRefreshTimer = null;
+    _deviceHeartbeatTimer?.cancel();
+    _deviceHeartbeatTimer = null;
+    _deviceAuthorized = false;
+    _deviceLimitReached = false;
+    _currentDeviceSlot = null;
+    _pendingPhone = null;
+    _pendingEmail = null;
+    _pendingContactPhone = null;
+    _pendingContactEmail = null;
+    _pendingRecoveryPhone = null;
+    _passwordRecoveryPending = false;
+    await _preferences.remove(_pendingEmailKey);
+    await _preferences.remove(_accessKey);
+    await _preferences.remove(_refreshKey);
+  }
+
+  @override
+  void dispose() {
+    _entitlementRefreshTimer?.cancel();
+    _deviceHeartbeatTimer?.cancel();
+    _auth.close();
+    super.dispose();
+  }
+
+  void _setLoading(bool value) {
+    _loading = value;
+    notifyListeners();
+  }
+
+  bool _looksLikePhone(String value) =>
+      RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(value.replaceAll(RegExp(r'[\s().-]'), ''));
+
+  String _errorMessage(DioException error) {
+    final data = error.response?.data;
+    if (data is Map) {
+      for (final key in const ['msg', 'message', 'error_description', 'error', 'details', 'hint']) {
+        final value = data[key];
+        if (value is String && value.trim().isNotEmpty) {
+          final normalized = value.trim();
+          final lower = normalized.toLowerCase();
+          if (lower == 'invalid login credentials') {
+            return 'E-mail/telefone ou senha incorretos. Confira os dados e tente novamente.';
+          }
+          if (lower.contains('email not confirmed')) {
+            return 'Confirme o e-mail recebido antes de entrar.';
+          }
+          if (lower.contains('user already registered')) {
+            return 'Esta conta já existe. Entre com sua senha.';
+          }
+          if (lower.contains('password should be at least')) {
+            return 'A senha precisa ter pelo menos 8 caracteres.';
+          }
+          return normalized;
+        }
+      }
+    }
+    final status = error.response?.statusCode;
+    if (status == 400) {
+      return 'O servidor recusou os dados enviados. Confira o e-mail/telefone e a senha e tente novamente.';
+    }
+    if (status == 401) return 'Sua sessão expirou. Entre novamente.';
+    if (status == 403) return 'Esta conta ainda não tem acesso ativo. Entre em contato com o atendimento.';
+    if (status != null && status >= 500) {
+      return 'O serviço de contas está temporariamente indisponível. Tente novamente em instantes.';
+    }
+    return 'Não foi possível concluir a solicitação. Verifique sua conexão e tente novamente.';
+  }
+}
+).hasMatch(code.trim())) {
+      throw ArgumentError('Digite o código de seis números recebido por e-mail.');
+    }
+    try {
+      final response = await _auth.post<Map<String, dynamic>>(
+        '/auth/v1/verify',
+        data: {'email': address, 'token': code.trim(), 'type': 'email'},
+      );
+      final data = response.data ?? const <String, dynamic>{};
+      await _saveSession(data);
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['msg'] is String) {
+        throw StateError(data['msg'] as String);
+      }
+      throw StateError(_errorMessage(error));
+    }
+  }
+
+  Future<void> changeAdultPin({required String newPin}) async {
+    final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para alterar o código.');
+    if (!RegExp(r'^\\d{4}
+  Future<void> _loadViewer() async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta.');
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-status',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final data = response.data ?? const <String, dynamic>{};
+    final user = data['user'];
+    final entitlement = data['entitlement'];
+    if (user is! Map || entitlement is! Map) {
+      throw StateError('Não foi possível carregar a validade VIP.');
+    }
+    _user = Map<String, dynamic>.from(user);
+    _entitlement = Map<String, dynamic>.from(entitlement);
+    _serverActive = data['active'] == true;
+    final serverTime = data['serverTime'];
+    final parsedServerTime =
+        serverTime is String ? DateTime.tryParse(serverTime) : null;
+    _serverClockOffset = parsedServerTime == null
+        ? Duration.zero
+        : parsedServerTime.toUtc().difference(DateTime.now().toUtc());
+    _entitlementRefreshTimer?.cancel();
+    _entitlementRefreshTimer = Timer.periodic(
+      const Duration(minutes: 5),
+      (_) async {
+        try {
+          await refreshViewer();
+        } on Object {
+          // Keep the server-synced expiry as a local fallback and retry next cycle.
+        }
+      },
+    );
+    await _registerCurrentDevice();
+  }
+
+  Future<List<Map<String, dynamic>>> loadAdminUsers() async {
+    final token = _accessToken;
+    if (token == null || !isAdmin) {
+      throw StateError('Acesso administrativo não autorizado.');
+    }
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-admin',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final users = response.data?['users'];
+    if (users is! List) return const [];
+    return users
+        .whereType<Map<dynamic, dynamic>>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
+
+  Future<void> recordPlaybackEvent({
+    required String eventType,
+    required String sessionId,
+    required String contentId,
+    required String contentTitle,
+    required String mediaType,
+    required int positionSeconds,
+    required int durationSeconds,
+  }) async {
+    final token = _accessToken;
+    if (token == null || !_deviceAuthorized || !_serverActive) return;
+    try {
+      await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-analytics',
+        data: {
+          'eventType': eventType,
+          'sessionId': sessionId,
+          'contentId': contentId,
+          'contentTitle': contentTitle,
+          'mediaType': mediaType,
+          'positionSeconds': positionSeconds.clamp(0, 604800),
+          'durationSeconds': durationSeconds.clamp(0, 604800),
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on Object {
+      // Analytics is best-effort and must never interrupt playback.
+    }
+  }
+
+  Future<Map<String, dynamic>> loadAdminAnalytics() async {
+    final token = _accessToken;
+    if (token == null || !isAdmin) {
+      throw StateError('Acesso administrativo não autorizado.');
+    }
+    final response = await _auth.get<Map<String, dynamic>>(
+      '/functions/v1/telaviva-analytics',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return Map<String, dynamic>.from(response.data ?? const <String, dynamic>{});
+  }
+
+  Future<void> grantThirtyDays(String viewerId, {String note = ''}) async {
+    final token = _accessToken;
+    if (token == null || !isAdmin) {
+      throw StateError('Acesso administrativo não autorizado.');
+    }
+    await _auth.post<Map<String, dynamic>>(
+      '/functions/v1/telaviva-admin',
+      data: {'userId': viewerId, 'note': note},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+  }
+
+  Future<void> refreshViewer() async {
+    if (_accessToken == null) return;
+    try {
+      await _loadViewer();
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401 && _refreshToken != null) {
+        await _refreshSession();
+        await _loadViewer();
+      } else {
+        rethrow;
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> signOutLocally() async {
+    await _clearSession();
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    final token = _accessToken;
+    if (token != null) {
+      try {
+        await _auth.post<void>(
+          '/auth/v1/logout',
+          options: Options(headers: {'Authorization': 'Bearer $token'}),
+        );
+      } on Object {
+        // Local credentials are cleared even if the network is unavailable.
+      }
+    }
+    await _clearSession();
+    notifyListeners();
+  }
+
+  Future<void> _clearSession() async {
+    _accessToken = null;
+    _refreshToken = null;
+    _user = null;
+    _entitlement = null;
+    _serverActive = false;
+    _serverClockOffset = Duration.zero;
+    _entitlementRefreshTimer?.cancel();
+    _entitlementRefreshTimer = null;
+    _deviceHeartbeatTimer?.cancel();
+    _deviceHeartbeatTimer = null;
+    _deviceAuthorized = false;
+    _deviceLimitReached = false;
+    _currentDeviceSlot = null;
+    _pendingPhone = null;
+    _pendingEmail = null;
+    _pendingContactPhone = null;
+    _pendingContactEmail = null;
+    _pendingRecoveryPhone = null;
+    _passwordRecoveryPending = false;
+    await _preferences.remove(_pendingEmailKey);
+    await _preferences.remove(_accessKey);
+    await _preferences.remove(_refreshKey);
+  }
+
+  @override
+  void dispose() {
+    _entitlementRefreshTimer?.cancel();
+    _deviceHeartbeatTimer?.cancel();
+    _auth.close();
+    super.dispose();
+  }
+
+  void _setLoading(bool value) {
+    _loading = value;
+    notifyListeners();
+  }
+
+  bool _looksLikePhone(String value) =>
+      RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(value.replaceAll(RegExp(r'[\s().-]'), ''));
+
+  String _errorMessage(DioException error) {
+    final data = error.response?.data;
+    if (data is Map) {
+      for (final key in const ['msg', 'message', 'error_description', 'error', 'details', 'hint']) {
+        final value = data[key];
+        if (value is String && value.trim().isNotEmpty) {
+          final normalized = value.trim();
+          final lower = normalized.toLowerCase();
+          if (lower == 'invalid login credentials') {
+            return 'E-mail/telefone ou senha incorretos. Confira os dados e tente novamente.';
+          }
+          if (lower.contains('email not confirmed')) {
+            return 'Confirme o e-mail recebido antes de entrar.';
+          }
+          if (lower.contains('user already registered')) {
+            return 'Esta conta já existe. Entre com sua senha.';
+          }
+          if (lower.contains('password should be at least')) {
+            return 'A senha precisa ter pelo menos 8 caracteres.';
+          }
+          return normalized;
+        }
+      }
+    }
+    final status = error.response?.statusCode;
+    if (status == 400) {
+      return 'O servidor recusou os dados enviados. Confira o e-mail/telefone e a senha e tente novamente.';
+    }
+    if (status == 401) return 'Sua sessão expirou. Entre novamente.';
+    if (status == 403) return 'Esta conta ainda não tem acesso ativo. Entre em contato com o atendimento.';
+    if (status != null && status >= 500) {
+      return 'O serviço de contas está temporariamente indisponível. Tente novamente em instantes.';
+    }
+    return 'Não foi possível concluir a solicitação. Verifique sua conexão e tente novamente.';
+  }
+}
+).hasMatch(newPin)) {
+      throw ArgumentError('O novo PIN precisa ter quatro números.');
+    }
     try {
       await _auth.post<void>(
         '/functions/v1/telaviva-adult-pin',
-        data: {'action': 'change', 'pin': currentPin, 'newPin': newPin},
+        data: {'action': 'change', 'newPin': newPin},
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
     } on DioException catch (error) {
