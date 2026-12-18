@@ -56,7 +56,7 @@ class WebEmbed extends StatelessWidget {
     // media URLs. Route them to the contained embed surface; never pass them
     // to the direct-media engine as if they were HLS/MP4 streams.
     const providerHosts = {'myembed.biz','playerflix.ink','streambetter.me',
-      'bingeapi.st','pluto.tv','plex.tv','play.mercadolivre.com.br',
+      'bingeapi.st','vidrift.in','pluto.tv','plex.tv','play.mercadolivre.com.br',
       'globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
     final knownProviderHost = providerHosts.any((domain)=>host==domain||host.endsWith('.$domain'));
     if (knownPlayerPath || knownVideoSite || knownProviderHost) return PlaybackAddressKind.providerPage;
@@ -65,7 +65,7 @@ class WebEmbed extends StatelessWidget {
 
   static bool isSupportedProviderEmbed(String value) {
     final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
-    const allowed = {'myembed.biz', 'streambetter.me', 'bingeapi.st'};
+    const allowed = {'myembed.biz', 'streambetter.me', 'bingeapi.st', 'vidrift.in'};
     return allowed.any((domain) => host == domain || host.endsWith('.$domain'));
   }
 
