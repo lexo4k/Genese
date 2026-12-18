@@ -5,6 +5,7 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
+import 'package:telaviva/core/widgets/embed/embed_sandbox_policy.dart';
 
 const isEmbedSupported = true;
 
@@ -76,19 +77,12 @@ Widget _buildFrame(String url, {required bool media}) {
         frame.setAttribute('srcdoc', _playerDocument(url));
         _mediaFrames[viewType] = frame;
       } else {
-        // StreamBetter explicitly requires an unsandboxed iframe: its own
-        // documentation warns that sandbox blocks the player scripts and
-        // prevents playback. Keep the restrictive sandbox for other embeds.
+        // Only providers with explicit documentation forbidding sandbox
+        // run unsandboxed. Unknown and all other external pages stay isolated.
+        final requiresUnsandboxedFrame =
+            providerRequiresUnsandboxedIframe(url);
         final uri = Uri.tryParse(url);
         final host = uri?.host.toLowerCase() ?? '';
-        final requiresUnsandboxedFrame = host == 'streambetter.me' ||
-            host.endsWith('.streambetter.me') ||
-            host == 'bingeapi.st' ||
-            host.endsWith('.bingeapi.st') ||
-            host == 'vidrift.in' ||
-            host.endsWith('.vidrift.in') ||
-            host == 'vidrift.net' ||
-            host.endsWith('.vidrift.net');
         final isYouTube = (host == 'youtube.com' ||
                 host.endsWith('.youtube.com') ||
                 host == 'youtube-nocookie.com' ||
