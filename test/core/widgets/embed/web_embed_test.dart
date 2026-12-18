@@ -41,6 +41,26 @@ void main() {
       );
     });
 
+    test('recognizes VidRift host and subdomains as provider pages', () {
+      expect(
+        WebEmbed.classify('https://vidrift.in/embed/123'),
+        PlaybackAddressKind.providerPage,
+      );
+      expect(
+        WebEmbed.classify('https://player.vidrift.in/watch/123'),
+        PlaybackAddressKind.providerPage,
+      );
+    });
+
+    test('allows VidRift as a contained provider embed', () {
+      for (final url in [
+        'https://vidrift.in/embed/123',
+        'https://player.vidrift.in/watch/123',
+      ]) {
+        expect(WebEmbed.isSupportedProviderEmbed(url), isTrue, reason: url);
+      }
+    });
+
     test('keeps direct HLS and MP4 URLs on the direct media route', () {
       expect(
         WebEmbed.classify('https://cdn.example.com/video/master.m3u8'),
