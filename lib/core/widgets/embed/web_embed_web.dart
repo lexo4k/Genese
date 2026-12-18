@@ -86,7 +86,9 @@ Widget _buildFrame(String url, {required bool media}) {
             host == 'bingeapi.st' ||
             host.endsWith('.bingeapi.st') ||
             host == 'vidrift.in' ||
-            host.endsWith('.vidrift.in');
+            host.endsWith('.vidrift.in') ||
+            host == 'vidrift.net' ||
+            host.endsWith('.vidrift.net');
         final isYouTube = (host == 'youtube.com' ||
                 host.endsWith('.youtube.com') ||
                 host == 'youtube-nocookie.com' ||
