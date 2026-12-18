@@ -58,6 +58,7 @@ Deno.serve(async (req: Request) => {
   form.set("mode", "payment");
   // Stripe's active payment-method configuration controls which options
   // appear. Card is enabled; Pix appears after its Dashboard toggle is on.
+  // This endpoint only creates a one-time 30-day payment, never a subscription.
   form.set("line_items[0][price_data][currency]", "brl");
   form.set("line_items[0][price_data][unit_amount]", "1940");
   form.set("line_items[0][price_data][product_data][name]", "TelaViva VIP — 30 dias");
