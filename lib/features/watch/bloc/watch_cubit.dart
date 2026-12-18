@@ -661,9 +661,26 @@ class WatchCubit extends Cubit<WatchState> {
       return;
     }
     final merged = _mergeSources(state.sources, discovered);
+    final current = state.activeSource;
     final nextSource = discovered.first;
-    emit(state.copyWith(sources: merged, isDiscoveringSources: false));
     final index = merged.indexWhere((source) => source.id == nextSource.id);
-    if (index >= 0) selectSource(index);
+    final shouldAutoSelect = preflightWindowOpen &&
+        !_hasManualSourceSelection &&
+        (current == null ||
+            current.id == 'myembed' ||
+            _failedSourceIds.contains(current.id));
+    final retainedIndex = current == null
+        ? state.sourceIndex
+        : merged.indexWhere((source) => source.id == current.id);
+    emit(state.copyWith(
+      sources: merged,
+      sourceIndex: shouldAutoSelect && index >= 0
+          ? index
+          : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
+      requestedKind: shouldAutoSelect && index >= 0
+          ? () => PlaybackKind.source
+          : null,
+      isDiscoveringSources: false,
+    ));
   }
 }
