@@ -375,7 +375,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           icon: _checkoutBusy
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.lock_outline_rounded),
-          label: Text(_checkoutBusy ? 'Abrindo pagamento seguro…' : 'Comprar mais 30 dias · R$ 19,40'),
+          label: Text(_checkoutBusy ? 'Abrindo pagamento seguro…' : 'Comprar mais 30 dias · R\$ 19,40'),
         ),
         const SizedBox(height: Insets.xs),
         Text(
