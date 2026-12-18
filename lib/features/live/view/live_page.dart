@@ -48,10 +48,24 @@ class _LivePageState extends State<LivePage> {
   bool _loading = false;
   String? _error;
   String? _playlistHost;
+  final Map<String, String> _channelErrors = {};
+  int _playerAttempt = 0;
 
   @override
   void initState() {
     super.initState();
+    const defaultPlaylist = 'https://iptv-org.github.io/iptv/countries/br.m3u';
+    _urlController.text = defaultPlaylist;
+    unawaited(_loadPlaylist(defaultPlaylist));
+  }
+
+  void _retrySelectedChannel() {
+    final selected = _selected;
+    if (selected == null) return;
+    setState(() {
+      _channelErrors.remove(selected.url);
+      _playerAttempt++;
+    });
   }
 
   Future<void> _loadPlaylist([String? raw]) async {
@@ -238,8 +252,12 @@ class _LivePageState extends State<LivePage> {
                       child: AspectRatio(
                         aspectRatio: 16 / 9,
                         child: TelaVivaPlayer(
-                          key: ValueKey(selected.url),
+                          key: ValueKey('${selected.url}:$_playerAttempt'),
                           url: selected.url,
+                          onPlaybackError: (error) {
+                            if (!mounted || _selected?.url != selected.url) return;
+                            setState(() => _channelErrors[selected.url] = error);
+                          },
                         ),
                       ),
                     ),
@@ -261,12 +279,46 @@ class _LivePageState extends State<LivePage> {
                             style: AppTypography.bodyStyle(
                               size: 17, weight: 700, color: AppColors.emulsion)),
                       ),
-                      _statusPill('AO VIVO', Icons.circle, live: true),
+                      _statusPill(
+                        _channelErrors.containsKey(selected.url) ? 'FALHA NA FONTE' : 'CANAL SELECIONADO',
+                        _channelErrors.containsKey(selected.url) ? Icons.error_outline : Icons.radio_button_checked,
+                        live: _channelErrors.containsKey(selected.url),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(selected.group,
                       style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+                  if (_channelErrors[selected.url] != null) ...[
+                    const SizedBox(height: Insets.sm),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(Insets.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.soot,
+                        borderRadius: BorderRadius.circular(Radii.md),
+                        border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.45)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Esta transmissão não iniciou ou perdeu a conexão.',
+                            style: AppTypography.bodyStyle(size: 13, weight: 600, color: Colors.orangeAccent)),
+                          const SizedBox(height: 4),
+                          Text(_channelErrors[selected.url]!,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim)),
+                          const SizedBox(height: Insets.sm),
+                          OutlinedButton.icon(
+                            onPressed: _retrySelectedChannel,
+                            icon: const Icon(Icons.refresh_rounded, size: 17),
+                            label: const Text('Tentar transmissão novamente'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
                 if (_channels.isNotEmpty) ...[
                   const SizedBox(height: Insets.xl),
