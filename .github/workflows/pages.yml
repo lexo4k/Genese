@@ -1,3 +1,4 @@
+# Rebuild requested after isolated adult-area PIN/email verification updates.
 name: Build and publish TelaViva web bundle
 # Rebuild after preserving Flutter deep-link routes
 on:
