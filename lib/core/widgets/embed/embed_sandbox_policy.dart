@@ -12,7 +12,7 @@ const _providersRequiringUnsandboxedIframe = <String>{
 
 bool providerRequiresUnsandboxedIframe(String value) {
   final uri = Uri.tryParse(value.trim());
-  if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
+  if (uri == null || uri.scheme != 'https') {
     return false;
   }
 
