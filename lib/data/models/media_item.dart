@@ -42,7 +42,10 @@ class MediaItem extends Equatable {
       posterPath: json['poster_path'] as String?,
       backdropPath: json['backdrop_path'] as String?,
       overview: json['overview'] as String? ?? '',
-      isAdult: json['adult'] == true,
+      // TMDB's `adult` flag is not a reliable explicit-adult classification.
+      // Keep general age-restricted films in the ordinary catalogue; the
+      // private adult catalogue is populated only by its licensed provider.
+      isAdult: false,
       voteAverage: (json['vote_average'] as num?)?.toDouble() ?? 0,
       releaseDate: date.isEmpty ? null : DateTime.tryParse(date),
       genreIds:
