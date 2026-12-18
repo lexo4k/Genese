@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "billing_not_configured", message: "A cobrança ainda não está configurada." }, { status: 503, headers: cors });
   }
 
-  const token = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) return Response.json({ error: "authentication_required" }, { status: 401, headers: cors });
 
   const supabase = createClient(supabaseUrl, anonKey, {
