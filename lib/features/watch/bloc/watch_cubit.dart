@@ -620,10 +620,16 @@ class WatchCubit extends Cubit<WatchState> {
       isDiscoveringSources: detail != null && type == MediaType.tv,
     ));
     if (detail == null || type != MediaType.tv) return;
+    _addMyEmbedFallbackIfNeeded();
+    var preflightWindowOpen = true;
+    unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
+      preflightWindowOpen = false;
+    }));
     unawaited(_addFirstPartySourceIfAvailable(
       detail: detail,
       season: episode.seasonNumber,
       episode: episode.episodeNumber,
+      canAutoSelect: () => preflightWindowOpen,
     ));
     final episodeCode =
         'S${episode.seasonNumber.toString().padLeft(2, '0')}'
