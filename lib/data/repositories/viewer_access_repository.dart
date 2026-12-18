@@ -800,7 +800,46 @@ class ViewerAccessRepository extends ChangeNotifier {
     if (address.isEmpty || !address.contains('@')) {
       throw StateError('Sua conta não possui um e-mail confirmado.');
     }
-    if (!RegExp(r'^\\d{6}
+    if (!RegExp(r'^\d{6}$').hasMatch(code.trim())) {
+      throw ArgumentError('Digite o código de seis números recebido por e-mail.');
+    }
+    try {
+      final response = await _auth.post<Map<String, dynamic>>(
+        '/auth/v1/verify',
+        data: {'email': address, 'token': code.trim(), 'type': 'email'},
+      );
+      final data = response.data ?? const <String, dynamic>{};
+      await _saveSession(data);
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['msg'] is String) {
+        throw StateError(data['msg'] as String);
+      }
+      throw StateError(_errorMessage(error));
+    }
+  }
+
+  Future<void> changeAdultPin({required String newPin}) async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta para alterar o código.');
+    if (!RegExp(r'^\d{4}$').hasMatch(newPin)) {
+      throw ArgumentError('O novo PIN precisa ter quatro números.');
+    }
+    try {
+      await _auth.post<void>(
+        '/functions/v1/telaviva-adult-pin',
+        data: {'action': 'change', 'newPin': newPin},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['error'] is String) {
+        throw StateError(data['error'] as String);
+      }
+      rethrow;
+    }
+  }
+
   Future<void> _loadViewer() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta.');
