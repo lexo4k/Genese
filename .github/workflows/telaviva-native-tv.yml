@@ -175,3 +175,5 @@ jobs:
         run: rm -f "$RUNNER_TEMP/telaviva-release.jks"
 
 # Audience analytics integration verification.
+
+# Rebuild latest email-verified PIN flow.
