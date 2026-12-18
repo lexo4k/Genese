@@ -84,7 +84,9 @@ Widget _buildFrame(String url, {required bool media}) {
         final requiresUnsandboxedFrame = host == 'streambetter.me' ||
             host.endsWith('.streambetter.me') ||
             host == 'bingeapi.st' ||
-            host.endsWith('.bingeapi.st');
+            host.endsWith('.bingeapi.st') ||
+            host == 'vidrift.in' ||
+            host.endsWith('.vidrift.in');
         final isYouTube = (host == 'youtube.com' ||
                 host.endsWith('.youtube.com') ||
                 host == 'youtube-nocookie.com' ||
