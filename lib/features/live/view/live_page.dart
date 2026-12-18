@@ -317,7 +317,7 @@ class _LivePageState extends State<LivePage> {
                       padding: const EdgeInsets.all(20),
                       child: Center(
                         child: Text('Nenhum canal encontrado.',
-                            style: AppTypography.bodyStyle(color: AppColors.screenDim)),
+                            style: AppTypography.bodyStyle(size: 13, color: AppColors.screenDim)),
                       ),
                     )
                   else
