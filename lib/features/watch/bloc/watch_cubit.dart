@@ -216,6 +216,7 @@ class WatchCubit extends Cubit<WatchState> {
           detail: detail,
           season: type == MediaType.tv ? selectedSeason : null,
           episode: type == MediaType.tv ? selectedEpisode : null,
+          canAutoSelect: () => preflightWindowOpen,
         ));
       }
     } on Object catch (error) {
@@ -389,6 +390,7 @@ class WatchCubit extends Cubit<WatchState> {
     required MediaDetail detail,
     int? season,
     int? episode,
+    bool Function()? canAutoSelect,
   }) async {
     final aliases = <String>[detail.originalTitle, ...detail.alternateTitles];
     var searchTitle = detail.title;
@@ -439,7 +441,10 @@ class WatchCubit extends Cubit<WatchState> {
     // A late direct-media match must replace the legacy embed fallback.
     // Never override a source the viewer explicitly selected.
     final shouldPreferDiscovered = !_hasManualSourceSelection &&
-        (current == null || _failedSourceIds.contains(current.id));
+        (canAutoSelect?.call() ?? true) &&
+        (current == null ||
+            current.id == 'myembed' ||
+            _failedSourceIds.contains(current.id));
     final discoveredIndex = merged.indexWhere(
       (source) => source.id == discovered.first.id,
     );
