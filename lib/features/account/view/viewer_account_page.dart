@@ -809,14 +809,14 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
                 )),
                 const SizedBox(height: Insets.xs),
                 Text(
-                  'Assinatura recorrente: R\$ 19,40 a cada 30 dias. A primeira cobrança ocorre ao fim do período grátis ou da cortesia, se você confirmar a assinatura. Sem assinatura confirmada, não há cobrança.',
+                  'Pagamento único de R\$ 19,40 por 30 dias. Não é assinatura e não há renovação automática. Para estender o acesso, faça um novo pagamento.',
                   style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim),
                 ),
                 const SizedBox(height: Insets.md),
                 FilledButton.icon(
                   onPressed: _busy ? null : () => _openBilling(access),
                   icon: const Icon(Icons.credit_card_rounded),
-                  label: const Text('Assinar com cartão'),
+                  label: const Text('Pagar com cartão · 30 dias'),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.lamp,
                     foregroundColor: AppColors.emulsion,
