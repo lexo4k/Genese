@@ -131,6 +131,17 @@ void main() {
       );
     });
 
+    test('routes VidRift movie and episode embeds into the embedded player', () {
+      expect(
+        WebEmbed.classify('https://embed.vidrift.net/embed/movie/27205?brandColor=e50914&exit=1'),
+        PlaybackAddressKind.providerPage,
+      );
+      expect(
+        WebEmbed.classify('https://embed.vidrift.net/embed/tv/1396/1/1?brandColor=e50914&exit=1'),
+        PlaybackAddressKind.providerPage,
+      );
+    });
+
     test('rejects unsupported schemes and malformed addresses', () {
       expect(
         WebEmbed.classify('smb://cdn.example/video'),
