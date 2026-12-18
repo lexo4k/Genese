@@ -1039,7 +1039,7 @@ class _WatchNextPublisher {
     required Duration duration,
   }) {
     if (defaultTargetPlatform != TargetPlatform.android ||
-        position < const Duration(seconds: 30) ||
+        position < const Duration(seconds: 60) ||
         duration <= position + const Duration(seconds: 30) ||
         duration <= Duration.zero ||
         posterUri.isEmpty) {
