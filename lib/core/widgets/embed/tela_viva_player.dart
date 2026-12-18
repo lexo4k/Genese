@@ -55,6 +55,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   Duration? _dragStartPosition;
   Duration _dragDelta = Duration.zero;
   Timer? _controlsTimer;
+  Timer? _startupTimer;
 
   void _showControls() {
     if (!mounted || _touchLocked) return;
@@ -135,6 +136,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     _playingSubscription = _player.stream.playing.listen((playing) {
       if (playing) {
         _hasStartedPlayback = true;
+        _startupTimer?.cancel();
+        _startupTimer = null;
       }
     });
     _errorSubscription = _player.stream.error.listen((error) {
@@ -170,6 +173,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   Future<void> _openSource() async {
     final generation = ++_openGeneration;
+    _startupTimer?.cancel();
+    _startupTimer = null;
+    _hasStartedPlayback = false;
     if (mounted) {
       setState(() {
         _opening = true;
@@ -193,6 +199,15 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       unawaited(_preferPortugueseAudio());
       if (!mounted || generation != _openGeneration) return;
       setState(() => _opening = false);
+      // Some streams return from Player.open after loading metadata but never
+      // emit a playing event. Detect that stalled startup so WatchCubit can
+      // move to the next candidate instead of leaving a frozen black frame.
+      _startupTimer = Timer(const Duration(seconds: 18), () {
+        if (!mounted || generation != _openGeneration || _hasStartedPlayback) {
+          return;
+        }
+        _reportError('A fonte não iniciou a reprodução após carregar.');
+      });
     } on Object catch (error) {
       if (!mounted || generation != _openGeneration) return;
       _reportError(error.toString());
@@ -297,6 +312,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
   void dispose() {
     _openGeneration++;
     _controlsTimer?.cancel();
+    _startupTimer?.cancel();
     unawaited(_errorSubscription?.cancel());
     unawaited(_playingSubscription?.cancel());
     unawaited(_positionSubscription?.cancel());
