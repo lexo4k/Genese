@@ -5,6 +5,7 @@ import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/data/repositories/viewer_access_repository.dart';
+import 'package:telaviva/features/adult/view/adult_catalog_view.dart';
 
 class ReservedAreaPage extends StatefulWidget {
   const ReservedAreaPage({super.key});
@@ -95,6 +96,11 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
               ),
             );
           }
+          if (_unlocked && !_changingPin) {
+            return AdultCatalogView(
+              onChangePin: () => setState(() { _changingPin = true; _error = null; }),
+            );
+          }
           return Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(Insets.lg),
@@ -143,7 +149,7 @@ class _ReservedAreaPageState extends State<ReservedAreaPage> {
                         ),
                       ] else ...[
                         const Text(
-                          'Código aceito. O espaço está separado do catálogo comum. Os títulos só aparecerão quando a integração de distribuição licenciada estiver configurada.',
+                          'Defina um novo código de quatro números para proteger esta área.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AppColors.screenDim, height: 1.5),
                         ),
