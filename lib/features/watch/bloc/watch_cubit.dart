@@ -377,17 +377,13 @@ class WatchCubit extends Cubit<WatchState> {
       return;
     }
     if (directArchive.isNotEmpty) {
-      final mergedArchive = _mergeSources(directArchive, state.sources);
-      final archiveIndex = mergedArchive.indexWhere(
-        (source) => source.id.startsWith('internet-archive-'),
-      );
-      if (archiveIndex >= 0) {
-        emit(state.copyWith(
-          sources: mergedArchive,
-          sourceIndex: archiveIndex,
-          sourcesExhausted: false,
-        ));
-      }
+      // Late discovery enriches the source picker but must not replace a
+      // player that has already started. Only the bounded preflight may
+      // automatically choose a better-confirmed source before playback.
+      emit(state.copyWith(
+        sources: _mergeSources(directArchive, state.sources),
+        sourcesExhausted: false,
+      ));
     }
 
     final discovered = await _discoverSources(
@@ -409,19 +405,13 @@ class WatchCubit extends Cubit<WatchState> {
 
     final merged = _mergeSources(discovered, state.sources);
     final current = state.activeSource;
-    // Prefer a verified direct MP4 from Internet Archive over iframe
-    // provider pages. Provider pages can fail without exposing a reliable
-    // cross-origin iframe error, leaving the viewer stuck on a dead embed.
-    final directArchiveIndex = merged.indexWhere(
-      (source) => source.id.startsWith('internet-archive-'),
-    );
-    final shouldPreferDiscovered = directArchiveIndex >= 0 ||
-        current == null ||
+    // Discovery that finishes after playback begins only enriches the
+    // manual source picker. It must not interrupt the viewer's current video.
+    final shouldPreferDiscovered = current == null ||
         current.id == 'telaviva-origin' ||
         _failedSourceIds.contains(current.id);
-    final discoveredIndex = directArchiveIndex >= 0
-        ? directArchiveIndex
-        : merged.indexWhere((source) => source.id == discovered.first.id);
+    final discoveredIndex =
+        merged.indexWhere((source) => source.id == discovered.first.id);
     final currentIndex = current == null
         ? -1
         : merged.indexWhere((source) => source.id == current.id);
