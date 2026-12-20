@@ -268,7 +268,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         final updated = await _player.stream.tracks
             .firstWhere((value) => value.audio
                 .any((track) => _portugueseAudioPriority(track) > 0))
-            .timeout(const Duration(seconds: 4));
+            .timeout(const Duration(seconds: 10));
         tracks = updated.audio;
       } on TimeoutException {
         return;
