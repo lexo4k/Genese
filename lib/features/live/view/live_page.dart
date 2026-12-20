@@ -133,10 +133,19 @@ class _LivePageState extends State<LivePage> {
     }
   }
 
-  String _normalizeGroup(String raw) {
-    final value = raw.toLowerCase().replaceAll(RegExp(r'[_-]+'), ' ').trim();
+  String _normalizeGroup(String raw, {String channelName = ''}) {
+    final value = '$raw $channelName'
+        .toLowerCase()
+        .replaceAll(RegExp(r'[_-]+'), ' ')
+        .trim();
+    if (RegExp(r'\\b(ufc|mma|combate|fight|fighting|boxe|boxing|wwe|wrestling|luta|lutas)\\b').hasMatch(value)) {
+      return 'UFC e lutas';
+    }
+    if (RegExp(r'\\b(futebol|football|soccer|brasileirao|brasileirão|premiere|sportv|espn|fox sports|fifa|cbf)\\b').hasMatch(value)) {
+      return 'Futebol';
+    }
     if (value.contains('news') || value.contains('noticia') || value.contains('jornal')) return 'Notícias';
-    if (value.contains('sport') || value.contains('esport') || value.contains('futebol')) return 'Esportes';
+    if (value.contains('sport') || value.contains('esport')) return 'Esportes';
     if (value.contains('movie') || value.contains('filme') || value.contains('cinema') || value.contains('series') || value.contains('série')) return 'Filmes e séries';
     if (value.contains('kid') || value.contains('infantil') || value.contains('child') || value.contains('cartoon')) return 'Infantil';
     if (value.contains('document') || value.contains('nature') || value.contains('history')) return 'Documentários';
@@ -172,7 +181,7 @@ class _LivePageState extends State<LivePage> {
           ? info.substring(comma + 1).trim()
           : _attribute(info, 'tvg-name') ?? 'Canal ${result.length + 1}';
       final rawGroup = _attribute(info, 'group-title') ?? 'Outros';
-      final group = _normalizeGroup(rawGroup);
+      final group = _normalizeGroup(rawGroup, channelName: name);
       final logo = _attribute(info, 'tvg-logo');
       final tvgId = _attribute(info, 'tvg-id') ?? '';
       result.add(_TvChannel(
@@ -195,7 +204,7 @@ class _LivePageState extends State<LivePage> {
 
   List<String> get _groups {
     const order = [
-      'Notícias', 'Esportes', 'Filmes e séries', 'Infantil',
+      'Notícias', 'UFC e lutas', 'Futebol', 'Esportes', 'Filmes e séries', 'Infantil',
       'Documentários', 'Música', 'Entretenimento', 'Religião', 'Rádio', 'Outros',
     ];
     final available = _channels.map((channel) => channel.group).toSet();
