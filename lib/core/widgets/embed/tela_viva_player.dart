@@ -924,7 +924,7 @@ class _TelaVivaFullscreen extends StatefulWidget {
 }
 
 class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
-  bool _controlsVisible = true;
+  bool _controlsVisible = false;
   Timer? _controlsTimer;
 
   void _showControls() {
