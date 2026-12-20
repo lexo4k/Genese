@@ -495,7 +495,7 @@ bool _isStreamBetterMediaPage(String value) {
 }
 
 String _streamBetterEmbedDocument(String url) {
-  final safeUrl = jsonEncode(url).replaceAll('<', r'\\u003C');
+  final safeUrl = jsonEncode(url).replaceAll('<', r'\u003C');
   return '''
 <!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
