@@ -273,7 +273,7 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
      video.currentTime=video.duration*(Number(seek.value)/1000);
    }
  });
- let hls=null,dash=null,dashAudioTracks=[],networkFailures=0,mediaRecoveries=0;
+ let hls=null,dash=null,dashAudioTracks=[],networkFailures=0,mediaRecoveries=0,userSelectedAudio=false;
  // A source can hang forever without firing a media error. Bound startup so
  // Flutter can move on to the next candidate instead of showing 0:00 forever.
  let startupTimer=setTimeout(()=>{
@@ -311,12 +311,12 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
    hls.audioTracks.forEach((track,index)=>addOption(audio,index,audioLabel(track,index)));
    const preferred=hls.audioTracks.map((track,index)=>({index,score:audioPriority(track)}))
      .filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
-   if(preferred){hls.audioTrack=preferred.index;audio.value=String(preferred.index);}
+   if(preferred&&!userSelectedAudio){hls.audioTrack=preferred.index;audio.value=String(preferred.index);}
    subs.innerHTML='<option value="-1">Sem legenda</option>';
    hls.subtitleTracks.forEach((track,index)=>addOption(subs,index,label(track,'Legenda '+(index+1))));
  }
  quality.addEventListener('change',()=>{if(hls)hls.currentLevel=Number(quality.value);});
- audio.addEventListener('change',()=>{const index=Number(audio.value);try{if(hls&&index>=0&&index<hls.audioTracks.length)hls.audioTrack=index;else if(dash&&index>=0&&dashAudioTracks[index])dash.setCurrentTrack(dashAudioTracks[index]);}catch(_){status.textContent='Esta faixa de áudio não está disponível nesta transmissão.';}});
+ audio.addEventListener('change',()=>{const index=Number(audio.value);userSelectedAudio=index>=0;try{if(hls&&index>=0&&index<hls.audioTracks.length)hls.audioTrack=index;else if(dash&&index>=0&&dashAudioTracks[index])dash.setCurrentTrack(dashAudioTracks[index]);}catch(_){status.textContent='Esta faixa de áudio não está disponível nesta transmissão.';}});
  subs.addEventListener('change',()=>{if(hls)hls.subtitleTrack=Number(subs.value);});
  ratio.addEventListener('change',()=>{
    const mode=ratio.value;
@@ -452,6 +452,7 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
    hls.attachMedia(video);
    hls.on(Hls.Events.MEDIA_ATTACHED,()=>hls.loadSource(source));
    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setupTracks();status.textContent='Transmissão pronta';video.play().catch(()=>{status.textContent='Toque em reproduzir para iniciar';});});
+   hls.on(Hls.Events.AUDIO_TRACKS_UPDATED,setupTracks);
    hls.on(Hls.Events.ERROR,(_,data)=>{
      if(!data.fatal)return;
      if(data.type===Hls.ErrorTypes.NETWORK_ERROR && networkFailures++<2)hls.startLoad();
