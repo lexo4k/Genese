@@ -6,7 +6,6 @@ on:
       - telaviva-native-tv
     paths-ignore:
       - "public/**"
-      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
