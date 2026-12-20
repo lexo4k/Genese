@@ -138,10 +138,10 @@ class _LivePageState extends State<LivePage> {
         .toLowerCase()
         .replaceAll(RegExp(r'[_-]+'), ' ')
         .trim();
-    if (RegExp(r'\\b(ufc|mma|combate|fight|fighting|boxe|boxing|wwe|wrestling|luta|lutas)\\b').hasMatch(value)) {
+    if (RegExp(r'\b(ufc|mma|combate|fight|fighting|boxe|boxing|wwe|wrestling|luta|lutas)\\b').hasMatch(value)) {
       return 'UFC e lutas';
     }
-    if (RegExp(r'\\b(futebol|football|soccer|brasileirao|brasileirão|premiere|sportv|espn|fox sports|fifa|cbf)\\b').hasMatch(value)) {
+    if (RegExp(r'\b(futebol|football|soccer|brasileirao|brasileirão|premiere|sportv|espn|fox sports|fifa|cbf)\\b').hasMatch(value)) {
       return 'Futebol';
     }
     if (value.contains('news') || value.contains('noticia') || value.contains('jornal')) return 'Notícias';
