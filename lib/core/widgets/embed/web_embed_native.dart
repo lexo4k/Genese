@@ -299,7 +299,7 @@ bool _isStreamBetterMediaPage(String value) {
   final uri = Uri.tryParse(value);
   final host = uri?.host.toLowerCase() ?? '';
   return (host == 'streambetter.me' || host.endsWith('.streambetter.me')) &&
-      (uri?.path.startsWith('/filme/') == true || uri?.path.startsWith('/serie/') == true);
+      (['/filme/', '/serie/', '/canal/', '/jogo/', '/evento/'].some((prefix) => uri?.path.startsWith(prefix) == true));
 }
 
 String _streamBetterFallbackScript() => '''
