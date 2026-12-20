@@ -35794,12 +35794,13 @@ DJ:function DJ(a,b){this.c=a
 this.a=b},
 b47:function b47(a,b){this.a=a
 this.b=b},
-mL:function mL(a,b,c,d,e){var _=this
+mL:function mL(a,b,c,d,e,f){var _=this
 _.a=a
 _.b=b
 _.c=c
 _.d=d
-_.f=e},
+_.f=e
+_.r=f},
 Hu:function Hu(a){this.a=a},
 O0:function O0(a,b,c,d){var _=this
 _.d=a
@@ -35848,8 +35849,9 @@ this.b=b},
 aVe:function aVe(a,b){this.a=a
 this.b=b},
 aVf:function aVf(){},
-Ov:function Ov(a,b){this.c=a
-this.a=b},
+Ov:function Ov(a,b,c){this.c=a
+this.d=b
+this.a=c},
 aaN:function aaN(){var _=this
 _.d=$
 _.e=!1
@@ -122928,7 +122930,7 @@ m=k.length===0?"Canal "+(c.length+1):k
 if(g!=null){f=A.ja(g)
 f=(f==null?e:f.gAj())===!0}else f=!1
 f=f?g:e
-c.push(new A.mL(m,p,f,h.length===0?"Outros":h,!1))
+c.push(new A.mL(m,p,f,h.length===0?"Outros":h,!1,e))
 if(c.length>=3000)break
 r=o}return c},
 gZ8(){var s=this.f,r=new A.W(s,new A.aVh(),A.T(s).h("W<1,i>")).hb(0)
@@ -122954,19 +122956,22 @@ i=A.b([B.dE,A.bx(i,B.u,B.j,B.o,0),B.P,A.M("Sua televis\xe3o.\nDo seu jeito.",l,l
 if(k!=null){h=A.aL(12)
 s=k.f
 r=k.b
-h=A.kZ(h,A.iI(new A.qT(1.7777777777777777,s?new A.Ov(r,l):new A.L_(r,B.aF,new A.aVw(m,k),!1,new A.ci(r+":"+m.as,t.kK)),l),B.q,!0))
-q=A.b2(l,l,B.i,l,l,B.hW,l,8,l,l,l,l,8)
-p=A.d0(A.M(k.a,1,B.ao,l,A.aH(B.D,1.5,17,700),l,l,l),1)
-s=m.Q
-o=s.aD(r)?"FALHA NA FONTE":"CANAL SELECIONADO"
-n=s.aD(r)?B.XJ:B.XV
-n=A.b([B.by,h,B.T,A.bx(A.b([q,B.qQ,p,m.a1S(o,n,s.aD(r))],j),B.u,B.j,B.o,0),B.fo,A.M(k.d,l,l,l,A.aH(B.t,1.5,12,400),l,l,l)],j)
-if(s.i(0,r)!=null){h=A.aL(8)
-q=A.ch(B.pT.bz(0.45),1)
-p=A.M("Esta transmiss\xe3o n\xe3o iniciou ou perdeu a conex\xe3o.",l,l,l,A.aH(B.pT,1.5,13,600),l,l,l)
-r=s.i(0,r)
+if(s){s=k.r
+s.toString
+s=new A.Ov(r,s,l)}else s=new A.L_(r,B.aF,new A.aVw(m,k),!1,new A.ci(r+":"+m.as,t.kK))
+s=A.kZ(h,A.iI(new A.qT(1.7777777777777777,s,l),B.q,!0))
+h=A.b2(l,l,B.i,l,l,B.hW,l,8,l,l,l,l,8)
+q=A.d0(A.M(k.a,1,B.ao,l,A.aH(B.D,1.5,17,700),l,l,l),1)
+p=m.Q
+o=p.aD(r)?"FALHA NA FONTE":"CANAL SELECIONADO"
+n=p.aD(r)?B.XJ:B.XV
+n=A.b([B.by,s,B.T,A.bx(A.b([h,B.qQ,q,m.a1S(o,n,p.aD(r))],j),B.u,B.j,B.o,0),B.fo,A.M(k.d,l,l,l,A.aH(B.t,1.5,12,400),l,l,l)],j)
+if(p.i(0,r)!=null){h=A.aL(8)
+s=A.ch(B.pT.bz(0.45),1)
+q=A.M("Esta transmiss\xe3o n\xe3o iniciou ou perdeu a conex\xe3o.",l,l,l,A.aH(B.pT,1.5,13,600),l,l,l)
+r=p.i(0,r)
 r.toString
-B.c.K(n,A.b([B.P,A.b2(l,A.b_(A.b([p,B.fo,A.M(r,3,B.ao,l,A.aH(B.t,1.5,11,400),l,l,l),B.P,A.i2(B.Zo,B.avj,m.gawL(),l)],j),B.H,B.j,B.o),B.i,l,l,new A.aY(B.ar,l,q,h,l,l,B.B),l,l,l,B.bT,l,l,1/0)],j))}B.c.K(i,n)}if(m.f.length!==0){h=A.b([B.dE,A.M("CANAIS DA SUA LISTA",l,l,l,A.dr(B.t,1.2,10,B.v),l,l,l),B.P,A.eS(!1,m.d,l,A.m4(l,new A.ea(4,A.aL(8),B.C),l,l,l,l,l,l,!0,l,l,l,l,l,l,B.ar,!0,l,l,l,l,l,l,l,l,l,l,l,l,l,l,"Buscar canal...",l,l,l,l,l,l,l,l,l,!0,!0,!1,l,B.Zg,l,l,l,l,l,l,l,l,l,l,l,l),l,l,l,l,!1,new A.aVx(m),l,B.arO,B.a8,l),B.P,A.c9(A.rG(l,new A.aVy(m),m.gZ8().length,l,l,B.au,new A.aVz()),42,l),B.T],j)
+B.c.K(n,A.b([B.P,A.b2(l,A.b_(A.b([q,B.fo,A.M(r,3,B.ao,l,A.aH(B.t,1.5,11,400),l,l,l),B.P,A.i2(B.Zo,B.avj,m.gawL(),l)],j),B.H,B.j,B.o),B.i,l,l,new A.aY(B.ar,l,s,h,l,l,B.B),l,l,l,B.bT,l,l,1/0)],j))}B.c.K(i,n)}if(m.f.length!==0){h=A.b([B.dE,A.M("CANAIS DA SUA LISTA",l,l,l,A.dr(B.t,1.2,10,B.v),l,l,l),B.P,A.eS(!1,m.d,l,A.m4(l,new A.ea(4,A.aL(8),B.C),l,l,l,l,l,l,!0,l,l,l,l,l,l,B.ar,!0,l,l,l,l,l,l,l,l,l,l,l,l,l,l,"Buscar canal...",l,l,l,l,l,l,l,l,l,!0,!0,!1,l,B.Zg,l,l,l,l,l,l,l,l,l,l,l,l),l,l,l,l,!1,new A.aVx(m),l,B.arO,B.a8,l),B.P,A.c9(A.rG(l,new A.aVy(m),m.gZ8().length,l,l,B.au,new A.aVz()),42,l),B.T],j)
 if(m.gOL().length===0)h.push(new A.b0(B.kp,A.cs(A.M("Nenhum canal encontrado.",l,l,l,A.aH(B.t,1.5,13,400),l,l,l),l,l),l))
 else{s=m.gOL().length
 h.push(A.c9(new A.zV(new A.Bg(new A.aVA(m),s,!0,!0,!0,0,A.bou(),l),l,B.av,!1,l,l,B.jA,l,!1,l,0,360,l,s,B.mt,B.af,B.M4,l,B.A,B.bf,l),520,l))}B.c.K(i,h)}i.push(B.dE)
@@ -123021,8 +123026,8 @@ $1(a){return a>=200&&a<300},
 $S:85}
 A.aVl.prototype={
 $0(){var s=this.a,r=A.S(this.b,t.TD),q=r
-J.c7(q,B.aDq)
 J.c7(q,B.aDr)
+J.c7(q,B.aDq)
 s.f=q
 s.r=null
 s.w="Todos"
@@ -134968,8 +134973,8 @@ B.nc=new A.Qv(2,"trailing")
 B.aDn=new A.aeX(null)
 B.aDo=new A.af0(0,"minimize")
 B.aDp=new A.af0(1,"maximize")
-B.aDq=new A.mL("GE TV \xb7 Futebol gratuito","https://www.youtube.com/@geglobo/live",null,"Futebol",!0)
-B.aDr=new A.mL("Caz\xe9TV \xb7 Futebol gratuito","https://www.youtube.com/@CazeTV/live",null,"Futebol",!0)
+B.aDq=new A.mL("Caz\xe9TV \xb7 Futebol gratuito","https://www.youtube.com/@CazeTV/live",null,"Futebol",!0,"https://www.youtube.com/embed/live_stream?channel=UCZiYbVptd3PVPf4f6eR6UaQ")
+B.aDr=new A.mL("GE TV \xb7 Futebol gratuito","https://www.youtube.com/@getv/live",null,"Futebol",!0,"https://www.youtube.com/embed/live_stream?channel=UCgCKagVhzGnZcuP9bSMgMCg")
 B.aDs=new A.afI(null)
 B.e5=new A.QS(A.bIp(),"WidgetStateMouseCursor(adaptiveClickable)")
 B.aDt=new A.QS(A.bIq(),"WidgetStateMouseCursor(textable)")
