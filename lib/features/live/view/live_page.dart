@@ -103,7 +103,7 @@ class _LivePageState extends State<LivePage> {
       if (!mounted) return;
       setState(() {
         _channels = parsed;
-        _selected = parsed.first;
+        _selected = null;
         _group = 'Todos';
         _playlistHost = uri.host;
         _loading = false;
@@ -133,6 +133,19 @@ class _LivePageState extends State<LivePage> {
     }
   }
 
+  String _normalizeGroup(String raw) {
+    final value = raw.toLowerCase().replaceAll(RegExp(r'[_-]+'), ' ').trim();
+    if (value.contains('news') || value.contains('noticia') || value.contains('jornal')) return 'Notícias';
+    if (value.contains('sport') || value.contains('esport') || value.contains('futebol')) return 'Esportes';
+    if (value.contains('movie') || value.contains('filme') || value.contains('cinema') || value.contains('series') || value.contains('série')) return 'Filmes e séries';
+    if (value.contains('kid') || value.contains('infantil') || value.contains('child') || value.contains('cartoon')) return 'Infantil';
+    if (value.contains('document') || value.contains('nature') || value.contains('history')) return 'Documentários';
+    if (value.contains('music') || value.contains('musica') || value.contains('música')) return 'Música';
+    if (value.contains('entertain') || value.contains('variety') || value.contains('entretenimento')) return 'Entretenimento';
+    if (value.contains('relig') || value.contains('gospel') || value.contains('faith')) return 'Religião';
+    if (value.contains('radio')) return 'Rádio';
+    return 'Outros';
+  }
   List<_TvChannel> _parseM3u(String source) {
     final lines = source.replaceAll('\r', '').split('\n');
     final result = <_TvChannel>[];
@@ -158,7 +171,8 @@ class _LivePageState extends State<LivePage> {
       final name = comma >= 0 && comma < info.length - 1
           ? info.substring(comma + 1).trim()
           : _attribute(info, 'tvg-name') ?? 'Canal ${result.length + 1}';
-      final group = _attribute(info, 'group-title') ?? 'Outros';
+      final rawGroup = _attribute(info, 'group-title') ?? 'Outros';
+      final group = _normalizeGroup(rawGroup);
       final logo = _attribute(info, 'tvg-logo');
       final tvgId = _attribute(info, 'tvg-id') ?? '';
       result.add(_TvChannel(
@@ -179,10 +193,14 @@ class _LivePageState extends State<LivePage> {
     return match?.group(1);
   }
 
-  List<String> get _groups => [
-        'Todos',
-        ...(_channels.map((channel) => channel.group).toSet().toList()..sort()),
-      ];
+  List<String> get _groups {
+    const order = [
+      'Notícias', 'Esportes', 'Filmes e séries', 'Infantil',
+      'Documentários', 'Música', 'Entretenimento', 'Religião', 'Rádio', 'Outros',
+    ];
+    final available = _channels.map((channel) => channel.group).toSet();
+    return ['Todos', ...order.where(available.contains)];
+  }
 
   List<_TvChannel> get _visibleChannels => _channels.where((channel) {
         final matchesGroup = _group == 'Todos' || channel.group == _group;
@@ -374,7 +392,15 @@ class _LivePageState extends State<LivePage> {
                       ),
                     )
                   else
-                    ..._visibleChannels.map(_channelTile),
+                    SizedBox(
+                      height: 520,
+                      child: ListView.builder(
+                        itemCount: _visibleChannels.length,
+                        cacheExtent: 360,
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        itemBuilder: (context, index) => _channelTile(_visibleChannels[index]),
+                      ),
+                    ),
                 ],
                 const SizedBox(height: Insets.xl),
                 Text(
