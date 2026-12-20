@@ -92,6 +92,8 @@ Widget _buildFrame(String url, {required bool media}) {
           frame.setAttribute('sandbox',
               'allow-scripts allow-same-origin allow-forms allow-presentation');
           frame.setAttribute('srcdoc', _youtubeDocument(url));
+        } else if (_isStreamBetterMediaPage(url)) {
+          frame.setAttribute('srcdoc', _streamBetterEmbedDocument(url));
         } else {
           frame.src = url;
           if (!requiresUnsandboxedFrame) {
@@ -483,4 +485,47 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
 </body>
 </html>
 ''';
+}
+
+bool _isStreamBetterMediaPage(String value) {
+  final uri = Uri.tryParse(value);
+  final host = uri?.host.toLowerCase() ?? '';
+  return (host == 'streambetter.me' || host.endsWith('.streambetter.me')) &&
+      (uri?.path.startsWith('/filme/') == true || uri?.path.startsWith('/serie/') == true);
+}
+
+String _streamBetterEmbedDocument(String url) {
+  final safeUrl = jsonEncode(url).replaceAll('<', r'\\u003C');
+  return '''
+<!doctype html><html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html,body,iframe{margin:0;width:100%;height:100%;border:0;background:#000;overflow:hidden}</style>
+</head><body><iframe id="provider" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<script>
+(function(){
+ const frame=document.getElementById('provider');
+ const original=new URL(${safeUrl});
+ const candidates=[original.href];
+ const trailing=new URL(original.href);
+ if(!trailing.pathname.endsWith('/'))trailing.pathname+='/';
+ if(trailing.href!==original.href)candidates.push(trailing.href);
+ const parts=original.pathname.split('/').filter(Boolean);
+ if(parts.length===2&&parts[0]==='filme'&&Number.isInteger(Number(parts[1]))){
+   const mirror=new URL(original.href);mirror.pathname='/v/'+parts[1];candidates.push(mirror.href);
+   mirror.pathname+='/';candidates.push(mirror.href);
+ }
+ if(parts.length===4&&parts[0]==='serie'&&parts.slice(1).every(x=>Number.isInteger(Number(x)))){
+   const mirror=new URL(original.href);mirror.pathname='/s/'+parts.slice(1).join('/');candidates.push(mirror.href);
+   mirror.pathname+='/';candidates.push(mirror.href);
+ }
+ (async()=>{
+   const controller=new AbortController();const deadline=setTimeout(()=>controller.abort(),1800);
+   for(const candidate of [...new Set(candidates)]){
+     try{const response=await fetch(candidate,{method:'HEAD',mode:'cors',cache:'no-store',signal:controller.signal});if(response.ok){frame.src=candidate;clearTimeout(deadline);return;}}
+     catch(_){break;}
+   }
+   clearTimeout(deadline);frame.src=original.href;
+ })();
+})();
+</script></body></html>''';
 }
