@@ -246,6 +246,7 @@ video{width:100%;height:100%;object-fit:contain;background:#000}
       final sandboxAttribute = providerRequiresUnsandboxedIframe(url)
           ? ''
           : 'sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"';
+      final streamBetter = _isStreamBetterMediaPage(url);
       await _controller.loadHtmlString('''
 <!doctype html>
 <html lang="pt-BR">
@@ -260,10 +261,11 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
 </style>
 </head>
 <body>
-<iframe id="frame" src="$safeUrl" $sandboxAttribute
+<iframe id="frame" ${streamBetter ? 'data-url="$safeUrl"' : 'src="$safeUrl"'} $sandboxAttribute
   allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"
   allowfullscreen webkitallowfullscreen mozallowfullscreen
   referrerpolicy="strict-origin-when-cross-origin"></iframe>
+${streamBetter ? _streamBetterFallbackScript() : ''}
 </body>
 </html>
 ''', baseUrl: 'https://lexo4k.github.io/Genese/');
@@ -291,6 +293,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
         key: ValueKey(widget.url),
       );
 }
+
+
+bool _isStreamBetterMediaPage(String value) {
+  final uri = Uri.tryParse(value);
+  final host = uri?.host.toLowerCase() ?? '';
+  return (host == 'streambetter.me' || host.endsWith('.streambetter.me')) &&
+      (uri?.path.startsWith('/filme/') == true || uri?.path.startsWith('/serie/') == true);
+}
+
+String _streamBetterFallbackScript() => '''
+<script>
+(function(){
+ const frame=document.getElementById('frame');const original=new URL(frame.getAttribute('data-url'));const candidates=[original.href];
+ const trailing=new URL(original.href);if(!trailing.pathname.endsWith('/'))trailing.pathname+='/';if(trailing.href!==original.href)candidates.push(trailing.href);
+ const parts=original.pathname.split('/').filter(Boolean);
+ if(parts.length===2&&parts[0]==='filme'&&Number.isInteger(Number(parts[1]))){const mirror=new URL(original.href);mirror.pathname='/v/'+parts[1];candidates.push(mirror.href);mirror.pathname+='/';candidates.push(mirror.href);}
+ if(parts.length===4&&parts[0]==='serie'&&parts.slice(1).every(x=>Number.isInteger(Number(x)))){const mirror=new URL(original.href);mirror.pathname='/s/'+parts.slice(1).join('/');candidates.push(mirror.href);mirror.pathname+='/';candidates.push(mirror.href);}
+ (async()=>{const controller=new AbortController();const deadline=setTimeout(()=>controller.abort(),1800);for(const candidate of [...new Set(candidates)]){try{const response=await fetch(candidate,{method:'HEAD',mode:'cors',cache:'no-store',signal:controller.signal});if(response.ok){frame.src=candidate;clearTimeout(deadline);return;}}catch(_){break;}}clearTimeout(deadline);frame.src=original.href;})();
+})();
+</script>
+''';
 
 bool _isYouTubeEmbed(String value) {
   final uri = Uri.tryParse(value);
