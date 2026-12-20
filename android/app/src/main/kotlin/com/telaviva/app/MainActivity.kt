@@ -105,7 +105,7 @@ class MainActivity : FlutterActivity() {
 
                     val values = ContentValues().apply {
                         put(TvContract.WatchNextPrograms.COLUMN_TITLE, title)
-                        put(TvContract.WatchNextPrograms.COLUMN_DESCRIPTION, "Continue assistindo no TelaViva")
+                        put(TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION, "Continue assistindo no TelaViva")
                         put(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI, poster)
                         put(TvContract.WatchNextPrograms.COLUMN_INTENT_URI, intentUri)
                         put(TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID, contentId)
