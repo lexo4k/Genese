@@ -78,6 +78,9 @@ void main() {
       (_) async => const MediaPage.empty(),
     );
     when(
+      () => repository.publicDomainClassics(),
+    ).thenAnswer((_) async => <MediaItem>[]);
+    when(
       () => repository.partnerCatalog(),
     ).thenAnswer((_) async => <MediaItem>[]);
     when(
