@@ -608,7 +608,6 @@ class _OfficialYoutubePlayerState extends State<_OfficialYoutubePlayer> {
     if (kIsWeb) return;
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setMediaPlaybackRequiresUserGesture(false)
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
           if (mounted) setState(() => _ready = true);
