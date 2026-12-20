@@ -285,7 +285,7 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
  function audioLabel(track,index){
    const name=String(track.name||'').trim();
-   const generic=/^(audio|track|stream)[ _-]*[0-9]*$/i.test(name);
+   const generic=/^(audio|track|stream)[ _-]*[0-9]*\$/i.test(name);
    if(name&&!generic)return name;
    const lang=String(track.lang||'').toLowerCase().replaceAll('_','-');
    const names={'pt-br':'Português (Brasil)','pt-pt':'Português (Portugal)','pt':'Português',
