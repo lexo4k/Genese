@@ -275,12 +275,25 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
      video.currentTime=video.duration*(Number(seek.value)/1000);
    }
  });
- let hls=null,dash=null,dashAudioTracks=[],networkFailures=0,mediaRecoveries=0,userSelectedAudio=false;
+ let hls=null,dash=null,dashAudioTracks=[],networkFailures=0,mediaRecoveries=0,startupRecoveries=0,userSelectedAudio=false;
  // A source can hang forever without firing a media error. Bound startup so
  // Flutter can move on to the next candidate instead of showing 0:00 forever.
- let startupTimer=setTimeout(()=>{
-   if(video.readyState<2)showError('A fonte não entregou dados de vídeo dentro do tempo limite.');
- },25000);
+ let startupTimer=null;
+ const armStartupTimer=(delay=25000)=>{
+   if(startupTimer)clearTimeout(startupTimer);
+   startupTimer=setTimeout(()=>{
+     if(video.readyState>=2)return;
+     if(hls && startupRecoveries<1){
+       startupRecoveries++;
+       status.textContent='Reconectando à transmissão…';
+       try{hls.startLoad(-1);armStartupTimer(15000);}
+       catch(_){showError('A transmissão não respondeu após a tentativa de reconexão.');}
+       return;
+     }
+     showError('A fonte não entregou dados de vídeo após a tentativa de reconexão.');
+   },delay);
+ };
+ armStartupTimer();
  const markMediaReady=()=>{if(startupTimer){clearTimeout(startupTimer);startupTimer=null;}};
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
  function audioLabel(track,index){
@@ -457,8 +470,8 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED,setupTracks);
    hls.on(Hls.Events.ERROR,(_,data)=>{
      if(!data.fatal)return;
-     if(data.type===Hls.ErrorTypes.NETWORK_ERROR && networkFailures++<2)hls.startLoad();
-     else if(data.type===Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries++<1)hls.recoverMediaError();
+     if(data.type===Hls.ErrorTypes.NETWORK_ERROR && networkFailures++<3){status.textContent='Conexão instável; tentando reconectar…';hls.startLoad(-1);}
+     else if(data.type===Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries++<2){status.textContent='Recuperando o decodificador de vídeo…';hls.recoverMediaError();}
      else showError('A fonte HLS falhou ao carregar ou decodificar a transmissão.');
    });
  }else if(isDash && window.dashjs){
