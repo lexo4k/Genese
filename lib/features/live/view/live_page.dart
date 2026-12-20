@@ -31,7 +31,6 @@ class LivePage extends StatefulWidget {
 }
 
 class _LivePageState extends State<LivePage> {
-  final _urlController = TextEditingController();
   final _searchController = TextEditingController();
   final _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 12),
@@ -48,7 +47,6 @@ class _LivePageState extends State<LivePage> {
   String _query = '';
   bool _loading = false;
   String? _error;
-  String? _playlistHost;
   final Map<String, String> _channelErrors = {};
   int _playerAttempt = 0;
 
@@ -56,7 +54,6 @@ class _LivePageState extends State<LivePage> {
   void initState() {
     super.initState();
     const defaultPlaylist = 'https://iptv-org.github.io/iptv/countries/br.m3u';
-    _urlController.text = defaultPlaylist;
     unawaited(_loadPlaylist(defaultPlaylist));
   }
 
@@ -70,7 +67,7 @@ class _LivePageState extends State<LivePage> {
   }
 
   Future<void> _loadPlaylist([String? raw]) async {
-    final value = (raw ?? _urlController.text).trim();
+    final value = (raw ?? 'https://iptv-org.github.io/iptv/countries/br.m3u').trim();
     final uri = Uri.tryParse(value);
     if (uri == null ||
         (uri.scheme != 'https' && uri.scheme != 'http') ||
@@ -105,7 +102,6 @@ class _LivePageState extends State<LivePage> {
         _channels = parsed;
         _selected = null;
         _group = 'Todos';
-        _playlistHost = uri.host;
         _loading = false;
       });
     } on DioException catch (error) {
@@ -223,15 +219,12 @@ class _LivePageState extends State<LivePage> {
     setState(() {
       _channels = const [];
       _selected = null;
-      _playlistHost = null;
-      _urlController.clear();
       _error = null;
     });
   }
 
   @override
   void dispose() {
-    _urlController.dispose();
     _searchController.dispose();
     _dio.close();
     super.dispose();
@@ -270,7 +263,7 @@ class _LivePageState extends State<LivePage> {
                   style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
                 ),
                 const SizedBox(height: Insets.lg),
-                _playlistPanel(),
+                _sourceStatusPanel(),
                 if (selected != null) ...[
                   const SizedBox(height: Insets.lg),
                   ClipRRect(
@@ -424,96 +417,61 @@ class _LivePageState extends State<LivePage> {
     );
   }
 
-  Widget _playlistPanel() {
+  Widget _sourceStatusPanel() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.soot,
         borderRadius: BorderRadius.circular(Radii.lg),
         border: Border.all(color: AppColors.ash),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.playlist_play_rounded, color: AppColors.lamp, size: 22),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text('Adicionar lista M3U',
-                    style: AppTypography.bodyStyle(
-                      size: 16, weight: 700, color: AppColors.emulsion)),
-              ),
-              if (_playlistHost != null)
-                IconButton(
-                  tooltip: 'Remover lista salva',
-                  onPressed: _removePlaylist,
-                  icon: const Icon(Icons.delete_outline, color: AppColors.screenDim),
-                ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            _playlistHost == null
-                ? 'Cole o endereço M3U/M3U8 fornecido pelo seu serviço de TV.'
-                : 'Lista conectada: $_playlistHost',
-            style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim),
-          ),
-          const SizedBox(height: Insets.md),
-          TextField(
-            controller: _urlController,
-            keyboardType: TextInputType.url,
-            style: const TextStyle(color: AppColors.emulsion, fontSize: 13),
-            decoration: InputDecoration(
-              hintText: 'https://servidor.com/lista.m3u',
-              hintStyle: const TextStyle(color: AppColors.screenDim),
-              prefixIcon: const Icon(Icons.link_rounded, color: AppColors.screenDim),
-              filled: true,
-              fillColor: AppColors.ink,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Radii.md),
-                borderSide: BorderSide(color: AppColors.ash)),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Radii.md),
-                borderSide: BorderSide(color: AppColors.ash)),
+          if (_loading)
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else
+            Icon(
+              _error == null ? Icons.sensors_rounded : Icons.info_outline_rounded,
+              color: _error == null ? AppColors.lamp : Colors.orangeAccent,
             ),
-            onSubmitted: (_) => _loadPlaylist(),
-          ),
-          const SizedBox(height: Insets.sm),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _loading ? null : _loadPlaylist,
-              icon: _loading
-                  ? const SizedBox(width: 16, height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.wifi_tethering_rounded),
-              label: Text(_loading ? 'Conectando...' : 'Conectar lista'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.lamp,
-                foregroundColor: AppColors.ink,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: Insets.sm),
-            Row(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.error_outline, color: Colors.orangeAccent, size: 17),
-                const SizedBox(width: 7),
-                Expanded(child: Text(_error!,
-                  style: AppTypography.bodyStyle(size: 12, color: Colors.orangeAccent))),
+                Text(
+                  _loading
+                      ? 'Carregando canais automaticamente'
+                      : _error == null
+                          ? 'Canais públicos disponíveis'
+                          : 'Não foi possível carregar os canais',
+                  style: AppTypography.bodyStyle(
+                    size: 14, weight: 700, color: AppColors.emulsion),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _loading
+                      ? 'Aguarde enquanto o catálogo de TV ao vivo é atualizado.'
+                      : _error ?? '${_channels.length} canais encontrados. Escolha um canal para iniciar a transmissão.',
+                  style: AppTypography.bodyStyle(
+                    size: 11, color: AppColors.screenDim),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: _loading ? null : () => _loadPlaylist(),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('Tentar novamente'),
+                  ),
+                ],
               ],
             ),
-          ],
-          if (_playlistHost != null && _channels.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('O endereço não é salvo: listas podem conter credenciais privadas do seu fornecedor.',
-                  style: AppTypography.bodyStyle(size: 10, color: AppColors.screenDim)),
-            ),
+          ),
         ],
       ),
     );
