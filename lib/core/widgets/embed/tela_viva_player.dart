@@ -538,15 +538,22 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
           tooltip: 'Idioma do áudio',
           color: const Color(0xFF202020),
           onSelected: (id) async {
-            if (id == '__auto__') {
-              await _player.setAudioTrack(AudioTrack.auto());
-            } else if (id == '__off__') {
-              await _player.setAudioTrack(AudioTrack.no());
-            } else if (id == '__external__') {
-              await _showExternalTrackDialog(subtitle: false);
-            } else {
-              final track = audios.where((item) => item.id == id).firstOrNull;
-              if (track != null) await _player.setAudioTrack(track);
+            try {
+              if (id == '__auto__') {
+                await _player.setAudioTrack(AudioTrack.auto());
+              } else if (id == '__off__') {
+                await _player.setAudioTrack(AudioTrack.no());
+              } else if (id == '__external__') {
+                await _showExternalTrackDialog(subtitle: false);
+              } else {
+                final track = audios.where((item) => item.id == id).firstOrNull;
+                if (track != null) await _player.setAudioTrack(track);
+              }
+            } on Object {
+              if (!mounted) return;
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                const SnackBar(content: Text('Esta faixa de áudio não está disponível nesta transmissão.')),
+              );
             }
           },
           itemBuilder: (context) => [
