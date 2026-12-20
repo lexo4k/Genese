@@ -18,6 +18,7 @@ class _TvChannel {
     this.group = 'Outros',
     this.tvgId = '',
     this.isOfficialEmbed = false,
+    this.playbackUrl,
   });
 
   final String name;
@@ -26,6 +27,7 @@ class _TvChannel {
   final String group;
   final String tvgId;
   final bool isOfficialEmbed;
+  final String? playbackUrl;
 }
 
 class LivePage extends StatefulWidget {
@@ -108,13 +110,15 @@ class _LivePageState extends State<LivePage> {
           ...parsed,
           const _TvChannel(
             name: 'GE TV · Futebol gratuito',
-            url: 'https://www.youtube.com/@geglobo/live',
+            url: 'https://www.youtube.com/@getv/live',
+            playbackUrl: 'https://www.youtube.com/embed/live_stream?channel=UCgCKagVhzGnZcuP9bSMgMCg',
             group: 'Futebol',
             isOfficialEmbed: true,
           ),
           const _TvChannel(
             name: 'CazéTV · Futebol gratuito',
             url: 'https://www.youtube.com/@CazeTV/live',
+            playbackUrl: 'https://www.youtube.com/embed/live_stream?channel=UCZiYbVptd3PVPf4f6eR6UaQ',
             group: 'Futebol',
             isOfficialEmbed: true,
           ),
@@ -292,7 +296,10 @@ class _LivePageState extends State<LivePage> {
                       child: AspectRatio(
                         aspectRatio: 16 / 9,
                         child: selected.isOfficialEmbed
-                            ? _OfficialYoutubePlayer(url: selected.url)
+                            ? _OfficialYoutubePlayer(
+                                url: selected.url,
+                                embedUrl: selected.playbackUrl!,
+                              )
                             : TelaVivaPlayer(
                                 key: ValueKey('${selected.url}:$_playerAttempt'),
                                 url: selected.url,
@@ -589,9 +596,10 @@ class _LivePageState extends State<LivePage> {
 /// Android/iOS. The web build opens the same official channel in a browser tab,
 /// because Flutter WebView is not supported by this package on web.
 class _OfficialYoutubePlayer extends StatefulWidget {
-  const _OfficialYoutubePlayer({required this.url});
+  const _OfficialYoutubePlayer({required this.url, required this.embedUrl});
 
   final String url;
+  final String embedUrl;
 
   @override
   State<_OfficialYoutubePlayer> createState() => _OfficialYoutubePlayerState();
@@ -618,7 +626,16 @@ class _OfficialYoutubePlayerState extends State<_OfficialYoutubePlayer> {
           }
         },
       ))
-      ..loadRequest(Uri.parse(widget.url));
+      ..loadHtmlString(
+        '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">'
+        '<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}'
+        'iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>'
+        '<iframe src="${widget.embedUrl}?autoplay=1&playsinline=1" '
+        'title="Transmissão oficial" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '
+        'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>'
+        '</body></html>',
+        baseUrl: 'https://telaviva.dev.br/',
+      );
   }
 
   @override
