@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
@@ -14,6 +15,7 @@ class _TvChannel {
     this.logo,
     this.group = 'Outros',
     this.tvgId = '',
+    this.headers = const {},
   });
 
   final String name;
