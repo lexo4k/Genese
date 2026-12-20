@@ -1,13 +1,10 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
-import 'package:telaviva/core/widgets/embed/tela_viva_player.dart';
+import 'package:telaviva/core/widgets/embed/web_embed.dart';
 import 'package:telaviva/shell/view/page_padding.dart';
 
 class _TvChannel {
@@ -17,8 +14,6 @@ class _TvChannel {
     this.logo,
     this.group = 'Outros',
     this.tvgId = '',
-    this.isOfficialEmbed = false,
-    this.playbackUrl,
   });
 
   final String name;
@@ -26,8 +21,6 @@ class _TvChannel {
   final String? logo;
   final String group;
   final String tvgId;
-  final bool isOfficialEmbed;
-  final String? playbackUrl;
 }
 
 class LivePage extends StatefulWidget {
@@ -106,23 +99,8 @@ class _LivePageState extends State<LivePage> {
       }
       if (!mounted) return;
       setState(() {
-        _channels = [
-          ...parsed,
-          const _TvChannel(
-            name: 'GE TV · Futebol gratuito',
-            url: 'https://www.youtube.com/@getv/live',
-            playbackUrl: 'https://www.youtube.com/embed/live_stream?channel=UCgCKagVhzGnZcuP9bSMgMCg',
-            group: 'Futebol',
-            isOfficialEmbed: true,
-          ),
-          const _TvChannel(
-            name: 'CazéTV · Futebol gratuito',
-            url: 'https://www.youtube.com/@CazeTV/live',
-            playbackUrl: 'https://www.youtube.com/embed/live_stream?channel=UCZiYbVptd3PVPf4f6eR6UaQ',
-            group: 'Futebol',
-            isOfficialEmbed: true,
-          ),
-        ];
+        // Every channel follows the same playback pipeline as films and series.
+        _channels = parsed;
         _selected = null;
         _group = 'Todos';
         _loading = false;
@@ -295,19 +273,14 @@ class _LivePageState extends State<LivePage> {
                       color: Colors.black,
                       child: AspectRatio(
                         aspectRatio: 16 / 9,
-                        child: selected.isOfficialEmbed
-                            ? _OfficialYoutubePlayer(
-                                url: selected.url,
-                                embedUrl: selected.playbackUrl!,
-                              )
-                            : TelaVivaPlayer(
-                                key: ValueKey('${selected.url}:$_playerAttempt'),
-                                url: selected.url,
-                                onPlaybackError: (error) {
-                                  if (!mounted || _selected?.url != selected.url) return;
-                                  setState(() => _channelErrors[selected.url] = error);
-                                },
-                              ),
+                        child: WebEmbed(
+                          key: ValueKey('${selected.url}:$_playerAttempt'),
+                          url: selected.url,
+                          onPlaybackError: (error) {
+                            if (!mounted || _selected?.url != selected.url) return;
+                            setState(() => _channelErrors[selected.url] = error);
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -587,100 +560,6 @@ class _LivePageState extends State<LivePage> {
             size: 9, color: live ? AppColors.lamp : AppColors.screenDim)),
         ],
       ),
-    );
-  }
-}
-
-
-/// Plays a broadcaster's own public YouTube channel inside the app on
-/// Android/iOS. The web build opens the same official channel in a browser tab,
-/// because Flutter WebView is not supported by this package on web.
-class _OfficialYoutubePlayer extends StatefulWidget {
-  const _OfficialYoutubePlayer({required this.url, required this.embedUrl});
-
-  final String url;
-  final String embedUrl;
-
-  @override
-  State<_OfficialYoutubePlayer> createState() => _OfficialYoutubePlayerState();
-}
-
-class _OfficialYoutubePlayerState extends State<_OfficialYoutubePlayer> {
-  late final WebViewController _controller;
-  bool _ready = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    if (kIsWeb) return;
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) {
-          if (mounted) setState(() => _ready = true);
-        },
-        onWebResourceError: (error) {
-          if (mounted && error.isForMainFrame == true) {
-            setState(() => _error = 'Não foi possível carregar a transmissão oficial.');
-          }
-        },
-      ))
-      ..loadHtmlString(
-        '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">'
-        '<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}'
-        'iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>'
-        '<iframe src="${widget.embedUrl}?autoplay=1&playsinline=1" '
-        'title="Transmissão oficial" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '
-        'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>'
-        '</body></html>',
-        baseUrl: 'https://telaviva.dev.br/',
-      );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (kIsWeb) {
-      return ColoredBox(
-        color: Colors.black,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.sports_soccer, color: Colors.white, size: 36),
-              const SizedBox(height: 10),
-              const Text('Transmissão oficial do YouTube',
-                  style: TextStyle(color: Colors.white)),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                onPressed: () => launchUrl(Uri.parse(widget.url),
-                    mode: LaunchMode.platformDefault),
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Assistir GE TV / CazéTV'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_error != null) {
-      return ColoredBox(
-        color: Colors.black,
-        child: Center(
-          child: Text(_error!, style: const TextStyle(color: Colors.white)),
-        ),
-      );
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        WebViewWidget(controller: _controller),
-        if (!_ready)
-          const ColoredBox(
-            color: Colors.black,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-      ],
     );
   }
 }
