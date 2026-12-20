@@ -59,25 +59,15 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         return date != null && date.isAfter(today);
       }).toList();
 
-      var publicDomainItems = <MediaItem>[];
-      try {
-        publicDomainItems = await _repository
-            .publicDomainClassics()
-            .timeout(const Duration(seconds: 9));
-      } on Object {
-        // A falha de um catálogo aberto não pode derrubar a página inicial.
-      }
-
-      var partnerItems = <MediaItem>[];
-      try {
-        // Partner entries are shown only when the backend actually returns
-        // them. A market listing or TMDB metadata is not proof of playback.
-        partnerItems = await _repository
-            .partnerCatalog()
-            .timeout(const Duration(seconds: 8));
-      } on Object {
-        // Missing, slow or offline partner catalog must not break the home page.
-      }
+      // Optional catalogues are independent. Fetch them concurrently so a
+      // slow public-domain or partner endpoint cannot add both timeouts to
+      // the initial home-screen wait.
+      final optionalCatalogs = await Future.wait<List<MediaItem>>([
+        _safeCatalog(_repository.publicDomainClassics(), timeoutSeconds: 9),
+        _safeCatalog(_repository.partnerCatalog(), timeoutSeconds: 8),
+      ]);
+      final publicDomainItems = optionalCatalogs[0];
+      final partnerItems = optionalCatalogs[1];
       if (emit.isDone) return;
 
       emit(
@@ -144,6 +134,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   ) {
     if (state.spotlight.isEmpty) return;
     emit(state.copyWith(spotlightIndex: state.spotlightIndex + 1));
+  }
+
+  static Future<List<MediaItem>> _safeCatalog(
+    Future<List<MediaItem>> request, {
+    required int timeoutSeconds,
+  }) async {
+    try {
+      return await request.timeout(Duration(seconds: timeoutSeconds));
+    } on Object {
+      return const [];
+    }
   }
 
   static Future<MediaPage> _safePage(Future<MediaPage> request) async {
