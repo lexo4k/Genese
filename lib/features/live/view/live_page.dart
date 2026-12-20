@@ -21,6 +21,7 @@ class _TvChannel {
   final String? logo;
   final String group;
   final String tvgId;
+  final Map<String, String> headers;
 }
 
 class LivePage extends StatefulWidget {
@@ -156,11 +157,44 @@ class _LivePageState extends State<LivePage> {
     final lines = source.replaceAll('\r', '').split('\n');
     final result = <_TvChannel>[];
     String? pendingInfo;
+    final pendingHeaders = <String, String>{};
     for (final rawLine in lines) {
       final line = rawLine.trim();
       if (line.isEmpty) continue;
       if (line.startsWith('#EXTINF:')) {
         pendingInfo = line;
+        pendingHeaders.clear();
+        continue;
+      }
+      if (line.startsWith('#EXTVLCOPT:')) {
+        final option = line.substring('#EXTVLCOPT:'.length);
+        final separator = option.indexOf('=');
+        if (separator > 0) {
+          final key = option.substring(0, separator).trim().toLowerCase();
+          final value = option.substring(separator + 1).trim();
+          if (value.isNotEmpty && key == 'http-user-agent') {
+            pendingHeaders['User-Agent'] = value;
+          } else if (value.isNotEmpty && key == 'http-referrer') {
+            pendingHeaders['Referer'] = value;
+          } else if (value.isNotEmpty && key == 'http-origin') {
+            pendingHeaders['Origin'] = value;
+          }
+        }
+        continue;
+      }
+      if (line.startsWith('#EXTHTTP:')) {
+        try {
+          final decoded = jsonDecode(line.substring('#EXTHTTP:'.length));
+          if (decoded is Map) {
+            for (final entry in decoded.entries) {
+              final key = entry.key.toString().trim();
+              final value = entry.value.toString().trim();
+              if (key.isNotEmpty && value.isNotEmpty) pendingHeaders[key] = value;
+            }
+          }
+        } on Object {
+          // Ignore malformed optional headers; the channel URL can still be used.
+        }
         continue;
       }
       if (line.startsWith('#') || pendingInfo == null) continue;
@@ -187,7 +221,9 @@ class _LivePageState extends State<LivePage> {
         logo: logo != null && Uri.tryParse(logo)?.hasScheme == true ? logo : null,
         group: group.isEmpty ? 'Outros' : group,
         tvgId: tvgId,
+        headers: Map<String, String>.unmodifiable(pendingHeaders),
       ));
+      pendingHeaders.clear();
       pendingInfo = null;
       if (result.length >= 3000) break;
     }
@@ -276,6 +312,7 @@ class _LivePageState extends State<LivePage> {
                         child: WebEmbed(
                           key: ValueKey('${selected.url}:$_playerAttempt'),
                           url: selected.url,
+                          headers: selected.headers,
                           onPlaybackError: (error) {
                             if (!mounted || _selected?.url != selected.url) return;
                             setState(() => _channelErrors[selected.url] = error);
