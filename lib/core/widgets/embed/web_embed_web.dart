@@ -176,7 +176,7 @@ video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;fle
 .brand-mark{width:8px;height:8px;border-radius:3px;background:#ed1c2e;box-shadow:0 0 14px rgba(237,28,46,.65)}
 .center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:76px;height:76px;min-height:76px;border:1px solid rgba(255,255,255,.35);border-radius:50%;display:grid;place-items:center;background:rgba(13,14,15,.72);color:#fff;backdrop-filter:blur(14px);box-shadow:0 12px 44px rgba(0,0,0,.45);font-size:25px;border:3px solid #ed1c2e;padding:0}
 .center-play:hover{transform:translate(-50%,-50%) scale(1.07);background:rgba(237,28,46,.96);color:#fff}
-.player.is-playing .center-play{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);transition:opacity .22s,transform .22s}
+.player.is-playing .center-play{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.94);transition:opacity .22s,transform .22s}
 .player.is-paused .center-play{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
 .player.controls-hidden .controls,.player.controls-hidden .brand,.player.controls-hidden .status,.player.controls-hidden .center-play{opacity:0;pointer-events:none;transition:opacity .22s}
 .player.controls-hidden{cursor:none}
@@ -279,22 +279,27 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
  // A source can hang forever without firing a media error. Bound startup so
  // Flutter can move on to the next candidate instead of showing 0:00 forever.
  let startupTimer=null;
+ const markMediaReady=()=>{if(startupTimer){clearTimeout(startupTimer);startupTimer=null;}};
+ const recoverStartup=()=>{
+   if(startupRecoveries>=1)return false;
+   startupRecoveries++;
+   status.textContent='Reconectando à transmissão…';
+   try{
+     if(hls){hls.startLoad(-1);}
+     else if(dash){dash.reset();dash.initialize(video,source,true);}
+     else{video.pause();video.src=source;video.load();video.play().catch(()=>{status.textContent='Toque em reproduzir para iniciar';});}
+     armStartupTimer(15000);
+     return true;
+   }catch(_){return false;}
+ };
  const armStartupTimer=(delay=25000)=>{
    if(startupTimer)clearTimeout(startupTimer);
    startupTimer=setTimeout(()=>{
      if(video.readyState>=2)return;
-     if(hls && startupRecoveries<1){
-       startupRecoveries++;
-       status.textContent='Reconectando à transmissão…';
-       try{hls.startLoad(-1);armStartupTimer(15000);}
-       catch(_){showError('A transmissão não respondeu após a tentativa de reconexão.');}
-       return;
-     }
-     showError('A fonte não entregou dados de vídeo após a tentativa de reconexão.');
+     if(!recoverStartup())showError('A fonte não entregou dados de vídeo após a tentativa de reconexão.');
    },delay);
  };
  armStartupTimer();
- const markMediaReady=()=>{if(startupTimer){clearTimeout(startupTimer);startupTimer=null;}};
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
  function audioLabel(track,index){
    const name=String(track.name||'').trim();
@@ -307,7 +312,7 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
      'ja':'日本語','ko':'한국어','zh':'中文'};
    return names[lang]||track.label||('Áudio '+(index+1));
  }
- function showError(message){error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';try{parent.postMessage('TELAVIVA_PLAYBACK_ERROR:'+message,'*');}catch(_){}}
+ function showError(message){if(startupTimer){clearTimeout(startupTimer);startupTimer=null;}error.textContent=message;error.style.display='flex';status.textContent='Falha na reprodução';try{parent.postMessage('TELAVIVA_PLAYBACK_ERROR:'+message,'*');}catch(_){}}
  function addOption(select,value,text){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.appendChild(o);}
  function audioPriority(track){
    const lang=String(track.lang||track.language||'').trim().toLowerCase().replaceAll('_','-');
@@ -455,7 +460,7 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
  video.addEventListener('loadeddata',markMediaReady,{once:true});
  video.addEventListener('playing',()=>{markMediaReady();status.textContent='Reproduzindo';error.style.display='none';});
  video.addEventListener('waiting',()=>{status.textContent='Carregando…';});
- video.addEventListener('error',()=>{const code=video.error?.code;showError(code===4?'O navegador não suporta o formato ou o endereço do vídeo.':'O navegador não conseguiu carregar o vídeo.');});
+ video.addEventListener('error',()=>{const code=video.error?.code;if(!recoverStartup())showError(code===4?'O navegador não suporta o formato ou o endereço do vídeo.':'O navegador não conseguiu carregar o vídeo.');});
  let sourcePath='';
  try{sourcePath=new URL(source,window.location.href).pathname.toLowerCase();}catch(_){showError('O endereço da transmissão é inválido.');return;}
  const isHls=sourcePath.endsWith('.m3u8');
