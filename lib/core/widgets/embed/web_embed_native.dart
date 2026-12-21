@@ -219,6 +219,12 @@ button{color:#fff;background:#1b1b1bcc;border:1px solid #ffffff30;border-radius:
 </body>
 </html>
 ''', baseUrl: 'https://lexo4k.github.io/Genese/');
+    } else if (_isVidriftPage(url)) {
+      // Vidrift displays a "remove sandboxing" warning when embedded.
+      // Load its HTTPS page as the top-level WebView instead of nesting it
+      // in another iframe. The browser build already creates an unsandboxed
+      // iframe for this explicitly allowlisted provider.
+      await _controller.loadRequest(Uri.parse(url));
     } else if (_isDirectVideoUrl(url)) {
       final safeUrl = _escapeHtml(url);
       await _controller.loadHtmlString('''
@@ -300,6 +306,16 @@ bool _isStreamBetterMediaPage(String value) {
   final host = uri?.host.toLowerCase() ?? '';
   return (host == 'streambetter.me' || host.endsWith('.streambetter.me')) &&
       (['/filme/', '/serie/', '/canal/', '/jogo/', '/evento/'].any((prefix) => uri?.path.startsWith(prefix) == true));
+}
+
+bool _isVidriftPage(String value) {
+  final uri = Uri.tryParse(value.trim());
+  if (uri == null || uri.scheme != 'https') return false;
+  final host = uri.host.toLowerCase();
+  return host == 'vidrift.in' ||
+      host.endsWith('.vidrift.in') ||
+      host == 'vidrift.net' ||
+      host.endsWith('.vidrift.net');
 }
 
 String _streamBetterFallbackScript() => '''
