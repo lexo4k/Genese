@@ -294,49 +294,41 @@ class _Body extends StatelessWidget {
       );
     }
 
-    if (wide.value) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          _Stage(state: state, wide: true),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: SafeArea(
-              child: Material(
-                color: Colors.black54,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'Sair da tela cheia',
-                  onPressed: () => setWideMode(false),
-                  icon: const Icon(Icons.close_fullscreen_rounded),
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+    // Keep the WebView/iframe in the same sliver and element position while
+    // changing orientation. Reparenting it into a separate Stack recreated
+    // the provider player, which could reset audio or return muted.
     return CustomScrollView(
       slivers: [
+        SliverVisibility(
+          visible: !wide.value,
+          maintainState: true,
+          sliver: SliverToBoxAdapter(
+            child: _PlayerBar(
+              state: state,
+              wide: false,
+              onToggleWide: () => setWideMode(true),
+            ),
+          ),
+        ),
         SliverToBoxAdapter(
-          child: _PlayerBar(
+          child: _Stage(
             state: state,
-            wide: false,
-            onToggleWide: () => setWideMode(true),
+            wide: wide.value,
+            onExitWide: () => setWideMode(false),
           ),
         ),
-        SliverToBoxAdapter(
-          child: _Stage(state: state, wide: false),
-        ),
-        SliverToBoxAdapter(
-          child: PagePadding(
-            vertical: Insets.lg,
-            child: _BelowStage(state: state),
+        SliverVisibility(
+          visible: !wide.value,
+          maintainState: true,
+          sliver: SliverToBoxAdapter(
+            child: PagePadding(
+              vertical: Insets.lg,
+              child: _BelowStage(state: state),
+            ),
           ),
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: Insets.xxl)),
+        if (!wide.value)
+          const SliverToBoxAdapter(child: SizedBox(height: Insets.xxl)),
       ],
     );
   }
@@ -450,10 +442,15 @@ class _PlayerBar extends StatelessWidget {
 /// visible instead of being pushed off the fold. Fullscreen belongs to the
 /// embedded player's own controls.
 class _Stage extends StatelessWidget {
-  const _Stage({required this.state, required this.wide});
+  const _Stage({
+    required this.state,
+    required this.wide,
+    required this.onExitWide,
+  });
 
   final WatchState state;
   final bool wide;
+  final VoidCallback onExitWide;
 
   /// Fraction of the viewport height the picture may occupy.
   static const _theaterHeight = 0.62;
@@ -573,7 +570,29 @@ class _Stage extends StatelessWidget {
                       ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: picture,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  picture,
+                  if (wide)
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: SafeArea(
+                        child: Material(
+                          color: Colors.black54,
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            tooltip: 'Sair da tela cheia',
+                            onPressed: onExitWide,
+                            icon: const Icon(Icons.close_fullscreen_rounded),
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         );
