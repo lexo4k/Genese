@@ -289,11 +289,12 @@ class WatchCubit extends Cubit<WatchState> {
         final partnerIndex = sources.indexWhere(
           (item) => item.id.startsWith('partner-'),
         );
+        // Discovery may add better candidates, but must never interrupt a
+        // source that is already selected and playing. Automatic promotion is
+        // allowed only before a source exists or after the current one failed.
         final shouldSelect = !_hasManualSourceSelection &&
             (canAutoSelect?.call() ?? true) &&
-            (dubbedIndex >= 0 ||
-                partnerIndex >= 0 ||
-                state.sourcesExhausted ||
+            (state.sourcesExhausted ||
                 current == null ||
                 _failedSourceIds.contains(current.id));
         final preferredIndex =
@@ -331,12 +332,12 @@ class WatchCubit extends Cubit<WatchState> {
       final retainedIndex = current == null
           ? state.sourceIndex
           : merged.indexWhere((item) => item.id == current.id);
+      // A verified origin is a candidate, not a reason to interrupt a
+      // healthy partner/embed session. Promote it only when there is no
+      // current source or the current source has actually failed.
       final shouldSelectOrigin = !_hasManualSourceSelection &&
           (canAutoSelect?.call() ?? true) &&
           (current == null ||
-              current.id == 'myembed' ||
-              current.id.startsWith('partner-') ||
-              current.id.startsWith('streambetter-audio-') ||
               _failedSourceIds.contains(current.id) ||
               state.sourcesExhausted);
       emit(state.copyWith(
@@ -440,11 +441,11 @@ class WatchCubit extends Cubit<WatchState> {
     final current = state.activeSource;
     // A late direct-media match must replace the legacy embed fallback.
     // Never override a source the viewer explicitly selected.
+    // Late discovery must not replace a source the viewer is already using.
+    // Keep new candidates for explicit selection or recovery after a failure.
     final shouldPreferDiscovered = !_hasManualSourceSelection &&
         (canAutoSelect?.call() ?? true) &&
-        (current == null ||
-            current.id == 'myembed' ||
-            _failedSourceIds.contains(current.id));
+        (current == null || _failedSourceIds.contains(current.id));
     final discoveredIndex = merged.indexWhere(
       (source) => source.id == discovered.first.id,
     );
