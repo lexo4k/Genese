@@ -43,6 +43,21 @@ Headers are forwarded by the native player to the configured stream server. Do n
 
 The movie discovery layer searches Wikimedia Commons (Public Domain/CC0), the Library of Congress National Screening Room (records with explicit no-known-restrictions/public-domain/free-use advisories), and Internet Archive (Public Domain/CC0 metadata). Internet Archive discovery retains up to five matching items and now searches a TV episode by its individual episode title; an episode is never reused as every episode of a series. Other archive adapters remain film-only. This does not create access to commercial catalogues or guarantee that every title has an authorized public copy. If a source fails during playback, TelaViva automatically attempts the next source that has not yet failed for that title/episode. These records are candidate sources, not a blanket legal guarantee: the uploader-supplied rights statement and the specific asset's terms must still be checked. The player attempts extensionless HTTP(S) media URLs directly through TelaViva's playback engine. Third-party provider pages are blocked and are never opened as playback fallbacks; a provider-page URL is not a video stream and cannot provide an ad-free guarantee.
 
+## Playback provider adapters
+
+The playback resolver can use more than one provider without moving the viewer out of TelaViva. The configured-source pipeline accepts HTTPS embed pages and direct media manifests, and advances to the next candidate when the player reports a playback error. Provider-specific iframe isolation remains allowlisted: StreamBetter, BingeAPI and Vidrift are the only current third-party embed hosts allowed to run without the iframe sandbox. Unknown hosts remain sandboxed.
+
+Supported integration roles:
+
+- **StreamBetter:** the existing server-side audio-source adapter can return expiring, explicitly labelled dubbed/subtitled MP4 sources. Its API key belongs only in the media-source service environment (`STREAMBETTER_API_KEY`).
+- **BingeAPI and Vidrift:** provider embed hosts are recognized by the iframe policy. A title-specific URL or official feed/API integration is still required; the app does not guess undocumented URL routes or scrape provider pages.
+- **Bunny Stream:** supported as an embedded player URL in the form `https://player.mediadelivery.net/embed/{video_library_id}/{video_id}`. Bunny's library and video IDs must be mapped to the matching TelaViva title. The iframe remains sandboxed unless Bunny's documentation requires otherwise.
+- **Mux:** supported through its HLS playback URL `https://stream.mux.com/{PLAYBACK_ID}.m3u8`. Use the Playback ID, not the Asset ID. Signed playback needs a short-lived server-generated token; never place Mux API credentials or signing secrets in the Flutter app.
+
+Bunny Stream and Mux are hosting/delivery services, not public film catalogues. They only play assets uploaded to an account with the necessary distribution rights. For automatic per-title selection, a partner feed must map each TelaViva TMDB title/episode to the provider's actual video or playback ID and provide the authorized playback URL. The player must not substitute a provider's homepage or an undocumented URL pattern for a real stream.
+
+Official integration references: [Bunny Stream embedding](https://github.com/BunnyWay/documentation/blob/main/stream/embedding.mdx), [Mux playback IDs and HLS URLs](https://www.mux.com/docs/core/mux-fundamentals), [Mux signed playback](https://www.mux.com/docs/guides/secure-video-playback).
+
 ## Features
 
 Home spotlight and trending rails; separate "Filmes já lançados" (TMDB now-playing feed, filtered to dates up to today) and "Próximas estreias" (TMDB upcoming feed, filtered to future dates); movie/series catalogue; advanced filters; multi-search; detail pages with cast, crew, seasons and episodes; recommendations; watchlist; watched history; continue watching; upcoming episodes; profile settings; random discovery; shareable deep links; configurable playback sources; responsive web, Android and iOS UI.
