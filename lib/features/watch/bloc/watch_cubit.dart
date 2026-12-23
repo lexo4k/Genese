@@ -192,11 +192,6 @@ class WatchCubit extends Cubit<WatchState> {
         isDiscoveringSources: true,
       ));
 
-      // Keep the already-configured fallback player available immediately.
-      // Partner and first-party checks may promote a confirmed source during
-      // the four-second window, but a slow origin must not leave a blank stage.
-      _addMyEmbedFallbackIfNeeded();
-
       // Discovery results are merged into the active watch state as soon as
       // each provider group finishes. A late result can recover from an
       // initial empty-origin 404 without requiring the viewer to reopen the
@@ -316,7 +311,7 @@ class WatchCubit extends Cubit<WatchState> {
       final available = await firstPartyFuture;
       if (!isCurrentTitle()) return;
       if (!available) {
-        _addMyEmbedFallbackIfNeeded();
+
         return;
       }
       final originSource = StreamSources.all
@@ -334,7 +329,7 @@ class WatchCubit extends Cubit<WatchState> {
       final shouldSelectOrigin = !_hasManualSourceSelection &&
           (canAutoSelect?.call() ?? true) &&
           (current == null ||
-              current.id == 'myembed' ||
+
               current.id.startsWith('partner-') ||
               current.id.startsWith('streambetter-audio-') ||
               _failedSourceIds.contains(current.id) ||
@@ -347,44 +342,15 @@ class WatchCubit extends Cubit<WatchState> {
         sourcesExhausted: false,
       ));
     } on Object {
-      // A partner API outage must not suppress the configured fallback.
-      // The first-party probe already converts transport failures to false.
+      // A partner API outage must not affect other configured sources.
+
       final available = await firstPartyFuture;
       if (!available && isCurrentTitle()) {
-        _addMyEmbedFallbackIfNeeded();
+
       }
     }
   }
 
-  void _addMyEmbedFallbackIfNeeded() {
-    // Keep deterministic/unit-test and restricted playback modes free of
-    // third-party pages. Production discovery mode may append MyEmbed only
-    // after the verified first-party and partner checks have completed.
-    if (!discoverExternalSources || isClosed ||
-        state.sources.any((source) => source.id == 'myembed')) {
-      return;
-    }
-    final fallback = StreamSource(
-      id: 'myembed',
-      name: 'TelaViva Player',
-      movieTemplate: 'https://myembed.biz/filme/{tmdbId}',
-      tvTemplate: 'https://myembed.biz/serie/{tmdbId}/{season}/{episode}',
-    );
-    final hasUrl = type == MediaType.movie
-        ? fallback.movieUrl(id) != null
-        : fallback.episodeUrl(id, state.season ?? 1, state.episode ?? 1) != null;
-    if (!hasUrl) return;
-    final currentId = state.activeSource?.id;
-    final merged = [...state.sources, fallback];
-    final retainedIndex = currentId == null
-        ? merged.length - 1
-        : merged.indexWhere((source) => source.id == currentId);
-    emit(state.copyWith(
-      sources: merged,
-      sourceIndex: retainedIndex < 0 ? merged.length - 1 : retainedIndex,
-      sourcesExhausted: false,
-    ));
-  }
 
   Future<void> _discoverForCurrentTitle({
     required MediaDetail detail,
@@ -443,7 +409,7 @@ class WatchCubit extends Cubit<WatchState> {
     final shouldPreferDiscovered = !_hasManualSourceSelection &&
         (canAutoSelect?.call() ?? true) &&
         (current == null ||
-            current.id == 'myembed' ||
+
             _failedSourceIds.contains(current.id));
     final discoveredIndex = merged.indexWhere(
       (source) => source.id == discovered.first.id,
@@ -625,7 +591,7 @@ class WatchCubit extends Cubit<WatchState> {
       isDiscoveringSources: detail != null && type == MediaType.tv,
     ));
     if (detail == null || type != MediaType.tv) return;
-    _addMyEmbedFallbackIfNeeded();
+
     var preflightWindowOpen = true;
     unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
       preflightWindowOpen = false;
@@ -667,7 +633,7 @@ class WatchCubit extends Cubit<WatchState> {
     final shouldAutoSelect = preflightWindowOpen &&
         !_hasManualSourceSelection &&
         (current == null ||
-            current.id == 'myembed' ||
+
             _failedSourceIds.contains(current.id));
     final mergedRetainedIndex = current == null
         ? state.sourceIndex
