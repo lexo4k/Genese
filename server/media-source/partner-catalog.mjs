@@ -24,6 +24,7 @@ const PUBLIC_DOMAIN_FILMS = [
     subtitleLanguages: [],
     businessModel: 'PUBLIC_DOMAIN',
     format: 'mp4',
+    playbackUrl: 'https://archive.org/download/TheGeneral1926/The_General_1926_720p.mp4',
     territories: ['BR'],
     validFrom: null,
     validUntil: null,
@@ -47,7 +48,7 @@ const PUBLIC_DOMAIN_FILMS = [
     territories: ['BR'],
     validFrom: null,
     validUntil: null,
-    playableInPublicPlayer: true,
+    playableInPublicPlayer: false,
     rightsEvidenceUrl: 'https://archive.org/metadata/HisGirlFriday-1940',
     license: 'https://creativecommons.org/publicdomain/zero/1.0/',
   },
@@ -308,18 +309,26 @@ export async function createPartnerCatalog(dataDir) {
       territories: item.territories, validFrom: item.validFrom, validUntil: item.validUntil,
       playableInPublicPlayer: ['AVOD', 'FVOD'].includes(item.businessModel),
     }));
-    return [...PUBLIC_DOMAIN_FILMS, ...partnerItems];
+    return [...PUBLIC_DOMAIN_FILMS.filter(item => item.playableInPublicPlayer), ...partnerItems];
   }
 
   async function resolvePlaybackCandidates({ tmdbId, kind, seasonNumber, episodeNumber, territory = 'BR' }) {
-    const candidates = (await all()).filter(item =>
-      !RETIRED_PARTNERS.has(item.provider) && item.tmdbId === Number(tmdbId) &&
+    const matchesTitle = item => item.tmdbId === Number(tmdbId) &&
       item.kind === kind &&
       (kind === 'movie' || (item.seasonNumber === Number(seasonNumber) && item.episodeNumber === Number(episodeNumber))) &&
       item.territories?.includes(String(territory).toUpperCase()) &&
-      ['AVOD', 'FVOD'].includes(item.businessModel) &&
-      isWithinRightsWindow(item)
+      isWithinRightsWindow(item);
+    // Public-domain archive assets are first-party catalogue entries, not partner
+    // AVOD/FVOD feeds. Keep them in the same resolver so the public playback
+    // endpoint can redirect the native player to the verified direct media file.
+    const publicDomainCandidates = PUBLIC_DOMAIN_FILMS
+      .filter(item => item.playableInPublicPlayer && item.playbackUrl && matchesTitle(item))
+      .map(item => ({ ...item, importedAt: '1970-01-01T00:00:00.000Z' }));
+    const partnerCandidates = (await all()).filter(item =>
+      !RETIRED_PARTNERS.has(item.provider) && matchesTitle(item) &&
+      ['AVOD', 'FVOD'].includes(item.businessModel)
     );
+    const candidates = [...publicDomainCandidates, ...partnerCandidates];
     candidates.sort((a, b) => {
       const ptA = a.audioLanguages?.some(x => /^pt-BR$/i.test(String(x))) ? 1 : 0;
       const ptB = b.audioLanguages?.some(x => /^pt-BR$/i.test(String(x))) ? 1 : 0;
