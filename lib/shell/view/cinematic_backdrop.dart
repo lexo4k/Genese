@@ -35,7 +35,7 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
           (elapsed.inMicroseconds % cycle.inMicroseconds) /
           cycle.inMicroseconds;
     });
-    unawaited(_ticker.start().orCancel);
+    unawaited(_ticker.start().orCancel.catchError((Object _) {}));
   }
 
   @override
