@@ -246,24 +246,31 @@ class WatchCubit extends Cubit<WatchState> {
       }
     }
 
-    // Start the first-party availability check independently. A sleeping
-    // origin must not hold back already-authorized partner sources.
+    // Start the first-party availability check independently. Partner
+    // endpoints are bounded so one slow integration cannot block the origin.
     final firstPartyFuture = checkFirstPartyAsset();
-    try {
-      final partnerResults = await Future.wait([
-        _repository.partnerPlaybackSources(
+    final partnerResults = await Future.wait([
+      _ignoreSourceFailure<List<StreamSource>>(
+        () => _repository.partnerPlaybackSources(
           type: type,
           tmdbId: detail.id,
           season: season,
           episode: episode,
         ),
-        _repository.streamBetterAudioSources(
+        const [],
+        timeout: const Duration(seconds: 4),
+      ),
+      _ignoreSourceFailure<List<StreamSource>>(
+        () => _repository.streamBetterAudioSources(
           type: type,
           tmdbId: detail.id,
           season: season,
           episode: episode,
         ),
-      ]);
+        const [],
+        timeout: const Duration(seconds: 4),
+      ),
+    ]);
       if (!isCurrentTitle()) return;
 
       final partnerSources = partnerResults[0] as List<StreamSource>;
@@ -334,10 +341,6 @@ class WatchCubit extends Cubit<WatchState> {
             : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
         sourcesExhausted: false,
       ));
-    } on Object {
-      // Partner API failures must not suppress independently verified sources.
-      await firstPartyFuture;
-    }
   }
 
   Future<void> _discoverForCurrentTitle({
@@ -415,10 +418,11 @@ class WatchCubit extends Cubit<WatchState> {
 
   Future<T> _ignoreSourceFailure<T>(
     Future<T> Function() request,
-    T fallback,
-  ) async {
+    T fallback, {
+    Duration timeout = const Duration(seconds: 14),
+  }) async {
     try {
-      return await request().timeout(const Duration(seconds: 14));
+      return await request().timeout(timeout);
     } on Object {
       return fallback;
     }
