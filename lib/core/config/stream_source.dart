@@ -90,7 +90,7 @@ class StreamSource extends Equatable {
   /// the app, so a rights-cleared direct source should outrank them during
   /// initial source discovery.
   bool get isProviderEmbed =>
-      const {'bingeapi', 'streambetter', 'vidrift'}.contains(id);
+      const {'myembed', 'bingeapi', 'streambetter', 'vidrift'}.contains(id);
 
   /// A promotional URL is never a valid full-film/episode source.
   bool get isPromotional {
@@ -143,10 +143,18 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // Only configured or first-party sources are enabled by default.
-    // Unverified provider embeds are not silently inserted into playback.
-    final sources = <StreamSource>[];
-    final ids = <String>{};
+    // Keep the previously working MyEmbed routes as the first playback choice.
+    // The owner explicitly requested restoration of these exact templates.
+    // Other third-party providers remain opt-in through TELAVIVA_SOURCES.
+    final sources = <StreamSource>[
+      const StreamSource(
+        id: 'myembed',
+        name: 'MyEmbed',
+        movieTemplate: 'https://myembed.shop/filme/{id}',
+        tvTemplate: 'https://myembed.shop/serie/{id}/{season}/{episode}',
+      ),
+    ];
+    final ids = <String>{'myembed'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',

@@ -153,11 +153,24 @@ void main() {
       );
     });
 
-    test('does not ship unverified third-party embeds as default playback sources', () {
+    test('restores MyEmbed first with the original movie and series routes', () {
+      final sources = StreamSources.all;
+      final myEmbed = sources.first;
+
+      expect(myEmbed.id, 'myembed');
+      expect(myEmbed.name, 'MyEmbed');
+      expect(myEmbed.movieUrl(550), 'https://myembed.shop/filme/550');
+      expect(myEmbed.episodeUrl(1396, 2, 7),
+          'https://myembed.shop/serie/1396/2/7');
+      expect(myEmbed.isProviderEmbed, isTrue);
+      expect(sources.any((item) => item.id == 'telaviva-origin'), isTrue);
+    });
+
+    test('does not silently enable other third-party embeds', () {
       final ids = StreamSources.all.map((item) => item.id).toSet();
 
-      expect(ids, contains('telaviva-origin'));
-      expect(ids.intersection({'myembed', 'bingeapi', 'streambetter', 'vidrift'}), isEmpty);
+      expect(ids, contains('myembed'));
+      expect(ids.intersection({'bingeapi', 'streambetter', 'vidrift'}), isEmpty);
     });
   });
 }
