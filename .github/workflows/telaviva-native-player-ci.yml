@@ -1,0 +1,34 @@
+name: TelaViva native player CI
+
+on:
+  pull_request:
+    branches:
+      - telaviva-native-tv
+    paths:
+      - "lib/features/watch/**"
+      - "lib/core/config/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/telaviva-native-player-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telaviva-native-player-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: Flutter analysis and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.0"
+          channel: stable
+      - run: flutter pub get
+      - run: dart analyze lib/features/watch/bloc/watch_cubit.dart
+      - run: flutter test
