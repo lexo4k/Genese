@@ -19,6 +19,14 @@ void main() {
     repository = TmdbRepository(client: client);
   });
 
+  test('partner playback URLs preserve the provider media format', () {
+    expect(partnerPlaybackMasterFilename('mp4'), 'master.mp4');
+    expect(partnerPlaybackMasterFilename('dash'), 'master.mpd');
+    expect(partnerPlaybackMasterFilename('webm'), 'master.webm');
+    expect(partnerPlaybackMasterFilename('hls'), 'master.m3u8');
+    expect(partnerPlaybackMasterFilename(null), 'master.m3u8');
+  });
+
   test('public-domain items are playable only when explicitly cleared', () {
     expect(
       isPubliclyPlayableCatalogEntry({
