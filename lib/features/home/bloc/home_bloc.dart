@@ -87,7 +87,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       )),
       _safePage(_repository.discover(
         MediaType.tv,
-        page: 1,
         filter: latestBrazilian,
       )),
     ]);
