@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:telaviva/core/network/api_exception.dart';
@@ -103,6 +104,57 @@ void main() {
   }
 
   group('HomeBloc', () {
+    test('shows the main feed before optional catalogs finish', () async {
+      stubAll([item(1, backdrop: '/a.jpg')]);
+      final publicDomain = Completer<List<MediaItem>>();
+      final partner = Completer<List<MediaItem>>();
+      when(() => repository.publicDomainClassics())
+          .thenAnswer((_) => publicDomain.future);
+      when(() => repository.partnerCatalog())
+          .thenAnswer((_) => partner.future);
+
+      final bloc = HomeBloc(repository: repository);
+      final readyFuture = bloc.stream.firstWhere(
+        (state) => state.status == HomeStatus.ready,
+      );
+      bloc.add(const HomeRequested());
+
+      final ready = await readyFuture.timeout(const Duration(seconds: 1));
+      expect(
+        ready.rails.any((rail) =>
+            rail.title == 'Clássicos de domínio público' ||
+            rail.title == 'Filmes para assistir · TelaViva'),
+        isFalse,
+      );
+
+      final supplementsFuture = bloc.stream.firstWhere(
+        (state) =>
+            state.rails.any((rail) =>
+                rail.title == 'Clássicos de domínio público') &&
+            state.rails.any((rail) =>
+                rail.title == 'Filmes para assistir · TelaViva'),
+      );
+      publicDomain.complete([item(51)]);
+      partner.complete([item(52)]);
+      final updated = await supplementsFuture.timeout(
+        const Duration(seconds: 1),
+      );
+
+      expect(
+        updated.rails.firstWhere(
+          (rail) => rail.title == 'Clássicos de domínio público',
+        ).items.single.id,
+        51,
+      );
+      expect(
+        updated.rails.firstWhere(
+          (rail) => rail.title == 'Filmes para assistir · TelaViva',
+        ).items.single.id,
+        52,
+      );
+      await bloc.close();
+    });
+
     blocTest<HomeBloc, HomeState>(
       'builds every rail and picks a spotlight',
       build: () {
