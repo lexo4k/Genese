@@ -481,7 +481,8 @@ void main() {
     );
 
     await cubit.load();
-    expect(cubit.state.activeSource, isNull);
+    // MyEmbed is now the immediate default while the optional origin check runs.
+    expect(cubit.state.activeSource?.id, 'myembed');
 
     originCheck.complete(true);
     await Future<void>.delayed(Duration.zero);
