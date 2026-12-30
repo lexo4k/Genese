@@ -154,7 +154,7 @@ class _CinematicBackdropPainter extends CustomPainter {
             ],
             stops: const [0, 0.22, 0.42, 0.68, 1],
           ).createShader(lens),
-      );
+      )
 
     // Event horizon: the incoming particles disappear beneath this shadow.
     // Keep this in the same cascade so the backdrop stays at its 30 fps cap.
