@@ -316,6 +316,44 @@ void main() {
     await cubit.close();
   });
 
+  test('keeps the verified first-party source available when partner discovery fails', () async {
+    final repository = _MockTmdbRepository();
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => true);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenThrow(Exception('Partner feed unavailable'));
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      discoverExternalSources: false,
+    );
+
+    await cubit.load();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(cubit.state.activeSource?.id, 'telaviva-origin');
+    expect(cubit.state.sources.first.id, 'telaviva-origin');
+    await cubit.close();
+  });
+
   test('selects an authorized partner source when no local asset exists', () async {
     final repository = _MockTmdbRepository();
     when(() => repository.detail(MediaType.movie, 603))
