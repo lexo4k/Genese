@@ -264,7 +264,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(cubit.state.activeSource?.id, 'partner-authorized-asset');
 
-    cubit.selectSource(0);
+    cubit.selectSource(cubit.state.sources.indexWhere(
+      (source) => source.id == 'partner-authorized-asset',
+    ));
     expect(cubit.state.activeSource?.id, 'partner-authorized-asset');
 
     originCheck.complete(true);
