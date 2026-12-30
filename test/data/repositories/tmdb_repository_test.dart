@@ -53,6 +53,16 @@ void main() {
     );
   });
 
+  test('partner assets use partner playback rather than the local HLS origin', () {
+    expect(isFirstPartyMediaCatalogEntry({'tmdbId': 961}), isTrue);
+    expect(isFirstPartyMediaCatalogEntry({
+      'tmdbId': 961,
+      'provider': 'public_domain_archive',
+      'businessModel': 'PUBLIC_DOMAIN',
+      'playableInPublicPlayer': true,
+    }), isFalse);
+  });
+
   test('first-party assets without a business model remain playable', () {
     expect(isPubliclyPlayableCatalogEntry({'tmdbId': 961}), isTrue);
   });
