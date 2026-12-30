@@ -42,8 +42,9 @@ void main() {
     },
   }, type: type);
 
-  test('does not add the retired MyEmbed fallback when a direct source is discovered', () async {
+  test('starts with restored MyEmbed and keeps discovered direct sources available', () async {
     final repository = _MockTmdbRepository();
+    final discovery = Completer<List<StreamSource>>();
     when(() => repository.detail(MediaType.movie, 603))
         .thenAnswer((_) async => detail());
     when(() => repository.hasPlayableFirstPartyAsset(
@@ -69,13 +70,16 @@ void main() {
       repository: repository,
       type: MediaType.movie,
       id: 603,
-      sourceDiscovery: (_, __, ___) async => const [library],
+      sourceDiscovery: (_, __, ___) => discovery.future,
     );
 
     await cubit.load();
+    expect(cubit.state.activeSource?.id, 'myembed');
+
+    discovery.complete(const [library]);
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
-    expect(cubit.state.sources.map((source) => source.id), isNot(contains('myembed')));
+    expect(cubit.state.sources.map((source) => source.id), contains('myembed'));
     expect(cubit.state.activeSource?.id, 'library');
     await cubit.close();
   });
@@ -178,7 +182,7 @@ void main() {
     await cubit.close();
   });
 
-  test('does not expose an unverified third-party player while first-party availability is pending', () async {
+  test('keeps the restored MyEmbed player available while first-party availability is pending', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -212,11 +216,11 @@ void main() {
     await cubit.load();
 
     expect(cubit.state.status, WatchStatus.ready);
-    expect(cubit.state.activeSource, isNull);
+    expect(cubit.state.activeSource?.id, 'myembed');
 
     originCheck.complete(false);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.activeSource, isNull);
+    expect(cubit.state.activeSource?.id, 'myembed');
     await cubit.close();
   });
 
