@@ -62,7 +62,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     ValueListenable<double> flow, {
     required this.compact,
   }) : _flow = flow,
-       super(repaint: Listenable.merge([flow, catalogGravityMotion]));
+       super(repaint: flow);
 
   final ValueListenable<double> _flow;
   final bool compact;
