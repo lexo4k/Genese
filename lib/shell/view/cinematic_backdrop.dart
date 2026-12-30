@@ -137,27 +137,28 @@ class _CinematicBackdropPainter extends CustomPainter {
       width: r * 2.18,
       height: r * 2.18,
     );
-    canvas.drawOval(
-      lens,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.4, r * 0.035)
-        ..shader = SweepGradient(
-          transform: GradientRotation(_flow.value * math.pi * 2),
-          colors: const [
-            Color(0x00FFFFFF),
-            Color(0x99A9D8FF),
-            Color(0xFFE9F4FF),
-            Color(0x88F4A86D),
-            Color(0x00FFFFFF),
-          ],
-          stops: const [0, 0.22, 0.42, 0.68, 1],
-        ).createShader(lens),
-    );
+    canvas
+      ..drawOval(
+        lens,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.4, r * 0.035)
+          ..shader = SweepGradient(
+            transform: GradientRotation(_flow.value * math.pi * 2),
+            colors: const [
+              Color(0x00FFFFFF),
+              Color(0x99A9D8FF),
+              Color(0xFFE9F4FF),
+              Color(0x88F4A86D),
+              Color(0x00FFFFFF),
+            ],
+            stops: const [0, 0.22, 0.42, 0.68, 1],
+          ).createShader(lens),
+      );
 
     // Event horizon: the incoming particles disappear beneath this shadow.
-    canvas
-      ..drawCircle(
+    // Keep this in the same cascade so the backdrop stays at its 30 fps cap.
+    ..drawCircle(
         center,
         r * 0.88,
         Paint()
