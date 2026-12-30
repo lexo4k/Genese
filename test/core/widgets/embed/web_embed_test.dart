@@ -38,7 +38,6 @@ void main() {
 
     test('allows only configured provider domains to be embedded', () {
       for (final url in [
-        'https://myembed.biz/embed/123',
         'https://streambetter.me/filme/350',
         'https://player.streambetter.me/filme/350',
         'https://streambetter.homes/filme/350',
@@ -50,6 +49,8 @@ void main() {
       ]) {
         expect(WebEmbed.isSupportedProviderEmbed(url), isTrue, reason: url);
       }
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isFalse);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/filme/550'), isFalse);
       expect(WebEmbed.isSupportedProviderEmbed('https://untrusted.example/watch/123'),
           isFalse);
       expect(WebEmbed.isSupportedProviderEmbed('https://streambetter.me.attacker.test/filme/350'),
