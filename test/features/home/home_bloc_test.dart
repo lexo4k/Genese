@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:telaviva/core/network/api_exception.dart';
@@ -103,6 +104,66 @@ void main() {
   }
 
   group('HomeBloc', () {
+    test('shows the main feed before optional catalogs finish', () async {
+      stubAll([item(1, backdrop: '/a.jpg')]);
+      final publicDomain = Completer<List<MediaItem>>();
+      final partner = Completer<List<MediaItem>>();
+      final released = Completer<MediaPage>();
+      when(
+        () => repository.releasedMovies(page: any(named: 'page')),
+      ).thenAnswer((_) => released.future);
+      when(() => repository.publicDomainClassics())
+          .thenAnswer((_) => publicDomain.future);
+      when(() => repository.partnerCatalog())
+          .thenAnswer((_) => partner.future);
+
+      final bloc = HomeBloc(repository: repository);
+      final readyFuture = bloc.stream.firstWhere(
+        (state) => state.status == HomeStatus.ready,
+      );
+      bloc.add(const HomeRequested());
+
+      final ready = await readyFuture.timeout(const Duration(seconds: 1));
+      expect(ready.rails, hasLength(1));
+      expect(ready.rails.single.title, 'Em alta nesta semana');
+
+      final secondaryFuture = bloc.stream.firstWhere(
+        (state) => state.rails.length > 1,
+      );
+      final supplementsFuture = bloc.stream.firstWhere(
+        (state) =>
+            state.rails.any((rail) =>
+                rail.title == 'Clássicos de domínio público') &&
+            state.rails.any((rail) =>
+                rail.title == 'Filmes para assistir · TelaViva'),
+      );
+      released.complete(MediaPage(
+        items: [item(10, releaseDate: DateTime.now())],
+        page: 1,
+        totalPages: 1,
+      ));
+      publicDomain.complete([item(51)]);
+      partner.complete([item(52)]);
+      await secondaryFuture.timeout(const Duration(seconds: 1));
+      final updated = await supplementsFuture.timeout(
+        const Duration(seconds: 1),
+      );
+
+      expect(
+        updated.rails.firstWhere(
+          (rail) => rail.title == 'Clássicos de domínio público',
+        ).items.single.id,
+        51,
+      );
+      expect(
+        updated.rails.firstWhere(
+          (rail) => rail.title == 'Filmes para assistir · TelaViva',
+        ).items.single.id,
+        52,
+      );
+      await bloc.close();
+    });
+
     blocTest<HomeBloc, HomeState>(
       'builds every rail and picks a spotlight',
       build: () {
@@ -110,6 +171,7 @@ void main() {
         return HomeBloc(repository: repository);
       },
       act: (bloc) => bloc.add(const HomeRequested()),
+      wait: const Duration(milliseconds: 50),
       verify: (bloc) {
         expect(bloc.state.status, HomeStatus.ready, reason: bloc.state.error);
         expect(bloc.state.rails, hasLength(8));

@@ -3,8 +3,6 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/app_config.dart';
 import 'package:telaviva/core/config/stream_source.dart';
-import 'package:telaviva/data/repositories/external_catalog_repository.dart';
-
 import 'package:telaviva/core/network/tmdb_client.dart';
 import 'package:telaviva/data/models/discovery_refs.dart';
 import 'package:telaviva/data/models/genre.dart';
@@ -14,6 +12,7 @@ import 'package:telaviva/data/models/media_item.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/data/models/person_ref.dart';
 import 'package:telaviva/data/models/season.dart';
+import 'package:telaviva/data/repositories/external_catalog_repository.dart';
 
 /// One page of results plus enough context to ask for the next one.
 class MediaPage {
@@ -37,6 +36,12 @@ class MediaPage {
 
   bool get hasMore => page < totalPages;
 }
+
+/// Whether a catalog item may be opened in TelaViva's public player.
+/// First-party assets omit businessModel; public-domain and AVOD/FVOD items
+/// must explicitly carry playableInPublicPlayer=true.
+bool isPubliclyPlayableCatalogEntry(Map<String, dynamic> item) =>
+    item['playableInPublicPlayer'] == true || item['businessModel'] == null;
 
 /// Everything TelaViva asks of TMDB.
 class TmdbRepository {
@@ -208,8 +213,8 @@ class TmdbRepository {
           return false;
         }
         // /v1/catalog already rights-filters first-party assets.
-        // Partner entries explicitly flag public-player eligibility.
-        return item['businessModel'] == null;
+        // Public-domain and AVOD/FVOD assets explicitly flag player eligibility.
+        return isPubliclyPlayableCatalogEntry(item);
       });
     } on Object {
       return false;
@@ -388,8 +393,8 @@ class TmdbRepository {
         if (tmdbId is! int || tmdbId <= 0 || kind != 'movie') {
           continue;
         }
-        final type = MediaType.movie;
-        final key = type.wire + '/' + tmdbId.toString();
+        const type = MediaType.movie;
+        final key = '${type.wire}/$tmdbId';
         if (!seen.add(key)) continue;
         final title = raw['title'];
         if (title is! String || title.trim().isEmpty) continue;

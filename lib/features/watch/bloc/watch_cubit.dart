@@ -200,18 +200,28 @@ class WatchCubit extends Cubit<WatchState> {
       unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
         preflightWindowOpen = false;
       }));
+      bool canAutoSelect() {
+        final current = state.activeSource;
+        // Late discovery may recover an empty or failed player, but must not
+        // replace a source that is still healthy and playing.
+        return preflightWindowOpen ||
+            current == null ||
+            state.sourcesExhausted ||
+            _failedSourceIds.contains(current.id);
+      }
+
       unawaited(_addFirstPartySourceIfAvailable(
         detail: detail,
         season: type == MediaType.tv ? selectedSeason : null,
         episode: type == MediaType.tv ? selectedEpisode : null,
-        canAutoSelect: () => preflightWindowOpen,
+        canAutoSelect: canAutoSelect,
       ));
       if (discoverExternalSources) {
         unawaited(_discoverForCurrentTitle(
           detail: detail,
           season: type == MediaType.tv ? selectedSeason : null,
           episode: type == MediaType.tv ? selectedEpisode : null,
-          canAutoSelect: () => preflightWindowOpen,
+          canAutoSelect: canAutoSelect,
         ));
       }
     } on Object catch (error) {
@@ -275,14 +285,16 @@ class WatchCubit extends Cubit<WatchState> {
 
     final partnerSources = partnerResults[0];
     final audioSources = partnerResults[1];
-    final sources = [...state.sources]
-      ..addAll(partnerSources.where(
+    final sources = [
+      ...state.sources,
+      ...partnerSources.where(
         (candidate) => !state.sources.any((item) => item.id == candidate.id),
-      ))
-      ..addAll(audioSources.where(
+      ),
+      ...audioSources.where(
         (candidate) => !state.sources.any((item) => item.id == candidate.id) &&
             !partnerSources.any((item) => item.id == candidate.id),
-      ));
+      ),
+    ];
 
     if (sources.length > state.sources.length) {
       final current = state.activeSource;

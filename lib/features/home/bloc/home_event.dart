@@ -16,3 +16,39 @@ final class HomeRequested extends HomeEvent {
 final class HomeSpotlightAdvanced extends HomeEvent {
   const HomeSpotlightAdvanced();
 }
+
+ 
+/// Results from optional catalogs, applied after the main home feed is ready.
+final class HomeSupplementaryCatalogsLoaded extends HomeEvent {
+  const HomeSupplementaryCatalogsLoaded({
+    required this.requestGeneration,
+    required this.publicDomainItems,
+    required this.partnerItems,
+  });
+
+  final int requestGeneration;
+  final List<MediaItem> publicDomainItems;
+  final List<MediaItem> partnerItems;
+
+  @override
+  List<Object?> get props => [
+        requestGeneration,
+        publicDomainItems,
+        partnerItems,
+      ];
+}
+
+ 
+/// Secondary TMDB rails loaded after the primary home feed is visible.
+final class HomeSecondaryRailsLoaded extends HomeEvent {
+  const HomeSecondaryRailsLoaded({
+    required this.requestGeneration,
+    required this.rails,
+  });
+
+  final int requestGeneration;
+  final List<HomeRail> rails;
+
+  @override
+  List<Object?> get props => [requestGeneration, rails];
+}
