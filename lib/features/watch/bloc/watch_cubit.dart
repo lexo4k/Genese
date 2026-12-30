@@ -197,7 +197,7 @@ class WatchCubit extends Cubit<WatchState> {
       // initial empty-origin 404 without requiring the viewer to reopen the
       // title.
       var preflightWindowOpen = true;
-      unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
+      unawaited(Future<void>.delayed(const Duration(seconds: 12), () {
         preflightWindowOpen = false;
       }));
       bool canAutoSelect() {
@@ -268,7 +268,7 @@ class WatchCubit extends Cubit<WatchState> {
           episode: episode,
         ),
         const [],
-        timeout: const Duration(seconds: 4),
+        timeout: const Duration(seconds: 12),
       ),
       _ignoreSourceFailure<List<StreamSource>>(
         () => _repository.streamBetterAudioSources(
@@ -311,7 +311,8 @@ class WatchCubit extends Cubit<WatchState> {
           (canAutoSelect?.call() ?? true) &&
           (state.sourcesExhausted ||
               current == null ||
-              _failedSourceIds.contains(current.id));
+              _failedSourceIds.contains(current.id) ||
+              (current.isProviderEmbed && preferredIndex >= 0));
       final preferredIndex =
           dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
       final retainedIndex = current == null
@@ -410,11 +411,17 @@ class WatchCubit extends Cubit<WatchState> {
     final current = state.activeSource;
     // Keep late discovery from interrupting a source already in use.
     // New candidates remain available for manual selection or recovery.
+    final directDiscovered = discovered.firstWhere(
+      (source) => !source.isProviderEmbed,
+      orElse: () => discovered.first,
+    );
     final shouldPreferDiscovered = !_hasManualSourceSelection &&
         (canAutoSelect?.call() ?? true) &&
-        (current == null || _failedSourceIds.contains(current.id));
+        (current == null ||
+            _failedSourceIds.contains(current.id) ||
+            (current.isProviderEmbed && !directDiscovered.isProviderEmbed));
     final discoveredIndex = merged.indexWhere(
-      (source) => source.id == discovered.first.id,
+      (source) => source.id == directDiscovered.id,
     );
     final currentIndex = current == null
         ? -1
