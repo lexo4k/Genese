@@ -49,7 +49,8 @@ void main() {
       ]) {
         expect(WebEmbed.isSupportedProviderEmbed(url), isTrue, reason: url);
       }
-      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isFalse);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isTrue);
+      expect(WebEmbed.isSupportedProviderEmbed('https://player.myembed.biz/filme/550'), isTrue);
       expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/filme/550'), isFalse);
       expect(WebEmbed.isSupportedProviderEmbed('https://untrusted.example/watch/123'),
           isFalse);
