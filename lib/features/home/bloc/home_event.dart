@@ -37,3 +37,18 @@ final class HomeSupplementaryCatalogsLoaded extends HomeEvent {
         partnerItems,
       ];
 }
+
+ 
+/// Secondary TMDB rails loaded after the primary home feed is visible.
+final class HomeSecondaryRailsLoaded extends HomeEvent {
+  const HomeSecondaryRailsLoaded({
+    required this.requestGeneration,
+    required this.rails,
+  });
+
+  final int requestGeneration;
+  final List<HomeRail> rails;
+
+  @override
+  List<Object?> get props => [requestGeneration, rails];
+}
