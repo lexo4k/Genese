@@ -51,7 +51,10 @@ void main() {
       }
       expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isTrue);
       expect(WebEmbed.isSupportedProviderEmbed('https://player.myembed.biz/filme/550'), isTrue);
-      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/filme/550'), isFalse);
+      expect(WebEmbed.classify('https://myembed.shop/filme/550'), PlaybackAddressKind.providerPage);
+      expect(WebEmbed.classify('https://myembed.shop/serie/123/1/1'), PlaybackAddressKind.providerPage);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/filme/550'), isTrue);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/serie/123/1/1'), isTrue);
       expect(WebEmbed.isSupportedProviderEmbed('https://untrusted.example/watch/123'),
           isFalse);
       expect(WebEmbed.isSupportedProviderEmbed('https://streambetter.me.attacker.test/filme/350'),
@@ -75,6 +78,7 @@ void main() {
     test('keeps sandbox for MyEmbed, YouTube and unknown hosts', () {
       for (final url in [
         'https://myembed.biz/embed/123',
+        'https://myembed.shop/embed/123',
         'https://youtube.com/embed/abc123',
         'https://untrusted.example/watch/123',
         'http://streambetter.me/filme/350',
