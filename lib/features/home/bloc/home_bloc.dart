@@ -121,11 +121,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _loadSupplementaryCatalogs(int requestGeneration) async {
     final catalogs = await Future.wait<List<MediaItem>>([
       _safeItems(
-        _repository.publicDomainClassics(),
+        () => _repository.publicDomainClassics(),
         const Duration(seconds: 9),
       ),
       _safeItems(
-        _repository.partnerCatalog(),
+        () => _repository.partnerCatalog(),
         const Duration(seconds: 8),
       ),
     ]);
@@ -172,11 +172,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   static Future<List<MediaItem>> _safeItems(
-    Future<List<MediaItem>> request,
+    Future<List<MediaItem>> Function() request,
     Duration timeout,
   ) async {
     try {
-      return await request.timeout(timeout);
+      return await request().timeout(timeout);
     } on Object {
       return const [];
     }
