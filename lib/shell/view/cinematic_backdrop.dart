@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 /// Catalog scroll impulses repaint the gravitational field.
 final ValueNotifier<double> catalogGravityMotion = ValueNotifier<double>(0);
@@ -14,42 +15,57 @@ class CinematicBackdrop extends StatefulWidget {
 
 class _CinematicBackdropState extends State<CinematicBackdrop>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _flow;
+  late final Ticker _ticker;
+  late final ValueNotifier<double> _flow;
+  Duration _lastPaint = Duration.zero;
 
   @override
   void initState() {
     super.initState();
-    // A single lightweight loop drives the incoming matter and light streams.
-    _flow = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 20),
-    )..repeat();
+    _flow = ValueNotifier<double>(0);
+    _ticker = createTicker((elapsed) {
+      // The backdrop is decorative. Cap it at ~30 fps so lower-powered
+      // phones and TV sticks have more frame budget for scrolling and video.
+      if (elapsed - _lastPaint < const Duration(milliseconds: 33)) return;
+      _lastPaint = elapsed;
+      const cycle = Duration(seconds: 20);
+      _flow.value =
+          (elapsed.inMicroseconds % cycle.inMicroseconds) /
+          cycle.inMicroseconds;
+    })..start();
   }
 
   @override
   void dispose() {
+    _ticker.dispose();
     _flow.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          painter: _CinematicBackdropPainter(_flow),
-          child: const SizedBox.expand(),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 700;
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: _CinematicBackdropPainter(_flow, compact: compact),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
 }
 
 /// A large event horizon with continuously falling light and matter.
 /// The animation is isolated in this repaint boundary so catalog widgets
 /// remain independent and interactive.
 class _CinematicBackdropPainter extends CustomPainter {
-  _CinematicBackdropPainter(Animation<double> flow)
-      : _flow = flow,
-        super(repaint: Listenable.merge([flow, catalogGravityMotion]));
+  _CinematicBackdropPainter(
+    ValueListenable<double> flow, {
+    required this.compact,
+  }) : _flow = flow,
+       super(repaint: Listenable.merge([flow, catalogGravityMotion]));
 
-  final Animation<double> _flow;
+  final ValueListenable<double> _flow;
+  final bool compact;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -78,11 +94,11 @@ class _CinematicBackdropPainter extends CustomPainter {
         ).createShader(bounds),
     );
 
-    _drawNebulae(canvas, size, _flow.value);
-    _drawMeteors(canvas, size, _flow.value);
+    _drawNebulae(canvas, size, _flow.value, compact: compact);
+    _drawMeteors(canvas, size, _flow.value, compact: compact);
 
     // Sparse fixed stars keep the scene inexpensive to render.
-    for (var i = 0; i < 92; i++) {
+    for (var i = 0; i < (compact ? 48 : 92); i++) {
       final x = ((i * 83 + 31) % 997) / 997 * size.width;
       final y = ((i * 149 + 17) % 991) / 991 * size.height;
       canvas.drawCircle(
@@ -96,10 +112,10 @@ class _CinematicBackdropPainter extends CustomPainter {
       );
     }
 
-    _drawIncomingLight(canvas, size, center, r, _flow.value);
+    _drawIncomingLight(canvas, size, center, r, _flow.value, compact: compact);
 
     // A narrow, bright relativistic beam crosses the disc on its polar axis.
-    _drawRelativisticJets(canvas, size, center, r, _flow.value);
+    _drawRelativisticJets(canvas, size, center, r, _flow.value, compact: compact);
 
     // The accretion plane is visibly tilted, not a flat horizontal oval.
     // Rotate the entire plasma structure around the event horizon.
@@ -107,7 +123,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     canvas.translate(center.dx, center.dy);
     canvas.rotate(0.39);
     canvas.translate(-center.dx, -center.dy);
-    _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false);
+    _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false, compact: compact);
     canvas.restore();
 
     // Gravitationally lensed photon ring.
@@ -157,7 +173,7 @@ class _CinematicBackdropPainter extends CustomPainter {
         ..color = const Color(0xFF020308).withValues(alpha: 0.95),
     );
 
-    _drawAccretionDebris(canvas, size, center, r, _flow.value);
+    _drawAccretionDebris(canvas, size, center, r, _flow.value, compact: compact);
 
     // Vignette protects poster and title legibility around screen edges.
     canvas.drawRect(
@@ -170,7 +186,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     );
   }
 
-  void _drawNebulae(Canvas canvas, Size size, double time) {
+  void _drawNebulae(Canvas canvas, Size size, double time, {required bool compact}) {
     final clouds = <({double x, double y, double w, double h, double phase, Color color})>[
       (x: 0.12, y: 0.20, w: 0.76, h: 0.48, phase: 0.00, color: const Color(0xFF2879C8)),
       (x: 0.86, y: 0.28, w: 0.82, h: 0.52, phase: 0.31, color: const Color(0xFF9B45A9)),
@@ -178,7 +194,7 @@ class _CinematicBackdropPainter extends CustomPainter {
       (x: 0.82, y: 0.82, w: 0.72, h: 0.42, phase: 0.79, color: const Color(0xFFB36A36)),
       (x: 0.50, y: 0.08, w: 0.66, h: 0.32, phase: 0.47, color: const Color(0xFF405BC2)),
     ];
-    for (final cloud in clouds) {
+    for (final cloud in clouds.take(compact ? 3 : clouds.length)) {
       final phase = (time + cloud.phase) * math.pi * 2;
       final rect = Rect.fromCenter(
         center: Offset(
@@ -204,8 +220,8 @@ class _CinematicBackdropPainter extends CustomPainter {
     }
   }
 
-  void _drawMeteors(Canvas canvas, Size size, double time) {
-    for (var i = 0; i < 5; i++) {
+  void _drawMeteors(Canvas canvas, Size size, double time, {required bool compact}) {
+    for (var i = 0; i < (compact ? 2 : 5); i++) {
       final phase = (time * 1.7 + i * 0.213) % 1.0;
       final start = Offset(
         (0.08 + i * 0.197 + phase * 0.34) * size.width,
@@ -240,8 +256,9 @@ class _CinematicBackdropPainter extends CustomPainter {
     Size size,
     Offset center,
     double radius,
-    double time,
-  ) {
+    double time, {
+    required bool compact,
+  }) {
     // Streams originate from all four sides and corners, not one emitter.
     final sources = <Offset>[
       Offset(size.width * 0.04, size.height * 0.08),
@@ -258,7 +275,7 @@ class _CinematicBackdropPainter extends CustomPainter {
       Offset(size.width * 0.08, size.height * 0.58),
     ];
 
-    for (var i = 0; i < sources.length; i++) {
+    for (var i = 0; i < (compact ? 7 : sources.length); i++) {
       final start = sources[i];
       final dx = start.dx - center.dx;
       final dy = start.dy - center.dy;
@@ -288,7 +305,7 @@ class _CinematicBackdropPainter extends CustomPainter {
       );
 
       // Two particles per stream, phase-shifted for a constant inward flow.
-      for (var particle = 0; particle < 3; particle++) {
+      for (var particle = 0; particle < (compact ? 2 : 3); particle++) {
         final progress =
             (time + i * 0.071 + particle / 3) % 1.0;
         final inverse = 1.0 - progress;
@@ -333,8 +350,9 @@ class _CinematicBackdropPainter extends CustomPainter {
 
 
   void _drawRelativisticJets(
-    Canvas canvas, Size size, Offset center, double radius, double time,
-  ) {
+    Canvas canvas, Size size, Offset center, double radius, double time, {
+    required bool compact,
+  }) {
     // The reference image has a diagonal blue polar jet crossing the disc.
     final angle = 1.12;
     final axis = Offset(math.cos(angle), math.sin(angle));
@@ -354,7 +372,7 @@ class _CinematicBackdropPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeWidth = radius * 0.34 * pulse
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, compact ? 8 : 18)
         ..shader = LinearGradient(
           begin: Alignment.topCenter, end: Alignment.bottomCenter,
           colors: [
@@ -379,10 +397,11 @@ class _CinematicBackdropPainter extends CustomPainter {
   }
 
   void _drawAccretionDebris(
-    Canvas canvas, Size size, Offset center, double radius, double time,
-  ) {
+    Canvas canvas, Size size, Offset center, double radius, double time, {
+    required bool compact,
+  }) {
     // A stream of hot fragments and dust spirals inward from the outer disc.
-    for (var i = 0; i < 34; i++) {
+    for (var i = 0; i < (compact ? 16 : 34); i++) {
       final phase = (time * 0.34 + i * 0.071) % 1.0;
       final side = i.isEven ? 1.0 : -1.0;
       final start = Offset(
@@ -400,7 +419,7 @@ class _CinematicBackdropPainter extends CustomPainter {
           : (i % 3 == 0 ? const Color(0xFFFF9B54) : const Color(0xFFB9D9FF));
       canvas.drawCircle(point, fragmentRadius * 2.8, Paint()
         ..color = color.withValues(alpha: fade * 0.20)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, compact ? 2 : 3));
       canvas.drawCircle(point, fragmentRadius, Paint()
         ..color = color.withValues(alpha: fade));
     }
@@ -413,6 +432,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     double motion,
     double time, {
     required bool rear,
+    required bool compact,
   }) {
     final shift = motion * r * 0.025;
     final rect = oval.shift(Offset(shift, 0));
@@ -422,7 +442,7 @@ class _CinematicBackdropPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = const Color(0xFFFFA45F)
           .withValues(alpha: rear ? 0.30 : 0.38)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, compact ? 5 : 9);
     canvas.drawOval(rect, broad);
 
     final hot = Paint()
@@ -443,7 +463,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     canvas.drawOval(rect, hot);
 
     // Layered turbulent plasma bands create a thick, irregular luminous disc.
-    for (var band = 0; band < 7; band++) {
+    for (var band = 0; band < (compact ? 4 : 7); band++) {
       final bandRect = rect.deflate(r * (0.018 + band * 0.027));
       final phase = time * math.pi * 2 * (band.isEven ? 1.0 : -0.72) + band * math.pi * 0.72;
       final bandPaint = Paint()
@@ -460,7 +480,7 @@ class _CinematicBackdropPainter extends CustomPainter {
 
     // Thin, offset plasma filaments rotate at different rates to create
     // visible turbulent flow rather than a static glowing ring.
-    for (var filament = 0; filament < 11; filament++) {
+    for (var filament = 0; filament < (compact ? 6 : 11); filament++) {
       final inset = r * (0.10 + (filament % 4) * 0.055);
       final filamentRect = rect.deflate(inset);
       final phase = time * math.pi * 2 * (filament.isEven ? 1.0 : -0.63) + filament * 0.91;
