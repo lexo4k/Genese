@@ -303,7 +303,7 @@ button:hover{filter:brightness(1.18);border-color:#ff4055}#fullscreen{background
  const label=(x,fallback)=>x.name||x.lang||x.label||fallback;
  function audioLabel(track,index){
    const name=String(track.name||'').trim();
-   const generic=/^(audio|track|stream)[ _-]*[0-9]*\$/i.test(name);
+   const generic=/^(audio|track|stream)[ _-]*[0-9]*$/i.test(name);
    if(name&&!generic)return name;
    const lang=String(track.lang||'').toLowerCase().replaceAll('_','-');
    const names={'pt-br':'Português (Brasil)','pt-pt':'Português (Portugal)','pt':'Português',
@@ -320,7 +320,16 @@ button:hover{filter:brightness(1.18);border-color:#ff4055}#fullscreen{background
    const meta=(lang+' '+name).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
    if(/pt-pt|ptpt|portugal|european portuguese/.test(meta))return 0;
    if(/pt-br|ptbr|por-br|porbr|brazilian|brasil|brazil|portugues do brasil/.test(meta))return 300;
-   if(/(^|[\s_-])(pt|por|portuguese|portugues)([\s_-]|\$)/.test(meta))return 200;
+   if(/(^|[\\s_-])(pt|por|portuguese|portugues)([\\s_-]|$)/.test(meta))return 200;
+   return 0;
+ }
+ function subtitlePriority(track){
+   const lang=String(track.lang||track.language||'').trim().toLowerCase().replaceAll('_','-');
+   const name=String(track.name||track.label||'').trim().toLowerCase();
+   const meta=(lang+' '+name).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+   if(/pt-pt|ptpt|portugal|european portuguese/.test(meta))return 0;
+   if(/pt-br|ptbr|por-br|porbr|brazilian|brasil|brazil|portugues do brasil/.test(meta))return 300;
+   if(/(^|[\\s_-])(pt|por|portuguese|portugues)([\\s_-]|$)/.test(meta))return 200;
    return 0;
  }
  function setupTracks(){
@@ -334,6 +343,14 @@ button:hover{filter:brightness(1.18);border-color:#ff4055}#fullscreen{background
    if(preferred&&!userSelectedAudio){hls.audioTrack=preferred.index;audio.value=String(preferred.index);}
    subs.innerHTML='<option value="-1">Sem legenda</option>';
    hls.subtitleTracks.forEach((track,index)=>addOption(subs,index,label(track,'Legenda '+(index+1))));
+   // When Portuguese audio is unavailable, prefer Portuguese subtitles.
+   const preferredSubtitle=hls.subtitleTracks.map((track,index)=>({index,score:subtitlePriority(track)}))
+     .filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
+   if(!preferred&&!userSelectedAudio&&preferredSubtitle){
+     hls.subtitleDisplay=true;
+     hls.subtitleTrack=preferredSubtitle.index;
+     subs.value=String(preferredSubtitle.index);
+   }
  }
  quality.addEventListener('change',()=>{if(hls)hls.currentLevel=Number(quality.value);});
  audio.addEventListener('change',()=>{const index=Number(audio.value);userSelectedAudio=index>=0;try{if(hls&&index>=0&&index<hls.audioTracks.length)hls.audioTrack=index;else if(dash&&index>=0&&dashAudioTracks[index])dash.setCurrentTrack(dashAudioTracks[index]);}catch(_){status.textContent='Esta faixa de áudio não está disponível nesta transmissão.';}});
@@ -467,7 +484,7 @@ button:hover{filter:brightness(1.18);border-color:#ff4055}#fullscreen{background
  // rights-filtered progressive MP4. Do not feed that redirect to Hls.js as
  // if the response body were an HLS playlist: Hls.js then rejects the MP4.
  const parsedSource=new URL(source,window.location.href);
- const isFirstPartyProgressive=/^\/v1\/public\/(movie|tv)\/.+\/master\.m3u8\$/.test(parsedSource.pathname);
+ const isFirstPartyProgressive=/^\\/v1\\/public\\/(movie|tv)\\/.+\\/master\\.m3u8$/.test(parsedSource.pathname);
  const isHls=sourcePath.endsWith('.m3u8')&&!isFirstPartyProgressive;
  const isDash=sourcePath.endsWith('.mpd');
  if(isHls && window.Hls && Hls.isSupported()){
