@@ -15,6 +15,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<HomeRequested>(_onRequested);
     on<HomeSpotlightAdvanced>(_onSpotlightAdvanced);
     on<HomeSupplementaryCatalogsLoaded>(_onSupplementaryCatalogsLoaded);
+    on<HomeSecondaryRailsLoaded>(_onSecondaryRailsLoaded);
   }
 
   final TmdbRepository _repository;
@@ -27,42 +28,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final requestGeneration = ++_requestGeneration;
     emit(state.copyWith(status: HomeStatus.loading));
 
-    // Recent Brazilian films and series, in every language. The remaining
-    // discovery rails keep the global catalogue available.
     final now = DateTime.now();
     final latestBrazilian = MediaFilter(
       country: 'BR',
-      // Early in the year the current year alone is too thin to fill a row.
       yearFrom: now.month <= 3 ? now.year - 1 : now.year,
       yearTo: now.year,
     );
 
     try {
-      // Keep the primary feed authoritative, but isolate every secondary
-      // rail. A single failed "upcoming" or regional request must not blank
-      // the entire home screen.
-      final trendingFuture = _repository.trending(page: 1);
-      final secondaryFuture = Future.wait([
-        _safePage(_repository.releasedMovies(page: 1)), 
-        _safePage(_repository.series(SeriesFeed.popular, page: 1)), 
-        _safePage(_repository.movies(MovieFeed.topRated, page: 1)), 
-        _safePage(_repository.series(SeriesFeed.onTheAir, page: 1)), 
-        _safePage(_repository.upcomingMovies(page: 1)), 
-        _safePage(_repository.discover(MediaType.movie, page: 1, filter: latestBrazilian)), 
-        _safePage(_repository.discover(MediaType.tv, page: 1, filter: latestBrazilian)), 
-      ]);
-      final trending = (await trendingFuture).items;
-      final results = await secondaryFuture;
-      final today = DateTime(now.year, now.month, now.day);
-      final releasedMovies = results[0].items.where((item) {
-        final date = item.releaseDate;
-        return date != null && !date.isAfter(today);
-      }).toList();
-      final futureMovies = results[4].items.where((item) {
-        final date = item.releaseDate;
-        return date != null && date.isAfter(today);
-      }).toList();
-
+      // The trending feed is the first meaningful screen. Do not wait for
+      // seven secondary TMDB rails or the optional media-origin catalogs.
+      final trending = (await _repository.trending(page: 1)).items;
       if (emit.isDone) return;
 
       emit(
@@ -74,48 +50,111 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               .toList(),
           rails: [
             HomeRail(title: 'Em alta nesta semana', items: trending),
-            ..._railIfAny(
-              'Cinema brasileiro recente',
-              results[5].items,
-              seeAll: latestBrazilian.browseLocation(MediaType.movie),
-            ),
-            ..._railIfAny(
-              'Séries brasileiras recentes',
-              results[6].items,
-              seeAll: latestBrazilian.browseLocation(MediaType.tv),
-            ),
-            HomeRail(
-              title: 'Filmes já lançados',
-              items: releasedMovies,
-              seeAll: '/movies',
-            ),
-            HomeRail(
-              title: 'Séries populares',
-              items: results[1].items,
-              seeAll: '/series',
-            ),
-            HomeRail(
-              title: 'Filmes mais bem avaliados',
-              items: results[2].items,
-              seeAll: const MediaFilter(
-                sort: SortOption.rated,
-              ).browseLocation(MediaType.movie),
-            ),
-            HomeRail(title: 'No ar', items: results[3].items),
-            HomeRail(
-              title: 'Próximas estreias',
-              items: futureMovies,
-              seeAll: '/movies',
-            ),
           ],
         ),
       );
-      // Optional catalogs are fetched after the main feed is already visible.
+
+      // Enrich the home screen in parallel after the first feed is visible.
+      unawaited(_loadSecondaryRails(
+        requestGeneration,
+        now,
+        latestBrazilian,
+      ));
       unawaited(_loadSupplementaryCatalogs(requestGeneration));
     } on Object catch (error) {
       if (emit.isDone) return;
-      emit(state.copyWith(status: HomeStatus.failure, error: ApiException.from(error).message));
+      emit(state.copyWith(
+        status: HomeStatus.failure,
+        error: ApiException.from(error).message,
+      ));
     }
+  }
+
+  Future<void> _loadSecondaryRails(
+    int requestGeneration,
+    DateTime now,
+    MediaFilter latestBrazilian,
+  ) async {
+    final results = await Future.wait<MediaPage>([
+      _safePage(_repository.releasedMovies(page: 1)),
+      _safePage(_repository.series(SeriesFeed.popular, page: 1)),
+      _safePage(_repository.movies(MovieFeed.topRated, page: 1)),
+      _safePage(_repository.series(SeriesFeed.onTheAir, page: 1)),
+      _safePage(_repository.upcomingMovies(page: 1)),
+      _safePage(_repository.discover(
+        MediaType.movie,
+        page: 1,
+        filter: latestBrazilian,
+      )),
+      _safePage(_repository.discover(
+        MediaType.tv,
+        page: 1,
+        filter: latestBrazilian,
+      )),
+    ]);
+
+    if (isClosed || requestGeneration != _requestGeneration) return;
+
+    final today = DateTime(now.year, now.month, now.day);
+    final releasedMovies = results[0].items.where((item) {
+      final date = item.releaseDate;
+      return date != null && !date.isAfter(today);
+    }).toList();
+    final futureMovies = results[4].items.where((item) {
+      final date = item.releaseDate;
+      return date != null && date.isAfter(today);
+    }).toList();
+
+    final rails = <HomeRail>[
+      ..._railIfAny(
+        'Cinema brasileiro recente',
+        results[5].items,
+        seeAll: latestBrazilian.browseLocation(MediaType.movie),
+      ),
+      ..._railIfAny(
+        'Séries brasileiras recentes',
+        results[6].items,
+        seeAll: latestBrazilian.browseLocation(MediaType.tv),
+      ),
+      HomeRail(
+        title: 'Filmes já lançados',
+        items: releasedMovies,
+        seeAll: '/movies',
+      ),
+      HomeRail(
+        title: 'Séries populares',
+        items: results[1].items,
+        seeAll: '/series',
+      ),
+      HomeRail(
+        title: 'Filmes mais bem avaliados',
+        items: results[2].items,
+        seeAll: const MediaFilter(
+          sort: SortOption.rated,
+        ).browseLocation(MediaType.movie),
+      ),
+      HomeRail(title: 'No ar', items: results[3].items),
+      HomeRail(
+        title: 'Próximas estreias',
+        items: futureMovies,
+        seeAll: '/movies',
+      ),
+    ];
+    add(HomeSecondaryRailsLoaded(
+      requestGeneration: requestGeneration,
+      rails: rails,
+    ));
+  }
+
+  void _onSecondaryRailsLoaded(
+    HomeSecondaryRailsLoaded event,
+    Emitter<HomeState> emit,
+  ) {
+    if (event.requestGeneration != _requestGeneration ||
+        state.status != HomeStatus.ready) {
+      return;
+    }
+    emit(state.copyWith(rails: [...state.rails, ...event.rails]));
   }
 
   Future<void> _loadSupplementaryCatalogs(int requestGeneration) async {
