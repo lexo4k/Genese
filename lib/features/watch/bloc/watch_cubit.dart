@@ -275,14 +275,16 @@ class WatchCubit extends Cubit<WatchState> {
 
     final partnerSources = partnerResults[0];
     final audioSources = partnerResults[1];
-    final sources = [...state.sources]
-      ..addAll(partnerSources.where(
+    final sources = [
+      ...state.sources,
+      ...partnerSources.where(
         (candidate) => !state.sources.any((item) => item.id == candidate.id),
-      ))
-      ..addAll(audioSources.where(
+      ),
+      ...audioSources.where(
         (candidate) => !state.sources.any((item) => item.id == candidate.id) &&
             !partnerSources.any((item) => item.id == candidate.id),
-      ));
+      ),
+    ];
 
     if (sources.length > state.sources.length) {
       final current = state.activeSource;
