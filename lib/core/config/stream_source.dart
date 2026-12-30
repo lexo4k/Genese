@@ -143,33 +143,10 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // Restore the provider embeds that were present in the earlier working
-    // TelaViva build. The former MyEmbed host is retired and is intentionally
-    // excluded; BingeAPI, StreamBetter and VidRift remain selectable fallbacks.
-    final sources = <StreamSource>[
-      const StreamSource(
-        id: 'bingeapi',
-        name: 'BingeAPI',
-        movieTemplate: 'https://bingeapi.st/embed/movie/{id}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
-        tvTemplate: 'https://bingeapi.st/embed/tv/{id}/{season}/{episode}?color=e50914&bg=0b0b0b&sub_lang=pob&sub_os=1&right_click=0',
-      ),
-      const StreamSource(
-        id: 'streambetter',
-        name: 'StreamBetter',
-        movieTemplate: 'https://streambetter.homes/filme/{id}?fonte=dublado',
-        tvTemplate: 'https://streambetter.homes/serie/{id}/{season}/{episode}?fonte=dublado',
-        channelTemplate: 'https://streambetter.homes/canal/{name}',
-        gameTemplate: 'https://streambetter.homes/jogo/{name}',
-        eventTemplate: 'https://streambetter.homes/evento/{slug}',
-      ),
-      const StreamSource(
-        id: 'vidrift',
-        name: 'VidRift · Alternativo',
-        movieTemplate: 'https://embed.vidrift.net/embed/movie/{id}?brandColor=e50914&exit=1',
-        tvTemplate: 'https://embed.vidrift.net/embed/tv/{id}/{season}/{episode}?brandColor=e50914&exit=1',
-      ),
-    ];
-    final ids = <String>{'bingeapi', 'streambetter', 'vidrift'};
+    // Only configured or first-party sources are enabled by default.
+    // Unverified provider embeds are not silently inserted into playback.
+    final sources = <StreamSource>[];
+    final ids = <String>{};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
