@@ -16,3 +16,24 @@ final class HomeRequested extends HomeEvent {
 final class HomeSpotlightAdvanced extends HomeEvent {
   const HomeSpotlightAdvanced();
 }
+
+ 
+/// Results from optional catalogs, applied after the main home feed is ready.
+final class HomeSupplementaryCatalogsLoaded extends HomeEvent {
+  const HomeSupplementaryCatalogsLoaded({
+    required this.requestGeneration,
+    required this.publicDomainItems,
+    required this.partnerItems,
+  });
+
+  final int requestGeneration;
+  final List<MediaItem> publicDomainItems;
+  final List<MediaItem> partnerItems;
+
+  @override
+  List<Object?> get props => [
+        requestGeneration,
+        publicDomainItems,
+        partnerItems,
+      ];
+}
