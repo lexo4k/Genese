@@ -5,6 +5,7 @@
 /// providers and all other external pages remain sandboxed.
 const _providersRequiringUnsandboxedIframe = <String>{
   'streambetter.me',
+  'streambetter.homes',
   'bingeapi.st',
   'vidrift.in',
   'vidrift.net',
