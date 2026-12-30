@@ -43,6 +43,13 @@ class MediaPage {
 bool isPubliclyPlayableCatalogEntry(Map<String, dynamic> item) =>
     item['playableInPublicPlayer'] == true || item['businessModel'] == null;
 
+/// Local assets are served from the first-party HLS origin. Partner assets
+/// must use the provider-specific route so their MP4/DASH/WebM format is kept.
+bool isFirstPartyMediaCatalogEntry(Map<String, dynamic> item) =>
+    item['provider'] == null &&
+    item['businessModel'] == null &&
+    isPubliclyPlayableCatalogEntry(item);
+
 /// Everything TelaViva asks of TMDB.
 String partnerPlaybackMasterFilename(Object? rawFormat) {
   final format = rawFormat is String ? rawFormat.trim().toLowerCase() : 'hls';
@@ -224,7 +231,9 @@ class TmdbRepository {
         }
         // /v1/catalog already rights-filters first-party assets.
         // Public-domain and AVOD/FVOD assets explicitly flag player eligibility.
-        return isPubliclyPlayableCatalogEntry(item);
+        // Partner catalog items must use their format-specific /sources route.
+        // Only locally ingested HLS assets belong on the first-party origin route.
+        return isFirstPartyMediaCatalogEntry(item);
       });
     } on Object {
       return false;
