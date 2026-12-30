@@ -9,6 +9,11 @@ void main() {
           PlaybackAddressKind.providerPage);
       expect(WebEmbed.classify('https://player.streambetter.me/filme/350'),
           PlaybackAddressKind.providerPage);
+      expect(WebEmbed.classify('https://streambetter.homes/filme/350'),
+          PlaybackAddressKind.providerPage);
+      expect(WebEmbed.classify('https://player.streambetter.homes/serie/1416/1/1'),
+          PlaybackAddressKind.providerPage);
+      expect(WebEmbed.isSupportedProviderEmbed('https://player.streambetter.homes/filme/350'), isTrue);
     });
 
     test('recognizes BingeAPI host and subdomains as provider pages', () {
@@ -36,6 +41,8 @@ void main() {
         'https://myembed.biz/embed/123',
         'https://streambetter.me/filme/350',
         'https://player.streambetter.me/filme/350',
+        'https://streambetter.homes/filme/350',
+        'https://player.streambetter.homes/filme/350',
         'https://bingeapi.st/embed/movie/27205',
         'https://embed.bingeapi.st/embed/movie/27205',
         'https://vidrift.in/embed/movie/27205',
@@ -53,6 +60,8 @@ void main() {
       for (final url in [
         'https://streambetter.me/filme/350',
         'https://player.streambetter.me/filme/350',
+        'https://streambetter.homes/filme/350',
+        'https://player.streambetter.homes/filme/350',
         'https://bingeapi.st/embed/movie/27205',
         'https://vidrift.in/embed/movie/27205',
         'https://embed.vidrift.net/embed/movie/27205',
