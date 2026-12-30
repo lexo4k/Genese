@@ -47,7 +47,8 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 700;
+    final compact = MediaQuery.sizeOf(context).width < 700 ||
+        defaultTargetPlatform == TargetPlatform.android;
     return RepaintBoundary(
       child: CustomPaint(
         painter: _CinematicBackdropPainter(_flow, compact: compact),
