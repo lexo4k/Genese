@@ -38,6 +38,12 @@ class MediaPage {
   bool get hasMore => page < totalPages;
 }
 
+/// Whether a catalog item may be opened in TelaViva's public player.
+/// First-party assets omit businessModel; public-domain and AVOD/FVOD items
+/// must explicitly carry playableInPublicPlayer=true.
+bool isPubliclyPlayableCatalogEntry(Map<String, dynamic> item) =>
+    item['playableInPublicPlayer'] == true || item['businessModel'] == null;
+
 /// Everything TelaViva asks of TMDB.
 class TmdbRepository {
   TmdbRepository({TmdbClient? client})
@@ -208,8 +214,8 @@ class TmdbRepository {
           return false;
         }
         // /v1/catalog already rights-filters first-party assets.
-        // Partner entries explicitly flag public-player eligibility.
-        return item['businessModel'] == null;
+        // Public-domain and AVOD/FVOD assets explicitly flag player eligibility.
+        return isPubliclyPlayableCatalogEntry(item);
       });
     } on Object {
       return false;
