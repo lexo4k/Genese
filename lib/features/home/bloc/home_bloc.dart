@@ -13,14 +13,17 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   HomeBloc({required this._repository}) : super(const HomeState()) {
     on<HomeRequested>(_onRequested);
     on<HomeSpotlightAdvanced>(_onSpotlightAdvanced);
+    on<HomeSupplementaryCatalogsLoaded>(_onSupplementaryCatalogsLoaded);
   }
 
   final TmdbRepository _repository;
+  int _requestGeneration = 0;
 
   Future<void> _onRequested(
     HomeRequested event,
     Emitter<HomeState> emit,
   ) async {
+    final requestGeneration = ++_requestGeneration;
     emit(state.copyWith(status: HomeStatus.loading));
 
     // Recent Brazilian films and series, in every language. The remaining
@@ -59,25 +62,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         return date != null && date.isAfter(today);
       }).toList();
 
-      var publicDomainItems = <MediaItem>[];
-      try {
-        publicDomainItems = await _repository
-            .publicDomainClassics()
-            .timeout(const Duration(seconds: 9));
-      } on Object {
-        // A falha de um catálogo aberto não pode derrubar a página inicial.
-      }
-
-      var partnerItems = <MediaItem>[];
-      try {
-        // Partner entries are shown only when the backend actually returns
-        // them. A market listing or TMDB metadata is not proof of playback.
-        partnerItems = await _repository
-            .partnerCatalog()
-            .timeout(const Duration(seconds: 8));
-      } on Object {
-        // Missing, slow or offline partner catalog must not break the home page.
-      }
       if (emit.isDone) return;
 
       emit(
@@ -88,13 +72,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               .take(6)
               .toList(),
           rails: [
-            if (partnerItems.isNotEmpty)
-              HomeRail(title: 'Filmes para assistir · TelaViva', items: partnerItems),
-            if (publicDomainItems.isNotEmpty)
-              HomeRail(
-                title: 'Clássicos de domínio público',
-                items: publicDomainItems,
-              ),
             HomeRail(title: 'Em alta nesta semana', items: trending),
             ..._railIfAny(
               'Cinema brasileiro recente',
@@ -132,9 +109,75 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           ],
         ),
       );
+      // Optional catalogs are fetched after the main feed is already visible.
+      unawaited(_loadSupplementaryCatalogs(requestGeneration));
     } on Object catch (error) {
       if (emit.isDone) return;
       emit(state.copyWith(status: HomeStatus.failure, error: ApiException.from(error).message));
+    }
+  }
+
+  Future<void> _loadSupplementaryCatalogs(int requestGeneration) async {
+    final catalogs = await Future.wait<List<MediaItem>>([
+      _safeItems(
+        _repository.publicDomainClassics(),
+        const Duration(seconds: 9),
+      ),
+      _safeItems(
+        _repository.partnerCatalog(),
+        const Duration(seconds: 8),
+      ),
+    ]);
+    if (isClosed ||
+        requestGeneration != _requestGeneration ||
+        (catalogs[0].isEmpty && catalogs[1].isEmpty)) {
+      return;
+    }
+    add(HomeSupplementaryCatalogsLoaded(
+      requestGeneration: requestGeneration,
+      publicDomainItems: catalogs[0],
+      partnerItems: catalogs[1],
+    ));
+  }
+
+  void _onSupplementaryCatalogsLoaded(
+    HomeSupplementaryCatalogsLoaded event,
+    Emitter<HomeState> emit,
+  ) {
+    if (event.requestGeneration != _requestGeneration ||
+        state.status != HomeStatus.ready) {
+      return;
+    }
+    final rails = List<HomeRail>.of(state.rails);
+    if (event.partnerItems.isNotEmpty) {
+      rails.insert(
+        0,
+        HomeRail(
+          title: 'Filmes para assistir · TelaViva',
+          items: event.partnerItems,
+        ),
+      );
+    }
+    if (event.publicDomainItems.isNotEmpty) {
+      rails.insert(
+        event.partnerItems.isNotEmpty ? 1 : 0,
+        HomeRail(
+          title: 'Clássicos de domínio público',
+          items: event.publicDomainItems,
+        ),
+      );
+    }
+    emit(state.copyWith(rails: rails));
+  }
+
+  static Future<List<MediaItem>> _safeItems(
+    Future<List<MediaItem>> request,
+    Duration timeout,
+  ) async {
+    try {
+      return await request.timeout(timeout);
+    } on Object {
+      return const [];
     }
   }
 
