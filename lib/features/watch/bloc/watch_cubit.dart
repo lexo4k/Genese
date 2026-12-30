@@ -345,6 +345,7 @@ class WatchCubit extends Cubit<WatchState> {
     final shouldSelectOrigin = !_hasManualSourceSelection &&
         (canAutoSelect?.call() ?? true) &&
         (current == null ||
+            current.isProviderEmbed ||
             _failedSourceIds.contains(current.id) ||
             state.sourcesExhausted);
     emit(state.copyWith(
