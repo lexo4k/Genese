@@ -3,8 +3,6 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:telaviva/core/config/app_config.dart';
 import 'package:telaviva/core/config/stream_source.dart';
-import 'package:telaviva/data/repositories/external_catalog_repository.dart';
-
 import 'package:telaviva/core/network/tmdb_client.dart';
 import 'package:telaviva/data/models/discovery_refs.dart';
 import 'package:telaviva/data/models/genre.dart';
@@ -13,30 +11,7 @@ import 'package:telaviva/data/models/media_filter.dart';
 import 'package:telaviva/data/models/media_item.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/data/models/person_ref.dart';
-import 'package:telaviva/data/models/season.dart';
-
-/// One page of results plus enough context to ask for the next one.
-class MediaPage {
-  const MediaPage({
-    required this.items,
-    required this.page,
-    required this.totalPages,
-    this.totalResults = 0,
-  });
-
-  const MediaPage.empty()
-    : items = const [],
-      page = 0,
-      totalPages = 0,
-      totalResults = 0;
-
-  final List<MediaItem> items;
-  final int page;
-  final int totalPages;
-  final int totalResults;
-
-  bool get hasMore => page < totalPages;
-}
+import 'package:telaviva/data/repositories/external_catalog_repository.dart';
 
 /// Whether a catalog item may be opened in TelaViva's public player.
 /// First-party assets omit businessModel; public-domain and AVOD/FVOD items
@@ -394,8 +369,8 @@ class TmdbRepository {
         if (tmdbId is! int || tmdbId <= 0 || kind != 'movie') {
           continue;
         }
-        final type = MediaType.movie;
-        final key = type.wire + '/' + tmdbId.toString();
+        const type = MediaType.movie;
+        final key = '${type.wire}/$tmdbId';
         if (!seen.add(key)) continue;
         final title = raw['title'];
         if (title is! String || title.trim().isEmpty) continue;
