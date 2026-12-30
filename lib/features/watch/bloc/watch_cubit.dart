@@ -304,17 +304,16 @@ class WatchCubit extends Cubit<WatchState> {
       final partnerIndex = sources.indexWhere(
         (item) => item.id.startsWith('partner-'),
       );
-      // Discovery may add better candidates, but must never interrupt a
-      // source that is already selected and playing. Promote automatically
-      // only before a source exists or after the current source has failed.
+      // Prefer a rights-cleared partner source over an iframe whose playback
+      // state cannot be observed. A user-selected source is never overridden.
+      final preferredIndex =
+          dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
       final shouldSelect = !_hasManualSourceSelection &&
           (canAutoSelect?.call() ?? true) &&
           (state.sourcesExhausted ||
               current == null ||
               _failedSourceIds.contains(current.id) ||
               (current.isProviderEmbed && preferredIndex >= 0));
-      final preferredIndex =
-          dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
       final retainedIndex = current == null
           ? state.sourceIndex
           : sources.indexWhere((item) => item.id == current.id);
