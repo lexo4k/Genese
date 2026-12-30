@@ -38,7 +38,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     try {
       // The trending feed is the first meaningful screen. Do not wait for
       // seven secondary TMDB rails or the optional media-origin catalogs.
-      final trending = (await _repository.trending(page: 1)).items;
+      final trending = (await _repository.trending()).items;
       if (emit.isDone) return;
 
       emit(
@@ -76,14 +76,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     MediaFilter latestBrazilian,
   ) async {
     final results = await Future.wait<MediaPage>([
-      _safePage(_repository.releasedMovies(page: 1)),
-      _safePage(_repository.series(SeriesFeed.popular, page: 1)),
-      _safePage(_repository.movies(MovieFeed.topRated, page: 1)),
-      _safePage(_repository.series(SeriesFeed.onTheAir, page: 1)),
-      _safePage(_repository.upcomingMovies(page: 1)),
+      _safePage(_repository.releasedMovies()),
+      _safePage(_repository.series(SeriesFeed.popular)),
+      _safePage(_repository.movies(MovieFeed.topRated)),
+      _safePage(_repository.series(SeriesFeed.onTheAir)),
+      _safePage(_repository.upcomingMovies()),
       _safePage(_repository.discover(
         MediaType.movie,
-        page: 1,
         filter: latestBrazilian,
       )),
       _safePage(_repository.discover(
@@ -160,11 +159,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   Future<void> _loadSupplementaryCatalogs(int requestGeneration) async {
     final catalogs = await Future.wait<List<MediaItem>>([
       _safeItems(
-        () => _repository.publicDomainClassics(),
+        _repository.publicDomainClassics,
         const Duration(seconds: 9),
       ),
       _safeItems(
-        () => _repository.partnerCatalog(),
+        _repository.partnerCatalog,
         const Duration(seconds: 8),
       ),
     ]);
