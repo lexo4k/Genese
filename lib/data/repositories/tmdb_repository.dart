@@ -44,6 +44,16 @@ bool isPubliclyPlayableCatalogEntry(Map<String, dynamic> item) =>
     item['playableInPublicPlayer'] == true || item['businessModel'] == null;
 
 /// Everything TelaViva asks of TMDB.
+String partnerPlaybackMasterFilename(Object? rawFormat) {
+  final format = rawFormat is String ? rawFormat.trim().toLowerCase() : 'hls';
+  return switch (format) {
+    'mp4' => 'master.mp4',
+    'dash' => 'master.mpd',
+    'webm' => 'master.webm',
+    _ => 'master.m3u8',
+  };
+}
+
 class TmdbRepository {
   TmdbRepository({TmdbClient? client})
       : _client = client ?? TmdbClient() {
@@ -260,9 +270,10 @@ class TmdbRepository {
         final sourceId = 'partner-$provider-$id';
         if (!seen.add(sourceId)) continue;
         final encodedId = Uri.encodeComponent(id);
+        final masterFile = partnerPlaybackMasterFilename(raw['format']);
         final playbackPath = type == MediaType.movie
-            ? '/v1/public/movie/$tmdbId/sources/$encodedId/master.m3u8'
-            : '/v1/public/tv/$tmdbId/$season/$episode/sources/$encodedId/master.m3u8';
+            ? '/v1/public/movie/$tmdbId/sources/$encodedId/$masterFile'
+            : '/v1/public/tv/$tmdbId/$season/$episode/sources/$encodedId/$masterFile';
         const knownLabels = {
           'vip_play': 'VIP Play',
           'vipplay': 'VIP Play',
