@@ -3,6 +3,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:telaviva/data/models/media_type.dart';
 import 'package:telaviva/data/repositories/tmdb_repository.dart';
 import 'package:telaviva/core/network/tmdb_client.dart';
+import 'package:telaviva/core/config/stream_source.dart';
 
 class _MockTmdbClient extends Mock implements TmdbClient {}
 
@@ -17,6 +18,14 @@ void main() {
   setUp(() {
     client = _MockTmdbClient();
     repository = TmdbRepository(client: client);
+  });
+
+  test('restores the three available provider embeds and excludes retired MyEmbed', () {
+    final ids = StreamSources.all.map((source) => source.id).toSet();
+    expect(ids, containsAll(['bingeapi', 'streambetter', 'vidrift', 'telaviva-origin']));
+    expect(ids, isNot(contains('myembed')));
+    final streamBetter = StreamSources.all.firstWhere((source) => source.id == 'streambetter');
+    expect(streamBetter.movieUrl(550), 'https://streambetter.homes/filme/550?fonte=dublado');
   });
 
   test('partner playback URLs preserve the provider media format', () {
