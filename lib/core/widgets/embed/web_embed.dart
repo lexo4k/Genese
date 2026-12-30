@@ -72,7 +72,7 @@ class WebEmbed extends StatelessWidget {
 
   static bool isSupportedProviderEmbed(String value) {
     final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
-    const allowed = {'streambetter.me', 'streambetter.homes', 'bingeapi.st', 'vidrift.in', 'vidrift.net'};
+    const allowed = {'myembed.biz', 'streambetter.me', 'streambetter.homes', 'bingeapi.st', 'vidrift.in', 'vidrift.net'};
     return allowed.any((domain) => host == domain || host.endsWith('.$domain'));
   }
 
