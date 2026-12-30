@@ -83,6 +83,21 @@ void main() {
       }
     });
 
+    test('treats first-party master.m3u8 redirects as progressive MP4 media', () {
+      expect(
+        WebEmbed.classify('https://telaviva-media-source.onrender.com/v1/public/movie/961/master.m3u8'),
+        PlaybackAddressKind.progressive,
+      );
+      expect(
+        WebEmbed.classify('https://telaviva-media-source.onrender.com/v1/public/movie/961/sources/public-domain-the-general-1926/master.m3u8'),
+        PlaybackAddressKind.progressive,
+      );
+      expect(
+        WebEmbed.classify('https://cdn.example.com/video/master.m3u8'),
+        PlaybackAddressKind.hls,
+      );
+    });
+
     test('keeps direct HLS and MP4 URLs on the direct media route', () {
       expect(WebEmbed.classify('https://cdn.example.com/video/master.m3u8'),
           PlaybackAddressKind.hls);
