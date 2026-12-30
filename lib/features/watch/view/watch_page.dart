@@ -392,7 +392,7 @@ class _PlayerBar extends StatelessWidget {
                           detail.year,
                           switch (state.kind) {
                             PlaybackKind.source =>
-                              'Player ${state.sourceIndex + 1}',
+                              state.activeSource?.name ?? 'Fonte de vídeo',
                             PlaybackKind.trailer => 'YouTube · Trailer',
                             PlaybackKind.nothing => 'Nada para reproduzir',
                           },
@@ -780,13 +780,13 @@ class _PlaybackSwitcher extends StatelessWidget {
       children: [
         for (var i = 0; i < state.sources.length; i++)
           _PlaybackChip(
-            label: 'Player ${i + 1}',
+            label: state.sources[i].name,
             icon: Icons.play_arrow_rounded,
             selected: onSource && i == state.sourceIndex,
             isDefault: state.sources[i].id == defaultSourceId,
             status: state.failedSourceIds.contains(state.sources[i].id)
                 ? 'Falhou'
-                : (onSource && i == state.sourceIndex ? 'Selecionada' : 'Não testada'),
+                : (onSource && i == state.sourceIndex ? 'Ativa' : null),
             onTap: () => cubit.selectSource(i),
           ),
         if (state.hasTrailer)
@@ -861,12 +861,17 @@ class _PlaybackChip extends StatelessWidget {
                     color: selected ? AppColors.ink : AppColors.screenDim,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: AppTypography.bodyStyle(
-                      size: 13,
-                      weight: 600,
-                      color: foreground,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodyStyle(
+                        size: 13,
+                        weight: 600,
+                        color: foreground,
+                      ),
                     ),
                   ),
                   if (status != null) ...[

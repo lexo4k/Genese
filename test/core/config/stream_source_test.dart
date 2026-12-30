@@ -153,11 +153,11 @@ void main() {
       );
     });
 
-    test('does not ship third-party embed pages as default playback sources', () {
+    test('does not ship unverified third-party embeds as default playback sources', () {
       final ids = StreamSources.all.map((item) => item.id).toSet();
 
       expect(ids, contains('telaviva-origin'));
-      expect(ids.intersection({'myembed', 'bingeapi', 'streambetter'}), isEmpty);
+      expect(ids.intersection({'myembed', 'bingeapi', 'streambetter', 'vidrift'}), isEmpty);
     });
   });
 }

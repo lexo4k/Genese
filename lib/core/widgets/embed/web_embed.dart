@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:telaviva/core/config/app_config.dart';
 import 'package:telaviva/core/widgets/embed/tela_viva_player.dart';
 import 'package:telaviva/core/widgets/embed/web_embed_stub.dart'
     if (dart.library.js_interop) 'package:telaviva/core/widgets/embed/web_embed_web.dart'
@@ -42,6 +43,12 @@ class WebEmbed extends StatelessWidget {
     if (scheme != 'http' && scheme != 'https') return PlaybackAddressKind.unsupportedProtocol;
     final host = uri.host.toLowerCase();
     final path = uri.path.toLowerCase();
+    final mediaOrigin = Uri.tryParse(AppConfig.mediaSourceBaseUrl);
+    final isFirstPartyProgressiveRedirect = mediaOrigin?.host.toLowerCase() == host &&
+        (path.startsWith('/v1/public/movie/') || path.startsWith('/v1/public/tv/')) &&
+        path.endsWith('/master.m3u8');
+    // The media API's master.m3u8 compatibility route redirects to MP4.
+    if (isFirstPartyProgressiveRedirect) return PlaybackAddressKind.progressive;
     if (path.endsWith('.m3u8')) return PlaybackAddressKind.hls;
     if (path.endsWith('.mpd')) return PlaybackAddressKind.dash;
     if (const ['.mp4','.m4v','.webm','.mov','.mkv','.avi','.ts','.m4s',
@@ -55,7 +62,7 @@ class WebEmbed extends StatelessWidget {
     // These integrations return provider-owned player pages rather than raw
     // media URLs. Route them to the contained embed surface; never pass them
     // to the direct-media engine as if they were HLS/MP4 streams.
-    const providerHosts = {'myembed.biz','playerflix.ink','streambetter.me',
+    const providerHosts = {'myembed.biz','playerflix.ink','streambetter.me','streambetter.homes',
       'bingeapi.st','vidrift.in','vidrift.net','pluto.tv','plex.tv','play.mercadolivre.com.br',
       'globoplay.globo.com','telabrasil.cultura.gov.br','libreflix.org'};
     final knownProviderHost = providerHosts.any((domain)=>host==domain||host.endsWith('.$domain'));
@@ -65,7 +72,7 @@ class WebEmbed extends StatelessWidget {
 
   static bool isSupportedProviderEmbed(String value) {
     final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
-    const allowed = {'myembed.biz', 'streambetter.me', 'bingeapi.st', 'vidrift.in', 'vidrift.net'};
+    const allowed = {'streambetter.me', 'streambetter.homes', 'bingeapi.st', 'vidrift.in', 'vidrift.net'};
     return allowed.any((domain) => host == domain || host.endsWith('.$domain'));
   }
 

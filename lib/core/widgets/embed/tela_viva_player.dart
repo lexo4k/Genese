@@ -660,22 +660,27 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                       customBorder: const CircleBorder(),
                       onTap: _player.playOrPause,
                       child: Ink(
-                        width: 76,
-                        height: 76,
+                        width: 86,
+                        height: 86,
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .48),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: .28),
-                            width: 1,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFFFF354B), Color(0xFFC80F27)],
                           ),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white.withValues(alpha: .82), width: 1.4),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x66E50920), blurRadius: 28, spreadRadius: 5),
+                            BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8)),
+                          ],
                         ),
                         child: Icon(
                           isPlaying
                               ? Icons.pause_rounded
                               : Icons.play_arrow_rounded,
                           color: Colors.white,
-                          size: 46,
+                          size: 52,
                         ),
                       ),
                     ),
@@ -726,7 +731,13 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                 child: IconButton(
                   tooltip: 'Tela cheia',
                   onPressed: _openFullscreen,
-                  icon: const Icon(Icons.fullscreen_rounded, color: Colors.white),
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0xDD17191D),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(50, 50),
+                    side: BorderSide(color: Colors.white.withValues(alpha: .36)),
+                  ),
+                  icon: const Icon(Icons.fullscreen_rounded, color: Colors.white, size: 28),
                 ),
               ),
             ),
@@ -742,8 +753,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.black.withValues(alpha: 0), Colors.black.withValues(alpha: .82)],
+                    colors: [Colors.black.withValues(alpha: .10), Colors.black.withValues(alpha: .94)],
                   ),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.white.withValues(alpha: .12)),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.only(top: 16, bottom: 4),
@@ -770,8 +783,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                                     onChanged: duration == Duration.zero
                                         ? null
                                         : (next) => _player.seek(Duration(milliseconds: next.round())),
-                                    activeColor: Colors.white,
+                                    activeColor: const Color(0xFFFF354B),
                                     inactiveColor: Colors.white38,
+                                    thumbColor: const Color(0xFFFF354B),
                                   ),
                                   Row(
                                     children: [
@@ -819,6 +833,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                           IconButton(
                             tooltip: 'Voltar 10 segundos',
                             color: Colors.white,
+                            style: IconButton.styleFrom(backgroundColor: const Color(0xCC202329), minimumSize: const Size(48, 48), side: BorderSide(color: Colors.white.withValues(alpha: .26))),
                             onPressed: () {
                               final target = math.max(
                                 0,
@@ -833,8 +848,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                             initialData: _player.state.playing,
                             builder: (context, snapshot) => IconButton(
                               tooltip: (snapshot.data ?? false) ? 'Pausar' : 'Reproduzir',
-                              iconSize: 42,
+                              iconSize: 46,
                               color: Colors.white,
+                              style: IconButton.styleFrom(backgroundColor: const Color(0xFFE50920), foregroundColor: Colors.white, minimumSize: const Size(58, 52), side: const BorderSide(color: Color(0xFFFF6474))),
                               onPressed: _player.playOrPause,
                               icon: Icon((snapshot.data ?? false)
                                   ? Icons.pause_circle_filled
@@ -843,13 +859,15 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                           ),
                           IconButton(
                             tooltip: 'Bloquear toques',
-                            color: Colors.white70,
+                            color: Colors.white,
+                            style: IconButton.styleFrom(backgroundColor: const Color(0xCC202329), minimumSize: const Size(48, 48), side: BorderSide(color: Colors.white.withValues(alpha: .26))),
                             onPressed: () { _controlsTimer?.cancel(); setState(() { _touchLocked = true; _controlsVisible = false; }); },
                             icon: const Icon(Icons.lock_outline_rounded, size: 19),
                           ),
                           IconButton(
                             tooltip: 'Avançar 10 segundos',
                             color: Colors.white,
+                            style: IconButton.styleFrom(backgroundColor: const Color(0xCC202329), minimumSize: const Size(48, 48), side: BorderSide(color: Colors.white.withValues(alpha: .26))),
                             onPressed: () {
                               final duration = _player.state.duration.inMilliseconds;
                               final target = math.min(
