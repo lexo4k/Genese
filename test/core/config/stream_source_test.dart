@@ -153,11 +153,15 @@ void main() {
       );
     });
 
-    test('does not ship third-party embed pages as default playback sources', () {
-      final ids = StreamSources.all.map((item) => item.id).toSet();
+    test('restores available embeds while excluding the retired MyEmbed host', () {
+      final sources = StreamSources.all;
+      final ids = sources.map((item) => item.id).toSet();
 
-      expect(ids, contains('telaviva-origin'));
-      expect(ids.intersection({'myembed', 'bingeapi', 'streambetter'}), isEmpty);
+      expect(ids, containsAll(['telaviva-origin', 'bingeapi', 'streambetter', 'vidrift']));
+      expect(ids, isNot(contains('myembed')));
+      expect(sources.firstWhere((item) => item.id == 'bingeapi').isProviderEmbed, isTrue);
+      expect(sources.firstWhere((item) => item.id == 'streambetter').movieUrl(550),
+          'https://streambetter.homes/filme/550?fonte=dublado');
     });
   });
 }
