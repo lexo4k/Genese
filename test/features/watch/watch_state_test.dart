@@ -125,7 +125,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(cubit.state.activeSource?.id, 'partner-authorized');
 
-    cubit.selectSource(0);
+    cubit.selectSource(cubit.state.sources.indexWhere(
+      (source) => source.id == 'partner-authorized',
+    ));
     discovery.complete(const [library]);
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
