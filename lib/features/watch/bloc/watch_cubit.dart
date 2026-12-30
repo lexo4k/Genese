@@ -271,76 +271,76 @@ class WatchCubit extends Cubit<WatchState> {
         timeout: const Duration(seconds: 4),
       ),
     ]);
-      if (!isCurrentTitle()) return;
+    if (!isCurrentTitle()) return;
 
-      final partnerSources = partnerResults[0] as List<StreamSource>;
-      final audioSources = partnerResults[1] as List<StreamSource>;
-      final sources = [...state.sources];
-      sources.addAll(partnerSources.where(
-        (candidate) => !sources.any((item) => item.id == candidate.id),
-      ));
-      sources.addAll(audioSources.where(
-        (candidate) => !sources.any((item) => item.id == candidate.id),
-      ));
+    final partnerSources = partnerResults[0] as List<StreamSource>;
+    final audioSources = partnerResults[1] as List<StreamSource>;
+    final sources = [...state.sources];
+    sources.addAll(partnerSources.where(
+      (candidate) => !sources.any((item) => item.id == candidate.id),
+    ));
+    sources.addAll(audioSources.where(
+      (candidate) => !sources.any((item) => item.id == candidate.id),
+    ));
 
-      if (sources.length > state.sources.length) {
-        final current = state.activeSource;
-        final dubbedIndex = sources.indexWhere(
-          (item) => item.id == 'streambetter-audio-dublado',
-        );
-        final partnerIndex = sources.indexWhere(
-          (item) => item.id.startsWith('partner-'),
-        );
-        // Discovery may add better candidates, but must never interrupt a
-        // source that is already selected and playing. Promote automatically
-        // only before a source exists or after the current source has failed.
-        final shouldSelect = !_hasManualSourceSelection &&
-            (canAutoSelect?.call() ?? true) &&
-            (state.sourcesExhausted ||
-                current == null ||
-                _failedSourceIds.contains(current.id));
-        final preferredIndex =
-            dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
-        final retainedIndex = current == null
-            ? state.sourceIndex
-            : sources.indexWhere((item) => item.id == current.id);
-        emit(state.copyWith(
-          sources: sources,
-          sourceIndex: shouldSelect && preferredIndex >= 0
-              ? preferredIndex
-              : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
-          sourcesExhausted: false,
-        ));
-      }
-
-      // A verified origin is another candidate, not a reason to interrupt
-      // a healthy session. Keep the current source unless it has failed.
-      final available = await firstPartyFuture;
-      if (!isCurrentTitle() || !available) return;
-      final originSource = StreamSources.all
-          .where((source) => source.id == 'telaviva-origin')
-          .firstOrNull;
-      if (originSource == null ||
-          state.sources.any((item) => item.id == originSource.id)) {
-        return;
-      }
+    if (sources.length > state.sources.length) {
       final current = state.activeSource;
-      final merged = [originSource, ...state.sources];
+      final dubbedIndex = sources.indexWhere(
+        (item) => item.id == 'streambetter-audio-dublado',
+      );
+      final partnerIndex = sources.indexWhere(
+        (item) => item.id.startsWith('partner-'),
+      );
+      // Discovery may add better candidates, but must never interrupt a
+      // source that is already selected and playing. Promote automatically
+      // only before a source exists or after the current source has failed.
+      final shouldSelect = !_hasManualSourceSelection &&
+          (canAutoSelect?.call() ?? true) &&
+          (state.sourcesExhausted ||
+              current == null ||
+              _failedSourceIds.contains(current.id));
+      final preferredIndex =
+          dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
       final retainedIndex = current == null
           ? state.sourceIndex
-          : merged.indexWhere((item) => item.id == current.id);
-      final shouldSelectOrigin = !_hasManualSourceSelection &&
-          (canAutoSelect?.call() ?? true) &&
-          (current == null ||
-              _failedSourceIds.contains(current.id) ||
-              state.sourcesExhausted);
+          : sources.indexWhere((item) => item.id == current.id);
       emit(state.copyWith(
-        sources: merged,
-        sourceIndex: shouldSelectOrigin
-            ? 0
+        sources: sources,
+        sourceIndex: shouldSelect && preferredIndex >= 0
+            ? preferredIndex
             : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
         sourcesExhausted: false,
       ));
+    }
+
+    // A verified origin is another candidate, not a reason to interrupt
+    // a healthy session. Keep the current source unless it has failed.
+    final available = await firstPartyFuture;
+    if (!isCurrentTitle() || !available) return;
+    final originSource = StreamSources.all
+        .where((source) => source.id == 'telaviva-origin')
+        .firstOrNull;
+    if (originSource == null ||
+        state.sources.any((item) => item.id == originSource.id)) {
+      return;
+    }
+    final current = state.activeSource;
+    final merged = [originSource, ...state.sources];
+    final retainedIndex = current == null
+        ? state.sourceIndex
+        : merged.indexWhere((item) => item.id == current.id);
+    final shouldSelectOrigin = !_hasManualSourceSelection &&
+        (canAutoSelect?.call() ?? true) &&
+        (current == null ||
+            _failedSourceIds.contains(current.id) ||
+            state.sourcesExhausted);
+    emit(state.copyWith(
+      sources: merged,
+      sourceIndex: shouldSelectOrigin
+          ? 0
+          : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
+      sourcesExhausted: false,
+    ));
   }
 
   Future<void> _discoverForCurrentTitle({
