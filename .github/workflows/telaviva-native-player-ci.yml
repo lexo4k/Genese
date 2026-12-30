@@ -7,6 +7,7 @@ on:
     paths:
       - "lib/features/watch/**"
       - "lib/core/config/**"
+      - "lib/core/widgets/embed/**"
       - "test/**"
       - "pubspec.yaml"
       - "pubspec.lock"
