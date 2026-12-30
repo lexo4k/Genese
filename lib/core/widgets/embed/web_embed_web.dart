@@ -508,7 +508,7 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
 bool _isStreamBetterMediaPage(String value) {
   final uri = Uri.tryParse(value);
   final host = uri?.host.toLowerCase() ?? '';
-  return (host == 'streambetter.me' || host.endsWith('.streambetter.me')) &&
+  return (host == 'streambetter.me' || host.endsWith('.streambetter.me') || host == 'streambetter.homes' || host.endsWith('.streambetter.homes')) &&
       (['/filme/', '/serie/', '/canal/', '/jogo/', '/evento/'].any((prefix) => uri?.path.startsWith(prefix) == true));
 }
 
