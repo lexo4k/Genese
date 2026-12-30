@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -32,7 +34,8 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
       _flow.value =
           (elapsed.inMicroseconds % cycle.inMicroseconds) /
           cycle.inMicroseconds;
-    })..start();
+    });
+    unawaited(_ticker.start().orCancel);
   }
 
   @override
@@ -71,7 +74,7 @@ class _CinematicBackdropPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     final bounds = Offset.zero & size;
-    final motion = catalogGravityMotion.value.clamp(-1.0, 1.0).toDouble();
+    final motion = catalogGravityMotion.value.clamp(-1.0, 1.0);
     final scale = math.min(size.width, size.height);
     // Match the supplied composition: the dark core sits left of centre,
     // with a broad diagonal accretion disc spanning almost the full frame.
@@ -119,10 +122,11 @@ class _CinematicBackdropPainter extends CustomPainter {
 
     // The accretion plane is visibly tilted, not a flat horizontal oval.
     // Rotate the entire plasma structure around the event horizon.
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(0.39);
-    canvas.translate(-center.dx, -center.dy);
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate(0.39)
+      ..translate(-center.dx, -center.dy);
     _drawAccretion(canvas, oval, r, motion, _flow.value, rear: false, compact: compact);
     canvas.restore();
 
@@ -151,27 +155,28 @@ class _CinematicBackdropPainter extends CustomPainter {
     );
 
     // Event horizon: the incoming particles disappear beneath this shadow.
-    canvas.drawCircle(
-      center,
-      r * 0.88,
-      Paint()
-        ..shader = RadialGradient(
-          colors: const [
-            Color(0xFF000000),
-            Color(0xFF000000),
-            Color(0xFF010207),
-          ],
-          stops: const [0, 0.88, 1],
-        ).createShader(Rect.fromCircle(center: center, radius: r * 0.88)),
-    );
-    canvas.drawCircle(
-      center,
-      r * 0.91,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.10
-        ..color = const Color(0xFF020308).withValues(alpha: 0.95),
-    );
+    canvas
+      ..drawCircle(
+        center,
+        r * 0.88,
+        Paint()
+          ..shader = const RadialGradient(
+            colors: [
+              Color(0xFF000000),
+              Color(0xFF000000),
+              Color(0xFF010207),
+            ],
+            stops: [0, 0.88, 1],
+          ).createShader(Rect.fromCircle(center: center, radius: r * 0.88)),
+      )
+      ..drawCircle(
+        center,
+        r * 0.91,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * 0.10
+          ..color = const Color(0xFF020308).withValues(alpha: 0.95),
+      );
 
     _drawAccretionDebris(canvas, size, center, r, _flow.value, compact: compact);
 
@@ -230,24 +235,25 @@ class _CinematicBackdropPainter extends CustomPainter {
       final end = start + Offset(-size.width * 0.045, size.height * 0.025);
       final alpha = (math.sin(phase * math.pi) * 0.58).clamp(0.0, 0.58);
       if (alpha < 0.025) continue;
-      canvas.drawLine(
-        start,
-        end,
-        Paint()
-          ..strokeWidth = 1.15
-          ..strokeCap = StrokeCap.round
-          ..shader = LinearGradient(
-            colors: [
-              const Color(0x00D9EEFF),
-              const Color(0xFFD9EEFF).withValues(alpha: alpha),
-            ],
-          ).createShader(Rect.fromPoints(start, end)),
-      );
-      canvas.drawCircle(
-        start,
-        1.25,
-        Paint()..color = const Color(0xFFEAF6FF).withValues(alpha: alpha),
-      );
+      canvas
+        ..drawLine(
+          start,
+          end,
+          Paint()
+            ..strokeWidth = 1.15
+            ..strokeCap = StrokeCap.round
+            ..shader = LinearGradient(
+              colors: [
+                const Color(0x00D9EEFF),
+                const Color(0xFFD9EEFF).withValues(alpha: alpha),
+              ],
+            ).createShader(Rect.fromPoints(start, end)),
+        )
+        ..drawCircle(
+          start,
+          1.25,
+          Paint()..color = const Color(0xFFEAF6FF).withValues(alpha: alpha),
+        );
     }
   }
 
@@ -323,27 +329,28 @@ class _CinematicBackdropPainter extends CustomPainter {
           center: point,
           radius: particleRadius * 3.8,
         );
-        canvas.drawCircle(
-          point,
-          particleRadius * 3.8,
-          Paint()
-            ..shader = RadialGradient(
-              colors: [
-                const Color(0xFFB9E3FF).withValues(alpha: 0.34 * alpha),
-                const Color(0xFF72B8FF).withValues(alpha: 0.08 * alpha),
-                Colors.transparent,
-              ],
-            ).createShader(haloRect),
-        );
-        canvas.drawCircle(
-          point,
-          particleRadius,
-          Paint()
-            ..color = (i % 4 == 0
-                    ? const Color(0xFFFFD5A3)
-                    : const Color(0xFFB9E3FF))
-                .withValues(alpha: 0.92 * alpha),
-        );
+        canvas
+          ..drawCircle(
+            point,
+            particleRadius * 3.8,
+            Paint()
+              ..shader = RadialGradient(
+                colors: [
+                  const Color(0xFFB9E3FF).withValues(alpha: 0.34 * alpha),
+                  const Color(0xFF72B8FF).withValues(alpha: 0.08 * alpha),
+                  Colors.transparent,
+                ],
+              ).createShader(haloRect),
+          )
+          ..drawCircle(
+            point,
+            particleRadius,
+            Paint()
+              ..color = (i % 4 == 0
+                      ? const Color(0xFFFFD5A3)
+                      : const Color(0xFFB9D9FF))
+                  .withValues(alpha: 0.92 * alpha),
+          );
       }
     }
   }
@@ -354,7 +361,7 @@ class _CinematicBackdropPainter extends CustomPainter {
     required bool compact,
   }) {
     // The reference image has a diagonal blue polar jet crossing the disc.
-    final angle = 1.12;
+    const angle = 1.12;
     final axis = Offset(math.cos(angle), math.sin(angle));
     final pulse = 0.82 + 0.18 * math.sin(time * math.pi * 4);
     for (final sign in [-1.0, 1.0]) {
@@ -368,31 +375,42 @@ class _CinematicBackdropPainter extends CustomPainter {
         ..moveTo(start.dx, start.dy)
         ..cubicTo(control1.dx, control1.dy, control2.dx, control2.dy, end.dx, end.dy);
       final rect = Rect.fromPoints(start, end).inflate(radius * 0.42);
-      canvas.drawPath(path, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = radius * 0.34 * pulse
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, compact ? 8 : 18)
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          colors: [
-            const Color(0x001B5BFF),
-            const Color(0x553C83FF),
-            const Color(0xAA8DC8FF),
-            const Color(0x223D8EFF),
-            const Color(0x001B5BFF),
-          ],
-        ).createShader(rect));
-      canvas.drawPath(path, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = radius * 0.095 * pulse
-        ..color = const Color(0xFF83BFFF).withValues(alpha: 0.48));
-      canvas.drawPath(path, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = radius * 0.025
-        ..color = const Color(0xFFE0F1FF).withValues(alpha: 0.62));
+      canvas
+        ..drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = radius * 0.34 * pulse
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, compact ? 8 : 18)
+            ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0x001B5BFF),
+                Color(0x553C83FF),
+                Color(0xAA8DC8FF),
+                Color(0x223D8EFF),
+                Color(0x001B5BFF),
+              ],
+            ).createShader(rect),
+        )
+        ..drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = radius * 0.095 * pulse
+            ..color = const Color(0xFF83BFFF).withValues(alpha: 0.48),
+        )
+        ..drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = radius * 0.025
+            ..color = const Color(0xFFE0F1FF).withValues(alpha: 0.62),
+        );
     }
   }
 
@@ -417,11 +435,19 @@ class _CinematicBackdropPainter extends CustomPainter {
       final color = i % 4 == 0
           ? const Color(0xFFFFE4B6)
           : (i % 3 == 0 ? const Color(0xFFFF9B54) : const Color(0xFFB9D9FF));
-      canvas.drawCircle(point, fragmentRadius * 2.8, Paint()
-        ..color = color.withValues(alpha: fade * 0.20)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, compact ? 2 : 3));
-      canvas.drawCircle(point, fragmentRadius, Paint()
-        ..color = color.withValues(alpha: fade));
+      canvas
+        ..drawCircle(
+          point,
+          fragmentRadius * 2.8,
+          Paint()
+            ..color = color.withValues(alpha: fade * 0.20)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, compact ? 2 : 3),
+        )
+        ..drawCircle(
+          point,
+          fragmentRadius,
+          Paint()..color = color.withValues(alpha: fade),
+        );
     }
   }
 
