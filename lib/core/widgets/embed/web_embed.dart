@@ -49,6 +49,7 @@ class WebEmbed extends StatelessWidget {
         path.endsWith('/master.m3u8');
     // The media API's master.m3u8 compatibility route redirects to MP4.
     if (isFirstPartyProgressiveRedirect) return PlaybackAddressKind.progressive;
+    if (path.endsWith('.m3u8')) return PlaybackAddressKind.hls;
     if (path.endsWith('.mpd')) return PlaybackAddressKind.dash;
     if (const ['.mp4','.m4v','.webm','.mov','.mkv','.avi','.ts','.m4s',
       '.m4a','.mp3','.aac','.flac','.ogg','.opus','.wav','.wma','.flv',
