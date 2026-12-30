@@ -19,6 +19,27 @@ void main() {
     repository = TmdbRepository(client: client);
   });
 
+  test('public-domain items are playable only when explicitly cleared', () {
+    expect(
+      isPubliclyPlayableCatalogEntry({
+        'businessModel': 'PUBLIC_DOMAIN',
+        'playableInPublicPlayer': true,
+      }),
+      isTrue,
+    );
+    expect(
+      isPubliclyPlayableCatalogEntry({
+        'businessModel': 'PUBLIC_DOMAIN',
+        'playableInPublicPlayer': false,
+      }),
+      isFalse,
+    );
+  });
+
+  test('first-party assets without a business model remain playable', () {
+    expect(isPubliclyPlayableCatalogEntry({'tmdbId': 961}), isTrue);
+  });
+
   test('trending feed excludes people and keeps movies and series', () async {
     when(() => client.get(
       '/trending/all/week',
