@@ -174,8 +174,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:
 video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;flex:1;accent-color:#ed1c2e}
 .brand{position:absolute;top:15px;left:17px;z-index:2;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(8,9,10,.62);backdrop-filter:blur(14px);font-size:11px;font-weight:800;letter-spacing:.16em;color:#f6f4ee;text-transform:uppercase;pointer-events:none}
 .brand-mark{width:8px;height:8px;border-radius:3px;background:#ed1c2e;box-shadow:0 0 14px rgba(237,28,46,.65)}
-.center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:76px;height:76px;min-height:76px;border:1px solid rgba(255,255,255,.35);border-radius:50%;display:grid;place-items:center;background:rgba(13,14,15,.72);color:#fff;backdrop-filter:blur(14px);box-shadow:0 12px 44px rgba(0,0,0,.45);font-size:25px;border:3px solid #ed1c2e;padding:0}
-.center-play:hover{transform:translate(-50%,-50%) scale(1.07);background:rgba(237,28,46,.96);color:#fff}
+.center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:84px;height:84px;min-height:84px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ff354b,#c80f27);color:#fff;box-shadow:0 0 0 8px rgba(237,28,46,.16),0 14px 48px rgba(0,0,0,.62);font-size:30px;padding:0;transition:transform .18s,filter .18s}
+.center-play:hover{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.12);color:#fff}
 .player.is-playing .center-play{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.94);transition:opacity .22s,transform .22s}
 .player.is-paused .center-play{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
 .player.controls-hidden .controls,.player.controls-hidden .brand,.player.controls-hidden .status,.player.controls-hidden .center-play{opacity:0;pointer-events:none;transition:opacity .22s}
@@ -185,12 +185,12 @@ video{width:100%;height:100%;min-height:0;object-fit:contain;background:#000;fle
 .player.is-paused .stage:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.12),transparent 30%,rgba(0,0,0,.16))}
 .controls{display:grid;grid-template-columns:minmax(190px,1.15fr) repeat(4,minmax(100px,.72fr)) auto;gap:12px;align-items:end;padding:14px 20px 16px;background:linear-gradient(180deg,rgba(17,18,21,.98),#08090b);border-top:1px solid rgba(255,255,255,.1);box-shadow:0 -16px 40px rgba(0,0,0,.34)}
 .timeline{grid-column:1/-1;display:flex;align-items:center;gap:13px;width:100%;padding:0 3px 8px;color:#c8c9cc;font-size:11px;font-variant-numeric:tabular-nums}
-.timeline input{flex:1;min-width:50px;height:4px;accent-color:#ed1c2e;cursor:pointer;transition:height .15s}.timeline input:hover{height:6px}
-select,button{max-width:100%;min-height:44px;background:#17191d;color:#f5f4f0;border:1px solid #34373d;border-radius:11px;padding:9px 12px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.01em;outline:none}
+.timeline input{flex:1;min-width:50px;height:6px;accent-color:#ff3047;cursor:pointer;transition:height .15s}.timeline input:hover{height:6px}
+select,button{max-width:100%;min-height:48px;background:#202329;color:#fff;border:1px solid #555b65;border-radius:12px;padding:10px 14px;font:700 13px Inter,system-ui,sans-serif;letter-spacing:.01em;outline:none;box-shadow:0 3px 12px rgba(0,0,0,.28)}
 select{width:100%;cursor:pointer;appearance:auto;background-color:#17191d}
 select:focus-visible,button:focus-visible{border-color:#ff5361;box-shadow:0 0 0 3px rgba(237,28,46,.3);outline:2px solid #ff5361;outline-offset:2px}
 button{cursor:pointer;background:#191b20;border-color:#393b40;color:#f4f4f4;font-weight:700}
-button:hover{filter:brightness(1.18);border-color:#ed1c2e}
+button:hover{filter:brightness(1.18);border-color:#ff4055}#fullscreen{background:linear-gradient(145deg,#f52b42,#b90d24);border-color:#ff5264;color:#fff;box-shadow:0 4px 18px rgba(237,28,46,.28)}
 .transport{display:flex;gap:7px;align-items:center;align-self:end}
 .transport button{min-width:42px;padding:9px 10px}.transport button:first-child{min-width:92px;background:linear-gradient(180deg,#ef2639,#c91427);border-color:#ed1c2e;color:#fff}.transport button:first-child:hover{filter:brightness(1.1)}
 .control-group{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -463,7 +463,12 @@ button:hover{filter:brightness(1.18);border-color:#ed1c2e}
  video.addEventListener('error',()=>{const code=video.error?.code;if(!recoverStartup())showError(code===4?'O navegador não suporta o formato ou o endereço do vídeo.':'O navegador não conseguiu carregar o vídeo.');});
  let sourcePath='';
  try{sourcePath=new URL(source,window.location.href).pathname.toLowerCase();}catch(_){showError('O endereço da transmissão é inválido.');return;}
- const isHls=sourcePath.endsWith('.m3u8');
+ // TelaViva's first-party master.m3u8 endpoint currently resolves to a
+ // rights-filtered progressive MP4. Do not feed that redirect to Hls.js as
+ // if the response body were an HLS playlist: Hls.js then rejects the MP4.
+ const parsedSource=new URL(source,window.location.href);
+ const isFirstPartyProgressive=/^\\/v1\\/public\\/(movie|tv)\\/.+\\/master\\.m3u8$/.test(parsedSource.pathname);
+ const isHls=sourcePath.endsWith('.m3u8')&&!isFirstPartyProgressive;
  const isDash=sourcePath.endsWith('.mpd');
  if(isHls && window.Hls && Hls.isSupported()){
    hls=new Hls({enableWorker:true,lowLatencyMode:true,backBufferLength:90,
