@@ -348,7 +348,7 @@ class _CinematicBackdropPainter extends CustomPainter {
             Paint()
               ..color = (i % 4 == 0
                       ? const Color(0xFFFFD5A3)
-                      : const Color(0xFFB9D9FF))
+                      : const Color(0xFFB9E3FF))
                   .withValues(alpha: 0.92 * alpha),
           );
       }
