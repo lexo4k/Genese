@@ -137,9 +137,8 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // MyEmbed is the explicitly selected legacy playback integration.
-    // It is isolated to this provider host and rendered inside TelaViva's
-    // embedded player; other third-party provider pages remain blocked.
+    // Playback providers must be explicitly configured and authorized.
+    // The app never invents or silently inserts third-party fallback URLs.
     final sources = <StreamSource>[];
     final ids = <String>{};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(

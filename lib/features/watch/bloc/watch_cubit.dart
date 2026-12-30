@@ -192,11 +192,6 @@ class WatchCubit extends Cubit<WatchState> {
         isDiscoveringSources: true,
       ));
 
-      // Keep the already-configured fallback player available immediately.
-      // Partner and first-party checks may promote a confirmed source during
-      // the four-second window, but a slow origin must not leave a blank stage.
-      _addMyEmbedFallbackIfNeeded();
-
       // Discovery results are merged into the active watch state as soon as
       // each provider group finishes. A late result can recover from an
       // initial empty-origin 404 without requiring the viewer to reopen the
@@ -251,137 +246,100 @@ class WatchCubit extends Cubit<WatchState> {
       }
     }
 
-    // Start the first-party availability check independently. A sleeping
-    // origin must not hold back already-authorized partner sources.
+    // Start the first-party availability check independently. Partner
+    // endpoints are bounded so one slow integration cannot block the origin.
     final firstPartyFuture = checkFirstPartyAsset();
-    try {
-      final partnerResults = await Future.wait([
-        _repository.partnerPlaybackSources(
+    final partnerResults = await Future.wait([
+      _ignoreSourceFailure<List<StreamSource>>(
+        () => _repository.partnerPlaybackSources(
           type: type,
           tmdbId: detail.id,
           season: season,
           episode: episode,
         ),
-        _repository.streamBetterAudioSources(
+        const [],
+        timeout: const Duration(seconds: 4),
+      ),
+      _ignoreSourceFailure<List<StreamSource>>(
+        () => _repository.streamBetterAudioSources(
           type: type,
           tmdbId: detail.id,
           season: season,
           episode: episode,
         ),
-      ]);
-      if (!isCurrentTitle()) return;
+        const [],
+        timeout: const Duration(seconds: 4),
+      ),
+    ]);
+    if (!isCurrentTitle()) return;
 
-      final partnerSources = partnerResults[0] as List<StreamSource>;
-      final audioSources = partnerResults[1] as List<StreamSource>;
-      final sources = [...state.sources];
-      sources.addAll(partnerSources.where(
-        (candidate) => !sources.any((item) => item.id == candidate.id),
+    final partnerSources = partnerResults[0];
+    final audioSources = partnerResults[1];
+    final sources = [...state.sources]
+      ..addAll(partnerSources.where(
+        (candidate) => !state.sources.any((item) => item.id == candidate.id),
+      ))
+      ..addAll(audioSources.where(
+        (candidate) => !state.sources.any((item) => item.id == candidate.id) &&
+            !partnerSources.any((item) => item.id == candidate.id),
       ));
-      sources.addAll(audioSources.where(
-        (candidate) => !sources.any((item) => item.id == candidate.id),
-      ));
 
-      if (sources.length > state.sources.length) {
-        final current = state.activeSource;
-        final dubbedIndex = sources.indexWhere(
-          (item) => item.id == 'streambetter-audio-dublado',
-        );
-        final partnerIndex = sources.indexWhere(
-          (item) => item.id.startsWith('partner-'),
-        );
-        final shouldSelect = !_hasManualSourceSelection &&
-            (canAutoSelect?.call() ?? true) &&
-            (dubbedIndex >= 0 ||
-                partnerIndex >= 0 ||
-                state.sourcesExhausted ||
-                current == null ||
-                _failedSourceIds.contains(current.id));
-        final preferredIndex =
-            dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
-        final retainedIndex = current == null
-            ? state.sourceIndex
-            : sources.indexWhere((item) => item.id == current.id);
-        emit(state.copyWith(
-          sources: sources,
-          sourceIndex: shouldSelect && preferredIndex >= 0
-              ? preferredIndex
-              : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
-          sourcesExhausted: false,
-        ));
-      }
-
-      // Once partner choices are available, the first-party check can finish
-      // independently. If it is verified, promote it unless the viewer has
-      // explicitly chosen another player.
-      final available = await firstPartyFuture;
-      if (!isCurrentTitle()) return;
-      if (!available) {
-        _addMyEmbedFallbackIfNeeded();
-        return;
-      }
-      final originSource = StreamSources.all
-          .where((source) => source.id == 'telaviva-origin')
-          .firstOrNull;
-      if (originSource == null ||
-          state.sources.any((item) => item.id == originSource.id)) {
-        return;
-      }
+    if (sources.length > state.sources.length) {
       final current = state.activeSource;
-      final merged = [originSource, ...state.sources];
+      final dubbedIndex = sources.indexWhere(
+        (item) => item.id == 'streambetter-audio-dublado',
+      );
+      final partnerIndex = sources.indexWhere(
+        (item) => item.id.startsWith('partner-'),
+      );
+      // Discovery may add better candidates, but must never interrupt a
+      // source that is already selected and playing. Promote automatically
+      // only before a source exists or after the current source has failed.
+      final shouldSelect = !_hasManualSourceSelection &&
+          (canAutoSelect?.call() ?? true) &&
+          (state.sourcesExhausted ||
+              current == null ||
+              _failedSourceIds.contains(current.id));
+      final preferredIndex =
+          dubbedIndex >= 0 ? dubbedIndex : partnerIndex;
       final retainedIndex = current == null
           ? state.sourceIndex
-          : merged.indexWhere((item) => item.id == current.id);
-      final shouldSelectOrigin = !_hasManualSourceSelection &&
-          (canAutoSelect?.call() ?? true) &&
-          (current == null ||
-              current.id == 'myembed' ||
-              current.id.startsWith('partner-') ||
-              current.id.startsWith('streambetter-audio-') ||
-              _failedSourceIds.contains(current.id) ||
-              state.sourcesExhausted);
+          : sources.indexWhere((item) => item.id == current.id);
       emit(state.copyWith(
-        sources: merged,
-        sourceIndex: shouldSelectOrigin
-            ? 0
+        sources: sources,
+        sourceIndex: shouldSelect && preferredIndex >= 0
+            ? preferredIndex
             : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
         sourcesExhausted: false,
       ));
-    } on Object {
-      // A partner API outage must not suppress the configured fallback.
-      // The first-party probe already converts transport failures to false.
-      final available = await firstPartyFuture;
-      if (!available && isCurrentTitle()) {
-        _addMyEmbedFallbackIfNeeded();
-      }
     }
-  }
 
-  void _addMyEmbedFallbackIfNeeded() {
-    // Keep deterministic/unit-test and restricted playback modes free of
-    // third-party pages. Production discovery mode may append MyEmbed only
-    // after the verified first-party and partner checks have completed.
-    if (!discoverExternalSources || isClosed ||
-        state.sources.any((source) => source.id == 'myembed')) {
+    // A verified origin is another candidate, not a reason to interrupt
+    // a healthy session. Keep the current source unless it has failed.
+    final available = await firstPartyFuture;
+    if (!isCurrentTitle() || !available) return;
+    final originSource = StreamSources.all
+        .where((source) => source.id == 'telaviva-origin')
+        .firstOrNull;
+    if (originSource == null ||
+        state.sources.any((item) => item.id == originSource.id)) {
       return;
     }
-    final fallback = StreamSource(
-      id: 'myembed',
-      name: 'TelaViva Player',
-      movieTemplate: 'https://myembed.biz/filme/{tmdbId}',
-      tvTemplate: 'https://myembed.biz/serie/{tmdbId}/{season}/{episode}',
-    );
-    final hasUrl = type == MediaType.movie
-        ? fallback.movieUrl(id) != null
-        : fallback.episodeUrl(id, state.season ?? 1, state.episode ?? 1) != null;
-    if (!hasUrl) return;
-    final currentId = state.activeSource?.id;
-    final merged = [...state.sources, fallback];
-    final retainedIndex = currentId == null
-        ? merged.length - 1
-        : merged.indexWhere((source) => source.id == currentId);
+    final current = state.activeSource;
+    final merged = [originSource, ...state.sources];
+    final retainedIndex = current == null
+        ? state.sourceIndex
+        : merged.indexWhere((item) => item.id == current.id);
+    final shouldSelectOrigin = !_hasManualSourceSelection &&
+        (canAutoSelect?.call() ?? true) &&
+        (current == null ||
+            _failedSourceIds.contains(current.id) ||
+            state.sourcesExhausted);
     emit(state.copyWith(
       sources: merged,
-      sourceIndex: retainedIndex < 0 ? merged.length - 1 : retainedIndex,
+      sourceIndex: shouldSelectOrigin
+          ? 0
+          : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
       sourcesExhausted: false,
     ));
   }
@@ -438,13 +396,11 @@ class WatchCubit extends Cubit<WatchState> {
 
     final merged = _mergeSources(discovered, state.sources);
     final current = state.activeSource;
-    // A late direct-media match must replace the legacy embed fallback.
-    // Never override a source the viewer explicitly selected.
+    // Keep late discovery from interrupting a source already in use.
+    // New candidates remain available for manual selection or recovery.
     final shouldPreferDiscovered = !_hasManualSourceSelection &&
         (canAutoSelect?.call() ?? true) &&
-        (current == null ||
-            current.id == 'myembed' ||
-            _failedSourceIds.contains(current.id));
+        (current == null || _failedSourceIds.contains(current.id));
     final discoveredIndex = merged.indexWhere(
       (source) => source.id == discovered.first.id,
     );
@@ -463,10 +419,11 @@ class WatchCubit extends Cubit<WatchState> {
 
   Future<T> _ignoreSourceFailure<T>(
     Future<T> Function() request,
-    T fallback,
-  ) async {
+    T fallback, {
+    Duration timeout = const Duration(seconds: 14),
+  }) async {
     try {
-      return await request().timeout(const Duration(seconds: 14));
+      return await request().timeout(timeout);
     } on Object {
       return fallback;
     }
@@ -625,7 +582,6 @@ class WatchCubit extends Cubit<WatchState> {
       isDiscoveringSources: detail != null && type == MediaType.tv,
     ));
     if (detail == null || type != MediaType.tv) return;
-    _addMyEmbedFallbackIfNeeded();
     var preflightWindowOpen = true;
     unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
       preflightWindowOpen = false;
@@ -666,9 +622,7 @@ class WatchCubit extends Cubit<WatchState> {
     final index = merged.indexWhere((source) => source.id == nextSource.id);
     final shouldAutoSelect = preflightWindowOpen &&
         !_hasManualSourceSelection &&
-        (current == null ||
-            current.id == 'myembed' ||
-            _failedSourceIds.contains(current.id));
+        (current == null || _failedSourceIds.contains(current.id));
     final mergedRetainedIndex = current == null
         ? state.sourceIndex
         : merged.indexWhere((source) => source.id == current.id);
