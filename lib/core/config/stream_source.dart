@@ -86,6 +86,12 @@ class StreamSource extends Equatable {
         .replaceAll('{slug}', Uri.encodeComponent(slug));
   }
 
+  /// Third-party iframe providers do not expose reliable playback events to
+  /// the app, so a rights-cleared direct source should outrank them during
+  /// initial source discovery.
+  bool get isProviderEmbed =>
+      const {'bingeapi', 'streambetter', 'vidrift'}.contains(id);
+
   /// A promotional URL is never a valid full-film/episode source.
   bool get isPromotional {
     final value =
