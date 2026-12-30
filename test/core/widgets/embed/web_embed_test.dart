@@ -93,6 +93,10 @@ void main() {
         PlaybackAddressKind.progressive,
       );
       expect(
+        WebEmbed.classify('https://telaviva-media-source.onrender.com/v1/public/movie/961/sources/public-domain-the-general-1926/master.mp4'),
+        PlaybackAddressKind.progressive,
+      );
+      expect(
         WebEmbed.classify('https://cdn.example.com/video/master.m3u8'),
         PlaybackAddressKind.hls,
       );
