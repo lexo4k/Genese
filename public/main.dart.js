@@ -112776,7 +112776,7 @@ else s=m.as?"Crie sua conta":"Entre para assistir"
 s=A.P(s,l,l,l,A.d4(B.z,-1.6,27,800),l,l,l)
 if(a.f!=null)r="S\xf3 falta uma confirma\xe7\xe3o r\xe1pida para ativar seu acesso ao TelaViva."
 else if(a.ch)r="Escolha uma senha nova com pelo menos 8 caracteres."
-else r=m.as?"Cada conta recebe 7 dias gr\xe1tis, sem cart\xe3o. Depois, R$ 19,40 por m\xeas (30 dias), somente se voc\xea confirmar a assinatura.":"Entre com seu e-mail ou telefone e continue de onde parou."
+else r=m.as?"Cada conta recebe 7 dias gr\xe1tis, sem cart\xe3o. Depois, R$ 19,40 por 30 dias, em pagamento \xfanico. N\xe3o h\xe1 renova\xe7\xe3o autom\xe1tica.":"Entre com seu e-mail ou telefone e continue de onde parou."
 q=t.p
 r=A.b([j,B.P,s,B.O,A.P(r,l,l,l,A.aB(B.q,1.5,14,400),l,l,l),B.bs],q)
 if(m.w!=null&&!a.ch){j=B.m.bC(0.1)
@@ -112833,7 +112833,7 @@ case 11:case 8:l=c
 s=12
 return A.l(A.b0R(A.dt(l,0,null),B.uQ),$async$qA)
 case 12:k=c
-if(!k){h=A.ad("N\xe3o foi poss\xedvel abrir a p\xe1gina segura do Stripe.")
+if(!k){h=A.ad("N\xe3o foi poss\xedvel abrir a p\xe1gina segura do Mercado Pago.")
 throw A.f(h)}n.push(6)
 s=5
 break
