@@ -256,7 +256,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               : (access.passwordRecoveryPending
                   ? 'Escolha uma senha nova com pelo menos 8 caracteres.'
                   : (_register
-                      ? 'Cada conta recebe 7 dias grátis, sem cartão. Depois, R\$ 19,40 por mês (30 dias), somente se você confirmar a assinatura.'
+                      ? 'Cada conta recebe 7 dias grátis, sem cartão. Depois, R\$ 19,40 por 30 dias, em pagamento único. Não há renovação automática.'
                       : 'Entre com seu e-mail ou telefone e continue de onde parou.')),
           style: AppTypography.bodyStyle(size: 14, color: AppColors.screenDim),
         ),
@@ -468,7 +468,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         Uri.parse(url),
         mode: LaunchMode.externalApplication,
       );
-      if (!opened) throw StateError('Não foi possível abrir a página segura do Stripe.');
+      if (!opened) throw StateError('Não foi possível abrir a página segura do Mercado Pago.');
     } on Object catch (error) {
       if (mounted) {
         final message = error.toString().replaceFirst('Exception: ', '');
