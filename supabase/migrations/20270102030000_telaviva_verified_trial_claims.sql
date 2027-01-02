@@ -35,7 +35,7 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_user auth.users%rowtype;
-  v_cpf text := regexp_replace(coalesce(p_cpf, ''), '\\D', '', 'g');
+  v_cpf text := regexp_replace(coalesce(p_cpf, ''), '[^0-9]', '', 'g');
   v_digits integer[];
   v_sum integer := 0;
   v_check integer;
@@ -51,7 +51,7 @@ begin
     raise exception 'trial_not_available' using errcode = '42501';
   end if;
 
-  if length(v_cpf) <> 11 or v_cpf ~ '^(.)\\1{10}$' then
+  if length(v_cpf) <> 11 or v_cpf = repeat(substr(v_cpf, 1, 1), 11) then
     raise exception 'invalid_trial_data' using errcode = '22023';
   end if;
 
@@ -90,7 +90,7 @@ begin
     raise exception 'trial_not_available' using errcode = '23505';
   end if;
 
-  v_phone := regexp_replace(v_user.phone, '\\D', '', 'g');
+  v_phone := regexp_replace(v_user.phone, '[^0-9]', '', 'g');
   if length(v_phone) < 10 or length(v_phone) > 15 then
     raise exception 'phone_verification_required' using errcode = '42501';
   end if;
