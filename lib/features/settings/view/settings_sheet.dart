@@ -230,6 +230,49 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
             const SizedBox(height: Insets.xl),
 
+            const _Label('Última reprodução'),
+            const SizedBox(height: Insets.xs),
+            BlocBuilder<SettingsCubit, SettingsState>(
+              buildWhen: (a, b) =>
+                  a.lastPlaybackSourceName != b.lastPlaybackSourceName ||
+                  a.lastPlaybackQuality != b.lastPlaybackQuality,
+              builder: (context, state) {
+                final sourceName = state.lastPlaybackSourceName;
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(Insets.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.ink,
+                    borderRadius: BorderRadius.circular(Radii.sm),
+                    border: Border.all(color: AppColors.ash),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.play_circle_outline_rounded, color: AppColors.lamp, size: 20),
+                      const SizedBox(width: Insets.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              sourceName ?? 'Nenhum filme iniciado nesta sessão',
+                              style: AppTypography.bodyStyle(size: 13.5, weight: 600, color: AppColors.emulsion),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              state.lastPlaybackQuality ?? 'Fonte ativa mais recente; qualidade não identificada.',
+                              style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: Insets.xl),
+
             const _Label('Fonte de vídeo padrão'),
             const SizedBox(height: Insets.xs),
             Text(
@@ -265,7 +308,8 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                       ),
                       for (final source in sources)
                         _SourceOption(
-                          title: source.name,
+                          title: source.displayName,
+                          subtitle: source.qualityNotice,
                           selected: selected == source.id,
                           onTap: () => cubit.setDefaultSource(source.id),
                         ),
