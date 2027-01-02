@@ -15,6 +15,7 @@ class StreamSource extends Equatable {
     required this.movieTemplate,
     required this.tvTemplate,
     this.headers = const {},
+    this.quality,
     this.channelTemplate = '',
     this.gameTemplate = '',
     this.eventTemplate = '',
@@ -41,6 +42,7 @@ class StreamSource extends Equatable {
       movieTemplate: _validTemplate(json['movie']),
       tvTemplate: _validTemplate(json['tv']),
       headers: Map.unmodifiable(headers),
+      quality: json['quality'] is String ? (json['quality'] as String).trim() : null,
       channelTemplate: _validTemplate(json['channel']),
       gameTemplate: _validTemplate(json['game']),
       eventTemplate: _validTemplate(json['event']),
@@ -52,6 +54,7 @@ class StreamSource extends Equatable {
   final String movieTemplate;
   final String tvTemplate;
   final Map<String, String> headers;
+  final String? quality;
   final String channelTemplate;
   final String gameTemplate;
   final String eventTemplate;
@@ -84,6 +87,34 @@ class StreamSource extends Equatable {
     return template
         .replaceAll('{name}', Uri.encodeComponent(slug))
         .replaceAll('{slug}', Uri.encodeComponent(slug));
+  }
+
+  /// Hide internal catalogue-provider labels from the playback experience.
+  /// The required legal attribution remains in the app's credits.
+  String get displayName => RegExp(r'\\btmdb\\b', caseSensitive: false)
+          .hasMatch('$id $name')
+      ? 'Fonte de vídeo'
+      : name;
+
+  /// Only reports quality when it is explicitly supplied or clearly encoded
+  /// in the source metadata. Never guesses CAM from a generic .ts extension.
+  String? get qualityNotice {
+    final metadata = '$quality $id $name $movieTemplate $tvTemplate';
+    if (RegExp(
+      r'\\b(?:cam(?:rip)?|hdcam|telesync|hdts)\\b',
+      caseSensitive: false,
+    ).hasMatch(metadata)) {
+      return 'CAM — gravação de cinema';
+    }
+    final explicit = quality?.trim();
+    if (explicit != null && explicit.isNotEmpty) {
+      return 'Qualidade: $explicit';
+    }
+    final resolution = RegExp(
+      r'\\b(?:2160p|4k|1080p|720p|480p|sd)\\b',
+      caseSensitive: false,
+    ).firstMatch(metadata)?.group(0);
+    return resolution == null ? null : 'Qualidade: ${resolution.toUpperCase()}';
   }
 
   /// Third-party iframe providers do not expose reliable playback events to
@@ -132,6 +163,7 @@ class StreamSource extends Equatable {
         movieTemplate,
         tvTemplate,
         headers,
+        quality,
         channelTemplate,
         gameTemplate,
         eventTemplate,
