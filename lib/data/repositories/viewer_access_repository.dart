@@ -510,7 +510,7 @@ class ViewerAccessRepository extends ChangeNotifier {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para assinar o TelaViva VIP.');
     final response = await _auth.post<Map<String, dynamic>>(
-      '/functions/v1/telaviva-checkout-mercadopago-backup',
+      '/functions/v1/telaviva-checkout',
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
     final url = response.data?['url'];
