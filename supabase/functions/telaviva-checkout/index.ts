@@ -13,10 +13,12 @@ Deno.serve(async (req: Request) => {
   const {data:ad,error:ae}=await sb.auth.getUser(bearer), user=ad?.user;
   if(ae||!user)return Response.json({error:"invalid_session"},{status:401,headers:cors});
   const {data:ent,error:ee}=await sb.from("viewer_entitlements").select("user_id,vip_expires_at").eq("user_id",user.id).maybeSingle();
-  if(ee||!ent){console.error("TV_MP_ENTITLEMENT_ERROR",ee?.code||"not_found");return Response.json({error:"viewer_entitlement_missing"},{status:403,headers:cors});}
-  const vipExpiresAt=Date.parse(ent.vip_expires_at);
-  if(!Number.isFinite(vipExpiresAt))return Response.json({error:"vip_status_unavailable",message:"Não foi possível confirmar a validade do seu VIP. Tente novamente."},{status:503,headers:cors});
-  if(vipExpiresAt>Date.now())return Response.json({error:"vip_already_active",message:"Seu acesso TelaViva VIP já está ativo. Nenhuma nova cobrança será gerada enquanto sua validade estiver vigente."},{status:409,headers:cors});
+  if(ee){console.error("TV_MP_ENTITLEMENT_ERROR",ee.code||"query_failed");return Response.json({error:"vip_status_unavailable",message:"Não foi possível consultar a validade desta conta. Tente novamente."},{status:502,headers:cors});}
+  if(ent){
+    const vipExpiresAt=Date.parse(ent.vip_expires_at);
+    if(!Number.isFinite(vipExpiresAt))return Response.json({error:"vip_status_unavailable",message:"Não foi possível confirmar a validade do seu VIP. Tente novamente."},{status:503,headers:cors});
+    if(vipExpiresAt>Date.now())return Response.json({error:"vip_already_active",message:"Seu acesso TelaViva VIP já está ativo. Nenhuma nova cobrança será gerada enquanto sua validade estiver vigente."},{status:409,headers:cors});
+  }
   const pref:Record<string,unknown>={
     items:[{id:"telaviva-vip-30-days",title:"TelaViva Play VIP — 30 dias",description:"Pagamento único de R$ 19,40. Acesso por 30 dias, sem renovação automática.",quantity:1,currency_id:"BRL",unit_price:19.40}],
     external_reference:"telaviva|"+user.id,
