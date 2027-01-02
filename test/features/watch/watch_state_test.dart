@@ -80,7 +80,9 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     expect(cubit.state.sources.map((source) => source.id), contains('library'));
-    expect(cubit.state.sources.map((source) => source.id), isNot(contains('myembed')));
+    expect(cubit.state.sources.map((source) => source.id), contains('myembed'));
+    expect(cubit.state.sources.where((source) => source.id == 'myembed').single.movieTemplate,
+        'https://myembed.biz/filme/{tmdbId}');
     expect(cubit.state.activeSource?.id, 'library');
     await cubit.close();
   });
