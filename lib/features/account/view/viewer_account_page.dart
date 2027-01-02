@@ -27,6 +27,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
   final _contactEmail = TextEditingController();
   final _contactPhone = TextEditingController();
   final _contactOtp = TextEditingController();
+  final _cpf = TextEditingController();
   bool _register = false;
   bool _busy = false;
   bool _obscure = true;
@@ -42,6 +43,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     _contactEmail.dispose();
     _contactPhone.dispose();
     _contactOtp.dispose();
+    _cpf.dispose();
     super.dispose();
   }
 
@@ -150,6 +152,28 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(access.message ?? error.toString().replaceFirst('Exception: ', ''))),
       );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _claimFreeTrial(ViewerAccessRepository access) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await access.claimFreeTrial(cpf: _cpf.text);
+      _cpf.clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(access.message ?? 'Teste grátis ativado.')),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(access.message ?? error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -825,6 +849,34 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             ],
           ),
         ),
+        if (!access.active) ...[
+          Container(
+            margin: const EdgeInsets.only(top: Insets.md),
+            padding: const EdgeInsets.all(Insets.md),
+            decoration: BoxDecoration(
+              color: AppColors.ink,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.lamp.withValues(alpha: 0.55)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('TESTE GRÁTIS · 7 DIAS', style: AppTypography.monoStyle(size: 10, letterSpacing: 1.8, color: AppColors.lamp)),
+                const SizedBox(height: Insets.xs),
+                Text('Para liberar o teste, confirme um telefone por SMS e informe um CPF válido. Cada CPF e telefone podem receber o benefício uma única vez.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+                const SizedBox(height: Insets.sm),
+                _field(_cpf, 'CPF (somente números)', keyboardType: TextInputType.number),
+                const SizedBox(height: Insets.sm),
+                FilledButton(
+                  onPressed: _busy ? null : () => _claimFreeTrial(access),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink),
+                  child: const Text('Validar e ativar 7 dias grátis'),
+                ),
+                Text('Se não quiser usar o teste grátis, você pode pagar diretamente por 30 dias de VIP.', textAlign: TextAlign.center, style: AppTypography.bodyStyle(size: 10, color: AppColors.screenDim)),
+              ],
+            ),
+          ),
+        ],
         _deviceSlotsSection(access),
         Align(
           alignment: Alignment.centerLeft,
