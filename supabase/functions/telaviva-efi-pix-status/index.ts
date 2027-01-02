@@ -8,7 +8,7 @@ const cors = {
 };
 
 function pem(value: string): string {
-  return value.replace(/\r\n/g, "\n").replace(/\\n/g, "\n").replace(/^\uFEFF/, "").trim();
+  return value.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/^\\uFEFF/, "").trim();
 }
 
 function fail(status: number, error: string, message: string) {
@@ -33,7 +33,7 @@ Deno.serve(async (req: Request) => {
     return fail(503, "efi_pix_not_configured", "A consulta segura da Efí não está configurada.");
   }
 
-  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
   if (!bearer) return fail(401, "authentication_required", "Entre na sua conta para consultar o Pix.");
 
   const viewer = createClient(supabaseUrl, anonKey, {
@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const { error: applyError } = await admin.rpc("apply_telaviva_efi_pix_payment", {
+      const { data: applied, error: applyError } = await admin.rpc("apply_telaviva_efi_pix_payment", {
         p_txid: item.txid,
         p_end_to_end_id: endToEndId,
         p_amount_minor: 1940,
@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
         console.error("TV_EFI_PIX_STATUS_APPLY_FAILED", applyError.code || "rpc_failed");
         return fail(500, "payment_application_failed", "A Efí confirmou o Pix, mas a liberação do VIP falhou. Tente novamente.");
       }
-      processed++;
+      if (applied === true) processed++;
     }
 
     return Response.json({
