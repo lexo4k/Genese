@@ -260,7 +260,7 @@ class ViewerAccessRepository extends ChangeNotifier {
         _pendingEmail = null;
         await _preferences.remove(_pendingEmailKey);
         await _loadViewer();
-        _message = 'Conta criada. Seu teste grátis de 7 dias já começou.';
+        _message = 'Conta criada. Para ativar os 7 dias grátis, confirme seu telefone por SMS e informe um CPF válido.';
       } else {
         _message = phoneMode
             ? 'Cadastro enviado. Confirme o código SMS para ativar sua conta.'
