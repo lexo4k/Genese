@@ -212,6 +212,7 @@ test('lists every rights-cleared partner source without fragile network probes',
       id: 'multi-sofa', tmdbId: 779, kind: 'movie', title: 'Multi-source film',
       businessModel: 'AVOD', territories: ['BR'],
       playbackUrl: 'https://cdn.sofa_dgtl.example/movie/master.m3u8',
+      quality: 'CAMRip',
       rightsConfirmed: true, rightsReference: 'rights-sofa',
     }] });
     await catalog.ingest('encripta', { items: [{
@@ -228,6 +229,7 @@ test('lists every rights-cleared partner source without fragile network probes',
       }) },
     );
     assert.deepEqual(sources.map(item => item.provider).sort(), ['encripta', 'sofa_dgtl']);
+    assert.equal(sources.find(item => item.provider === 'sofa_dgtl').quality, 'CAMRip');
     assert.equal(JSON.stringify(sources).includes('playbackUrl'), false);
     assert.equal(JSON.stringify(sources).includes('cdn.'), false);
   } finally {
