@@ -196,22 +196,9 @@ class WatchCubit extends Cubit<WatchState> {
       // each provider group finishes. A late result can recover from an
       // initial empty-origin 404 without requiring the viewer to reopen the
       // title.
-      var preflightWindowOpen = true;
-      // Preserve the original intelligent-selection contract: mount the
-      // embed immediately, then allow parallel direct-source discovery for
-      // four seconds. Never replace a healthy player after this window.
-      unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
-        preflightWindowOpen = false;
-      }));
-      bool canAutoSelect() {
-        final current = state.activeSource;
-        // Late discovery may recover an empty or failed player, but must not
-        // replace a source that is still healthy and playing.
-        return preflightWindowOpen ||
-            current == null ||
-            state.sourcesExhausted ||
-            _failedSourceIds.contains(current.id);
-      }
+      // Restore the original intelligent mode: a legacy embed can start
+      // immediately, while later direct/partner matches may replace it.
+      bool canAutoSelect() => true;
 
       unawaited(_addFirstPartySourceIfAvailable(
         detail: detail,
