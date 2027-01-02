@@ -520,18 +520,19 @@ class ViewerAccessRepository extends ChangeNotifier {
     return url;
   }
 
-  Future<String> createPixCheckoutSession() async {
+  Future<Map<String, dynamic>> createPixCheckout() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para pagar com Pix.');
     final response = await _auth.post<Map<String, dynamic>>(
       '/functions/v1/telaviva-pix-checkout',
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
-    final url = response.data?['url'];
-    if (url is! String || url.isEmpty) {
-      throw StateError('O checkout Pix não retornou um endereço válido.');
+    final data = response.data ?? const <String, dynamic>{};
+    final pix = data['pix'];
+    if (pix is! Map || pix['copy_paste'] is! String || pix['qr_code_image'] is! String) {
+      throw StateError('A Efí não retornou o QR Code Pix completo. Gere uma nova cobrança em instantes.');
     }
-    return url;
+    return Map<String, dynamic>.from(data);
   }
 
   Future<String> createCustomerPortalSession() async {
