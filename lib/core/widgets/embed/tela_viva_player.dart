@@ -138,6 +138,8 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
         _hasStartedPlayback = true;
         _startupTimer?.cancel();
         _startupTimer = null;
+        // Hide the overlay automatically once playback begins.
+        _showControls();
       }
     });
     _errorSubscription = _player.stream.error.listen((error) {
@@ -620,9 +622,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
     // Keep native controls proportional to the device's available screen size.
     final shortestSide = MediaQuery.sizeOf(context).shortestSide;
     final compact = shortestSide < 600;
-    final centerSize = compact ? 64.0 : shortestSide >= 900 ? 88.0 : 76.0;
-    final centerIconSize = compact ? 40.0 : shortestSide >= 900 ? 54.0 : 46.0;
-    final controlButtonSize = compact ? 42.0 : shortestSide >= 900 ? 54.0 : 48.0;
+    final centerSize = compact ? 46.0 : shortestSide >= 900 ? 60.0 : 52.0;
+    final centerIconSize = compact ? 29.0 : shortestSide >= 900 ? 38.0 : 33.0;
+    final controlButtonSize = compact ? 32.0 : shortestSide >= 900 ? 38.0 : 34.0;
     if (_openError != null) {
       return _PlaybackError(message: _openError!, onRetry: _openSource);
     }
@@ -743,7 +745,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                     minimumSize: Size(controlButtonSize, controlButtonSize),
                     side: BorderSide(color: Colors.white.withValues(alpha: .36)),
                   ),
-                  icon: const Icon(Icons.fullscreen_rounded, color: Colors.white, size: 28),
+                  icon: const Icon(Icons.fullscreen_rounded, color: Colors.white, size: 20),
                 ),
               ),
             ),
@@ -765,7 +767,10 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                   border: Border.all(color: Colors.white.withValues(alpha: .12)),
                 ),
                 child: Padding(
-                  padding: EdgeInsets.only(top: compact ? 8 : 16, bottom: compact ? 2 : 4),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 6 : 10,
+                    vertical: compact ? 4 : 6,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -783,7 +788,13 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                               final value = position.inMilliseconds.toDouble().clamp(0, max).toDouble();
                               return Column(
                                 children: [
-                                  Slider(
+                                  SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      trackHeight: 2,
+                                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                                    ),
+                                    child: Slider(
                                     value: value,
                                     max: max,
                                     onChanged: duration == Duration.zero
@@ -792,12 +803,12 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                                     activeColor: const Color(0xFFFF354B),
                                     inactiveColor: Colors.white38,
                                     thumbColor: const Color(0xFFFF354B),
-                                  ),
+                                  )),
                                   Row(
                                     children: [
                                       Text(
                                         '${_time(position)} / ${_time(duration)}',
-                                        style: const TextStyle(color: Colors.white, fontSize: 11),
+                                        style: const TextStyle(color: Colors.white, fontSize: 9),
                                       ),
                                       const Spacer(),
                                       StreamBuilder<Tracks>(
@@ -854,7 +865,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
                             initialData: _player.state.playing,
                             builder: (context, snapshot) => IconButton(
                               tooltip: (snapshot.data ?? false) ? 'Pausar' : 'Reproduzir',
-                              iconSize: compact ? 36 : shortestSide >= 900 ? 48 : 42,
+                              iconSize: compact ? 25 : shortestSide >= 900 ? 30 : 27,
                               color: Colors.white,
                               style: IconButton.styleFrom(backgroundColor: const Color(0xFFE50920), foregroundColor: Colors.white, minimumSize: Size(controlButtonSize + 8, controlButtonSize), side: const BorderSide(color: Color(0xFFFF6474))),
                               onPressed: _player.playOrPause,
