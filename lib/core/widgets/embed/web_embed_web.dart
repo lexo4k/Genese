@@ -486,7 +486,7 @@ button:hover{filter:brightness(1.18);border-color:#ff4055}#fullscreen{background
  // rights-filtered progressive MP4. Do not feed that redirect to Hls.js as
  // if the response body were an HLS playlist: Hls.js then rejects the MP4.
  const parsedSource=new URL(source,window.location.href);
- const isFirstPartyProgressive=/^\/v1\/public\/(movie|tv)\/.+\/master\.m3u8$/.test(parsedSource.pathname);
+ const isFirstPartyProgressive=/^\/v1\/public\/(movie|tv)\/.+\/master\.m3u8\$/.test(parsedSource.pathname);
  const isHls=sourcePath.endsWith('.m3u8')&&!isFirstPartyProgressive;
  const isDash=sourcePath.endsWith('.mpd');
  if(isHls && window.Hls && Hls.isSupported()){
