@@ -5,7 +5,8 @@ import 'package:telaviva/core/config/app_config.dart';
 
 /// A playback source TelaViva can hand a title off to.
 ///
-/// Configure only licensed or self-hosted endpoints via TELAVIVA_SOURCES.
+/// Add licensed or self-hosted endpoints through TELAVIVA_SOURCES. The built-in
+/// provider-page fallbacks are separately host-allowlisted by WebEmbed.
 /// Headers are sent to the media server by the native playback engine. Avoid
 /// embedding permanent secrets in a distributed client application.
 class StreamSource extends Equatable {
@@ -202,7 +203,7 @@ String _validTemplate(Object? value) {
       : '';
 }
 
-/// Configured sources plus the first-party TelaViva media origin, if enabled.
+/// Built-in embed fallbacks, configured partner sources and first-party origin.
 abstract final class StreamSources {
   static List<StreamSource>? _cache;
 
