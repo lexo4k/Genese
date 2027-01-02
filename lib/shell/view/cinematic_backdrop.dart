@@ -9,7 +9,9 @@ import 'package:flutter/scheduler.dart';
 final ValueNotifier<double> catalogGravityMotion = ValueNotifier<double>(0);
 
 class CinematicBackdrop extends StatefulWidget {
-  const CinematicBackdrop({super.key});
+  const CinematicBackdrop({this.animate = true, super.key});
+
+  final bool animate;
 
   @override
   State<CinematicBackdrop> createState() => _CinematicBackdropState();
@@ -35,7 +37,22 @@ class _CinematicBackdropState extends State<CinematicBackdrop>
           (elapsed.inMicroseconds % cycle.inMicroseconds) /
           cycle.inMicroseconds;
     });
-    unawaited(_ticker.start().orCancel.catchError((Object _) {}));
+    _syncTicker();
+  }
+
+  void _syncTicker() {
+    if (widget.animate && !_ticker.isActive) {
+      unawaited(_ticker.start().orCancel.catchError((Object _) {}));
+    } else if (!widget.animate && _ticker.isActive) {
+      _ticker.stop();
+      _flow.value = 0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CinematicBackdrop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate != widget.animate) _syncTicker();
   }
 
   @override

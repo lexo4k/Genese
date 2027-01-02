@@ -80,7 +80,17 @@ class AppShell extends HookWidget {
         },
         child: Stack(
           children: [
-            const Positioned.fill(child: CinematicBackdrop()),
+            Positioned.fill(
+              child: CinematicBackdrop(
+                // Keep the cinematic field moving only on catalogue surfaces.
+                // Account, details and utility pages retain the still backdrop,
+                // freeing frame time for controls and network-driven content.
+                animate: location == '/' ||
+                    location.startsWith('/movies') ||
+                    location.startsWith('/series') ||
+                    location.startsWith('/search'),
+              ),
+            ),
             Positioned.fill(
               child: MediaQuery.removePadding(
                 context: context,

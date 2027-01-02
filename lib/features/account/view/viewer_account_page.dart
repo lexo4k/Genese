@@ -327,7 +327,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
                     await access.clearPendingEmailConfirmation();
                     if (mounted) setState(() => _register = false);
                   },
-                  child: const Text('Voltar para entrar na conta'),
+                  child: const Text('Já confirmei meu e-mail · Entrar agora'),
                 ),
                 Text(
                   'Se não aparecer, confira Spam, Promoções e Todas as mensagens.',
