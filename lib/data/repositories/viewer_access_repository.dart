@@ -535,6 +535,18 @@ class ViewerAccessRepository extends ChangeNotifier {
     return Map<String, dynamic>.from(data);
   }
 
+  Future<bool> refreshPixPaymentStatus() async {
+    final token = _accessToken;
+    if (token == null) throw StateError('Entre na sua conta para confirmar o Pix.');
+    final response = await _auth.post<Map<String, dynamic>>(
+      '/functions/v1/telaviva-efi-pix-status',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    final status = response.data?['status'];
+    await refreshViewer();
+    return status == 'paid' || (active && !isTrial);
+  }
+
   Future<String> createCustomerPortalSession() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para gerenciar a assinatura.');
