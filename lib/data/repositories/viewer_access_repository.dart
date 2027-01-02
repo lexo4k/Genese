@@ -509,30 +509,46 @@ class ViewerAccessRepository extends ChangeNotifier {
   Future<String> createCheckoutSession() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para assinar o TelaViva VIP.');
-    final response = await _auth.post<Map<String, dynamic>>(
-      '/functions/v1/telaviva-checkout',
-      options: Options(headers: {'Authorization': 'Bearer $token'}),
-    );
-    final url = response.data?['url'];
-    if (url is! String || url.isEmpty) {
-      throw StateError('O checkout não retornou um endereço válido.');
+    try {
+      final response = await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-checkout',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final url = response.data?['url'];
+      if (url is! String || url.isEmpty) {
+        throw StateError('O checkout não retornou um endereço válido.');
+      }
+      return url;
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] is String) {
+        throw Exception(data['message'] as String);
+      }
+      rethrow;
     }
-    return url;
   }
 
   Future<Map<String, dynamic>> createPixCheckout() async {
     final token = _accessToken;
     if (token == null) throw StateError('Entre na sua conta para pagar com Pix.');
-    final response = await _auth.post<Map<String, dynamic>>(
-      '/functions/v1/telaviva-pix-checkout',
-      options: Options(headers: {'Authorization': 'Bearer $token'}),
-    );
-    final data = response.data ?? const <String, dynamic>{};
-    final pix = data['pix'];
-    if (pix is! Map || pix['copy_paste'] is! String || pix['qr_code_image'] is! String) {
-      throw StateError('A Efí não retornou o QR Code Pix completo. Gere uma nova cobrança em instantes.');
+    try {
+      final response = await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-pix-checkout',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final data = response.data ?? const <String, dynamic>{};
+      final pix = data['pix'];
+      if (pix is! Map || pix['copy_paste'] is! String || pix['qr_code_image'] is! String) {
+        throw StateError('A Efí não retornou o QR Code Pix completo. Gere uma nova cobrança em instantes.');
+      }
+      return Map<String, dynamic>.from(data);
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] is String) {
+        throw Exception(data['message'] as String);
+      }
+      rethrow;
     }
-    return Map<String, dynamic>.from(data);
   }
 
   Future<bool> refreshPixPaymentStatus() async {
