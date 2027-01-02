@@ -190,6 +190,8 @@ void main() {
       final sources = StreamSources.all;
       final ids = sources.map((item) => item.id).toSet();
       final vidrift = sources.singleWhere((item) => item.id == 'vidrift');
+      final streamBetter = sources.singleWhere((item) => item.id == 'streambetter');
+      final bingeApi = sources.singleWhere((item) => item.id == 'bingeapi');
 
       expect(ids, isNot(contains('myembed')));
       expect(ids, contains('telaviva-origin'));
@@ -197,7 +199,14 @@ void main() {
           'https://embed.vidrift.net/embed/movie/603');
       expect(vidrift.episodeUrl(1396, 2, 7),
           'https://embed.vidrift.net/embed/tv/1396/2/7');
+      expect(streamBetter.movieUrl(603), 'https://streambetter.me/filme/603');
+      expect(streamBetter.episodeUrl(1396, 2, 7),
+          'https://streambetter.homes/serie/1396/2/7');
+      expect(bingeApi.movieUrl(603), 'https://bingeapi.st/embed/movie/603');
+      expect(bingeApi.episodeUrl(1396, 2, 7), isNull);
       expect(vidrift.isProviderEmbed, isTrue);
+      expect(streamBetter.isProviderEmbed, isTrue);
+      expect(bingeApi.isProviderEmbed, isTrue);
     });
 
     test('recognizes configured embed hosts even when the source ID is custom', () {
