@@ -857,7 +857,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           ),
         ),
         const SizedBox(height: Insets.md),
-        if (!access.hasSubscription) ...[
+        if (!access.active && !access.hasSubscription) ...[
           Container(
             padding: const EdgeInsets.all(Insets.md),
             decoration: BoxDecoration(
@@ -914,11 +914,35 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               ],
             ),
           ),
-        ] else
+        ] else if (access.hasSubscription)
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _openBilling(access),
             icon: const Icon(Icons.manage_accounts_rounded),
             label: const Text('Gerenciar assinatura'),
+          )
+        else
+          Container(
+            padding: const EdgeInsets.all(Insets.md),
+            decoration: BoxDecoration(
+              color: AppColors.ink,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.lamp.withValues(alpha: 0.45)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.verified_rounded, color: AppColors.lamp),
+                const SizedBox(width: Insets.sm),
+                Expanded(
+                  child: Text(
+                    access.isTrial
+                        ? 'Seu teste grátis está ativo. Você não precisa gerar uma cobrança enquanto este acesso estiver válido.'
+                        : 'Seu acesso VIP está ativo e vinculado a esta conta. Nenhuma nova cobrança será gerada enquanto a validade estiver vigente.',
+                    style: AppTypography.bodyStyle(size: 12, color: AppColors.emulsion),
+                  ),
+                ),
+              ],
+            ),
           ),
         const SizedBox(height: Insets.md),
         Align(
