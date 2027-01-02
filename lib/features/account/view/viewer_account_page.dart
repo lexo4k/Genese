@@ -497,12 +497,18 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
           backgroundColor: AppColors.soot,
-          title: Text('Pix · TelaViva VIP', style: AppTypography.displayStyle(size: 21)),
+          title: Text('Pix · TelaViva Play', style: AppTypography.displayStyle(size: 21)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('R\$ 19,40 · 30 dias de acesso', style: AppTypography.bodyStyle(size: 14, color: AppColors.lamp)),
+                const SizedBox(height: Insets.xs),
+                Text('Pagamento único para o TelaViva Play.', textAlign: TextAlign.center, style: AppTypography.bodyStyle(size: 12, color: AppColors.emulsion)),
+                const SizedBox(height: Insets.xs),
+                Text('CNPJ da chave Pix: 70.658.080/0001-52', textAlign: TextAlign.center, style: AppTypography.bodyStyle(size: 12, color: AppColors.emulsion)),
+                const SizedBox(height: Insets.xs),
+                Text('Ao abrir seu banco, o nome do recebedor pode aparecer conforme o cadastro oficial da conta Efí.', textAlign: TextAlign.center, style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim)),
                 const SizedBox(height: Insets.md),
                 Container(
                   padding: const EdgeInsets.all(12),
