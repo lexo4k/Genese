@@ -11,6 +11,8 @@ class SettingsState extends Equatable {
     this.name = '',
     this.accent = kDefaultAccent,
     this.defaultSourceId,
+    this.lastPlaybackSourceName,
+    this.lastPlaybackQuality,
     this.genreIds = const <int>[],
   });
 
@@ -23,6 +25,10 @@ class SettingsState extends Equatable {
   /// Preferred playback source id, or null for "no preference" (TelaViva then
   /// starts on the first configured source).
   final String? defaultSourceId;
+
+  /// Most recent source selected for an actual movie/episode playback.
+  final String? lastPlaybackSourceName;
+  final String? lastPlaybackQuality;
 
   /// Favourite TMDB genre ids, used to bias the "Surprise me" pick.
   final List<int> genreIds;
@@ -47,6 +53,8 @@ class SettingsState extends Equatable {
     String? name,
     int? accent,
     String? Function()? defaultSourceId,
+    String? Function()? lastPlaybackSourceName,
+    String? Function()? lastPlaybackQuality,
     List<int>? genreIds,
   }) {
     return SettingsState(
@@ -55,12 +63,18 @@ class SettingsState extends Equatable {
       defaultSourceId: defaultSourceId == null
           ? this.defaultSourceId
           : defaultSourceId(),
+      lastPlaybackSourceName: lastPlaybackSourceName == null
+          ? this.lastPlaybackSourceName
+          : lastPlaybackSourceName(),
+      lastPlaybackQuality: lastPlaybackQuality == null
+          ? this.lastPlaybackQuality
+          : lastPlaybackQuality(),
       genreIds: genreIds ?? this.genreIds,
     );
   }
 
   @override
-  List<Object?> get props => [name, accent, defaultSourceId, genreIds];
+  List<Object?> get props => [name, accent, defaultSourceId, lastPlaybackSourceName, lastPlaybackQuality, genreIds];
 }
 
 /// Holds the viewer's local profile and preferences, writing each change
@@ -73,6 +87,8 @@ class SettingsCubit extends Cubit<SettingsState> {
           name: repository.loadName(),
           accent: repository.loadAccent() ?? kDefaultAccent,
           defaultSourceId: repository.loadDefaultSource(),
+          lastPlaybackSourceName: repository.loadLastPlaybackSourceName(),
+          lastPlaybackQuality: repository.loadLastPlaybackQuality(),
           genreIds: repository.loadGenres(),
         ),
       );
@@ -93,6 +109,15 @@ class SettingsCubit extends Cubit<SettingsState> {
   Future<void> setDefaultSource(String? id) async {
     emit(state.copyWith(defaultSourceId: () => id));
     await _repository.saveDefaultSource(id);
+  }
+
+  Future<void> setLastPlaybackSource({required String name, String? quality}) async {
+    if (state.lastPlaybackSourceName == name && state.lastPlaybackQuality == quality) return;
+    emit(state.copyWith(
+      lastPlaybackSourceName: () => name,
+      lastPlaybackQuality: () => quality,
+    ));
+    await _repository.saveLastPlaybackSource(name: name, quality: quality);
   }
 
   Future<void> toggleGenre(int id) async {
