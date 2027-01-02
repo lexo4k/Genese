@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
@@ -21,12 +23,28 @@ class NetImage extends StatelessWidget {
     final source = url;
     if (source == null) return _Placeholder(icon: fallbackIcon);
 
-    return CachedNetworkImage(
-      imageUrl: source,
-      fit: fit,
-      fadeInDuration: const Duration(milliseconds: 260),
-      placeholder: (_, _) => const _Placeholder(),
-      errorWidget: (_, _, _) => _Placeholder(icon: fallbackIcon),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Decode close to the rendered size instead of keeping a full
+        // 4K backdrop in memory for a small poster/card. This reduces
+        // memory pressure while scrolling, especially on phones and TVs.
+        final pixelRatio = MediaQuery.devicePixelRatioOf(context)
+            .clamp(1.0, 2.0);
+        int? decodeSize(double value) {
+          if (!value.isFinite || value <= 0) return null;
+          return (value * pixelRatio).round().clamp(1, 3072);
+        }
+
+        return CachedNetworkImage(
+          imageUrl: source,
+          fit: fit,
+          memCacheWidth: decodeSize(constraints.maxWidth),
+          memCacheHeight: decodeSize(constraints.maxHeight),
+          fadeInDuration: const Duration(milliseconds: 120),
+          placeholder: (_, _) => const _Placeholder(),
+          errorWidget: (_, _, _) => _Placeholder(icon: fallbackIcon),
+        );
+      },
     );
   }
 }
