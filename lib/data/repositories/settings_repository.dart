@@ -8,6 +8,8 @@ class SettingsRepository {
   static const _nameKey = 'telaviva.profile.name.v1';
   static const _accentKey = 'telaviva.profile.accent.v1';
   static const _defaultSourceKey = 'telaviva.settings.defaultSource.v1';
+  static const _lastPlaybackSourceNameKey = 'telaviva.settings.lastPlaybackSourceName.v1';
+  static const _lastPlaybackQualityKey = 'telaviva.settings.lastPlaybackQuality.v1';
   static const _genresKey = 'telaviva.settings.genres.v1';
 
   final SharedPreferences _prefs;
@@ -21,6 +23,9 @@ class SettingsRepository {
   /// The id of the preferred playback source, or null for "no preference".
   String? loadDefaultSource() => _prefs.getString(_defaultSourceKey);
 
+  String? loadLastPlaybackSourceName() => _prefs.getString(_lastPlaybackSourceNameKey);
+  String? loadLastPlaybackQuality() => _prefs.getString(_lastPlaybackQualityKey);
+
   Future<void> saveName(String name) => _prefs.setString(_nameKey, name);
 
   Future<void> saveAccent(int accent) => _prefs.setInt(_accentKey, accent);
@@ -28,6 +33,15 @@ class SettingsRepository {
   Future<void> saveDefaultSource(String? id) => id == null
       ? _prefs.remove(_defaultSourceKey)
       : _prefs.setString(_defaultSourceKey, id);
+
+  Future<void> saveLastPlaybackSource({required String name, String? quality}) async {
+    await _prefs.setString(_lastPlaybackSourceNameKey, name);
+    if (quality == null || quality.isEmpty) {
+      await _prefs.remove(_lastPlaybackQualityKey);
+    } else {
+      await _prefs.setString(_lastPlaybackQualityKey, quality);
+    }
+  }
 
   /// Favourite TMDB genre ids, used to bias the "Surprise me" pick.
   List<int> loadGenres() => (_prefs.getStringList(_genresKey) ?? const [])
