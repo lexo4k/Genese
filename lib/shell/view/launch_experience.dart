@@ -29,28 +29,28 @@ class _LaunchExperienceState extends State<LaunchExperience>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2050),
+      duration: const Duration(milliseconds: 1200),
     );
     _screenFade = TweenSequence<double>([
       TweenSequenceItem(
         tween: ConstantTween<double>(1.0),
-        weight: 14,
+        weight: 10,
       ),
       TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 62),
       TweenSequenceItem(
         tween: Tween<double>(begin: 1.0, end: 0.0)
             .chain(CurveTween(curve: Curves.easeInOutCubic)),
-        weight: 24,
+        weight: 45,
       ),
     ]).animate(_controller);
     _logoFade = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.12, 0.52, curve: Curves.easeOutCubic),
+      curve: const Interval(0.08, 0.45, curve: Curves.easeOutCubic),
     );
     _logoScale = Tween<double>(begin: 0.91, end: 1).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.08, 0.66, curve: Curves.easeOutBack),
+        curve: const Interval(0.06, 0.50, curve: Curves.easeOutBack),
       ),
     );
     _controller.addStatusListener((status) {
