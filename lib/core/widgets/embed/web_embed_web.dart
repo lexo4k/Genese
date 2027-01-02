@@ -13,12 +13,21 @@ final _registered = <String>{};
 final _mediaRegistered = <String>{};
 final _mediaFrames = <String, web.HTMLIFrameElement>{};
 final _mediaErrorCallbacks = <String, ValueChanged<String>>{};
+final _embedErrorCallbacks = <String, ValueChanged<String>>{};
 bool _messageListenerRegistered = false;
 
 Widget buildEmbed(
   String url, {
   ValueChanged<String>? onPlaybackError,
-}) => _buildFrame(url, media: false);
+}) {
+  final viewType = 'telaviva-embed-${url.hashCode}';
+  if (onPlaybackError == null) {
+    _embedErrorCallbacks.remove(viewType);
+  } else {
+    _embedErrorCallbacks[viewType] = onPlaybackError;
+  }
+  return _buildFrame(url, media: false);
+}
 
 /// Browser-native video surface with HLS.js track and quality selection.
 /// Playback errors are sent back to Flutter so the next source can be tried.
@@ -70,6 +79,16 @@ Widget _buildFrame(String url, {required bool media}) {
         ..allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'
         ..setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
         ..setAttribute('loading', 'eager');
+
+      if (!media) {
+        // Propagate iframe network failures to WatchCubit so the intelligent
+        // resolver can advance to the next candidate instead of freezing.
+        frame.addEventListener('error', ((web.Event _) {
+          _embedErrorCallbacks[viewType]?.call(
+            'A página da fonte externa não conseguiu carregar.',
+          );
+        }).toJS);
+      }
 
       if (media) {
         frame.setAttribute('sandbox',
