@@ -130,7 +130,7 @@ class StreamSource extends Equatable {
       return true;
     }
     return [movieTemplate, tvTemplate].any((template) {
-      final normalized = template.replaceAll(RegExp(r'\\{[^}]*\\}'), 'placeholder');
+      final normalized = template.replaceAll(RegExp(r'\{[^}]*\}'), 'placeholder');
       final host = Uri.tryParse(normalized)?.host.toLowerCase() ?? '';
       return providerHosts.any((domain) => host == domain || host.endsWith('.$domain'));
     });
