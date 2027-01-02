@@ -30,9 +30,19 @@ Deno.serve(async (req: Request) => {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (error || !entitlement) {
-    return Response.json({ error: "viewer_entitlement_missing" }, { status: 403, headers: cors });
+  if (error) {
+    return Response.json({ error: "viewer_entitlement_unavailable" }, { status: 502, headers: cors });
   }
+
+  const effectiveEntitlement = entitlement ?? {
+    trial_started_at: null,
+    vip_expires_at: new Date(0).toISOString(),
+    last_payment_at: null,
+    stripe_customer_id: null,
+    stripe_subscription_id: null,
+    stripe_subscription_status: null,
+    stripe_cancel_at_period_end: false,
+  };
 
   const { data: manualGrants, error: grantsError } = await admin
     .from("viewer_admin_grants")
@@ -48,24 +58,25 @@ Deno.serve(async (req: Request) => {
   const latestGrantAt = manualGrants?.[0]?.created_at
     ? Date.parse(manualGrants[0].created_at)
     : 0;
-  const lastPaymentAt = entitlement.last_payment_at
-    ? Date.parse(entitlement.last_payment_at)
+  const lastPaymentAt = effectiveEntitlement.last_payment_at
+    ? Date.parse(effectiveEntitlement.last_payment_at)
     : 0;
-  const accessSource = latestGrantAt > lastPaymentAt
+  const accessSource = !entitlement ? "none" : (latestGrantAt > lastPaymentAt
     ? "manual"
-    : (entitlement.last_payment_at ? "paid" : "trial");
+    : (effectiveEntitlement.last_payment_at ? "paid" : "trial"));
   const visibleEntitlement = {
-    ...entitlement,
+    ...effectiveEntitlement,
     access_source: accessSource,
     manual_grant_at: manualGrants?.[0]?.created_at || null,
   };
 
-  const expiresAt = Date.parse(entitlement.vip_expires_at);
+  const expiresAt = Date.parse(effectiveEntitlement.vip_expires_at);
   return Response.json({
     user: {
       id: user.id,
       email: user.email || null,
       phone: user.phone || null,
+      phoneVerified: Boolean(user.phone_confirmed_at),
       displayName: user.user_metadata?.full_name || "",
     },
     entitlement: visibleEntitlement,
