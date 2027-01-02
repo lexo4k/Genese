@@ -462,7 +462,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final url = access.hasSubscription
+      final url = access.active && access.hasSubscription
           ? await access.createCustomerPortalSession()
           : await access.createCheckoutSession();
       final opened = await launchUrl(
@@ -857,7 +857,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           ),
         ),
         const SizedBox(height: Insets.md),
-        if (!access.active && !access.hasSubscription) ...[
+        if (!access.active) ...[
           Container(
             padding: const EdgeInsets.all(Insets.md),
             decoration: BoxDecoration(
@@ -914,7 +914,7 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
               ],
             ),
           ),
-        ] else if (access.hasSubscription)
+        ] else if (access.active && access.hasSubscription)
           OutlinedButton.icon(
             onPressed: _busy ? null : () => _openBilling(access),
             icon: const Icon(Icons.manage_accounts_rounded),
@@ -961,6 +961,19 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
           OutlinedButton.icon(onPressed: () => context.push('/admin/vip'), icon: const Icon(Icons.admin_panel_settings_outlined), label: const Text('Administração VIP')),
         ],
         const SizedBox(height: Insets.md),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : () async {
+            setState(() {
+              _register = true;
+              _accountNotice = null;
+              _password.clear();
+              _passwordConfirm.clear();
+            });
+            await access.signOut();
+          },
+          icon: const Icon(Icons.person_add_alt_1_rounded),
+          label: const Text('Sair e criar outra conta'),
+        ),
         TextButton(
           onPressed: () async { await access.signOut(); if (mounted) setState(() {}); },
           child: const Text('Sair da conta'),
