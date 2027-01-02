@@ -169,7 +169,7 @@ class WatchCubit extends Cubit<WatchState> {
       // playback by up to nine seconds on every title.
       final preferredSourceId = state.activeSource?.id;
       final sources = state.sources.where((source) {
-        if (source.isPromotional || source.id == 'telaviva-origin') return false;
+        if (source.isPromotional || source.isBlockedProvider || source.id == 'telaviva-origin') return false;
         return type == MediaType.movie
             ? source.movieUrl(detail.id) != null
             : source.episodeUrl(detail.id, selectedSeason, selectedEpisode) != null;
@@ -288,10 +288,14 @@ class WatchCubit extends Cubit<WatchState> {
     final sources = [
       ...state.sources,
       ...partnerSources.where(
-        (candidate) => !state.sources.any((item) => item.id == candidate.id),
+        (candidate) => !candidate.isPromotional &&
+            !candidate.isBlockedProvider &&
+            !state.sources.any((item) => item.id == candidate.id),
       ),
       ...audioSources.where(
-        (candidate) => !state.sources.any((item) => item.id == candidate.id) &&
+        (candidate) => !candidate.isPromotional &&
+            !candidate.isBlockedProvider &&
+            !state.sources.any((item) => item.id == candidate.id) &&
             !partnerSources.any((item) => item.id == candidate.id),
       ),
     ];
@@ -524,7 +528,13 @@ class WatchCubit extends Cubit<WatchState> {
     List<StreamSource> discovered,
   ) {
     final ids = current.map((source) => source.id).toSet();
-    return [...current, ...discovered.where((source) => ids.add(source.id))];
+    return [
+      ...current,
+      ...discovered.where((source) =>
+          !source.isPromotional &&
+          !source.isBlockedProvider &&
+          ids.add(source.id)),
+    ];
   }
 
   Future<List<Episode>> _safeEpisodes(int season) async {
@@ -579,6 +589,8 @@ class WatchCubit extends Cubit<WatchState> {
     // episode selector.
     final retainedSources = state.sources
         .where((source) =>
+            !source.isBlockedProvider &&
+            !source.isPromotional &&
             source.id != 'telaviva-origin' &&
             !source.id.startsWith('internet-archive-') &&
             !source.id.startsWith('wikimedia-commons-') &&
