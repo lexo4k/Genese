@@ -536,12 +536,33 @@ class ViewerAccessRepository extends ChangeNotifier {
   }
 
   Future<bool> refreshPixPaymentStatus() async {
-    final token = _accessToken;
-    if (token == null) throw StateError('Entre na sua conta para confirmar o Pix.');
-    final response = await _auth.post<Map<String, dynamic>>(
-      '/functions/v1/telaviva-efi-pix-status',
-      options: Options(headers: {'Authorization': 'Bearer $token'}),
-    );
+    if (_accessToken == null) {
+      throw StateError('Entre na sua conta para confirmar o Pix.');
+    }
+
+    Future<void> requestStatus() async {
+      final token = _accessToken;
+      if (token == null) {
+        throw StateError('Sua sessão expirou. Entre novamente para consultar o Pix.');
+      }
+      await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-efi-pix-status',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    }
+
+    try {
+      await requestStatus();
+    } on DioException catch (error) {
+      // A stored access JWT can expire while the Pix QR code is open.
+      // Renew once with the refresh token, then retry the same status request.
+      if (error.response?.statusCode != 401 || _refreshToken == null) {
+        rethrow;
+      }
+      await _refreshSession();
+      await requestStatus();
+    }
+
     await refreshViewer();
     // The server response alone is not enough: VIP is confirmed only when
     // the refreshed, server-authoritative entitlement is active and paid.
