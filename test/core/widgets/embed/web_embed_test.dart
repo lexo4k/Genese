@@ -49,8 +49,8 @@ void main() {
       ]) {
         expect(WebEmbed.isSupportedProviderEmbed(url), isTrue, reason: url);
       }
-      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isFalse);
-      expect(WebEmbed.isSupportedProviderEmbed('https://player.myembed.biz/filme/550'), isFalse);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isTrue);
+      expect(WebEmbed.isSupportedProviderEmbed('https://player.myembed.biz/filme/550'), isTrue);
       expect(WebEmbed.classify('https://myembed.shop/filme/550'), PlaybackAddressKind.providerPage);
       expect(WebEmbed.classify('https://myembed.shop/serie/123/1/1'), PlaybackAddressKind.providerPage);
       expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/filme/550'), isFalse);
@@ -75,9 +75,8 @@ void main() {
       }
     });
 
-    test('keeps sandbox for MyEmbed, YouTube and unknown hosts', () {
+    test('keeps sandbox for MyEmbed shop, YouTube and unknown hosts', () {
       for (final url in [
-        'https://myembed.biz/embed/123',
         'https://myembed.shop/embed/123',
         'https://youtube.com/embed/abc123',
         'https://untrusted.example/watch/123',
