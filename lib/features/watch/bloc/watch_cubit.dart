@@ -271,7 +271,7 @@ class WatchCubit extends Cubit<WatchState> {
           episode: episode,
         ),
         const [],
-        timeout: const Duration(seconds: 12),
+        timeout: const Duration(seconds: 4),
       ),
       _ignoreSourceFailure<List<StreamSource>>(
         () => _repository.streamBetterAudioSources(
