@@ -336,7 +336,11 @@ class WatchCubit extends Cubit<WatchState> {
     // A verified origin is another candidate, not a reason to interrupt
     // a healthy session. Keep the current source unless it has failed.
     final available = await firstPartyFuture;
-    if (!isCurrentTitle() || !available) return;
+    if (!isCurrentTitle()) return;
+    if (!available) {
+      _addMyEmbedFallbackIfNeeded();
+      return;
+    }
     final originSource = StreamSources.all
         .where((source) => source.id == 'telaviva-origin')
         .firstOrNull;
@@ -360,6 +364,31 @@ class WatchCubit extends Cubit<WatchState> {
       sourceIndex: shouldSelectOrigin
           ? 0
           : (retainedIndex >= 0 ? retainedIndex : state.sourceIndex),
+      sourcesExhausted: false,
+    ));
+  }
+
+  void _addMyEmbedFallbackIfNeeded() {
+    if (!discoverExternalSources || isClosed ||
+        state.sources.any((source) => source.id == 'myembed')) {
+      return;
+    }
+    // Legacy fallback from the earlier intelligent playback flow. It is
+    // appended only after first-party and partner sources are unavailable.
+    final fallback = StreamSource(
+      id: 'myembed',
+      name: 'TelaViva Player',
+      movieTemplate: 'https://myembed.biz/filme/{tmdbId}',
+      tvTemplate: 'https://myembed.biz/serie/{tmdbId}/{season}/{episode}',
+    );
+    final currentId = state.activeSource?.id;
+    final merged = [...state.sources, fallback];
+    final retainedIndex = currentId == null
+        ? merged.length - 1
+        : merged.indexWhere((source) => source.id == currentId);
+    emit(state.copyWith(
+      sources: merged,
+      sourceIndex: retainedIndex < 0 ? merged.length - 1 : retainedIndex,
       sourcesExhausted: false,
     ));
   }
