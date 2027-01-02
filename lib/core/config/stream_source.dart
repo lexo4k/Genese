@@ -92,6 +92,29 @@ class StreamSource extends Equatable {
   bool get isProviderEmbed =>
       const {'myembed', 'bingeapi', 'streambetter', 'vidrift'}.contains(id);
 
+  /// MyEmbed's former domain now serves unrelated content, not movie streams.
+  /// Block it by provider ID and hostname, including custom TELAVIVA_SOURCES.
+  bool get isBlockedProvider {
+    if (id.toLowerCase() == 'myembed') return true;
+    const blockedHosts = {'myembed.shop', 'myembed.biz'};
+    return [
+      movieTemplate,
+      tvTemplate,
+      channelTemplate,
+      gameTemplate,
+      eventTemplate,
+    ].any((template) {
+      final normalized = template.replaceAll(
+        RegExp(r'\\{[^}]*\\}'),
+        'placeholder',
+      );
+      final host = Uri.tryParse(normalized)?.host.toLowerCase() ?? '';
+      return blockedHosts.any(
+        (domain) => host == domain || host.endsWith('.$domain'),
+      );
+    });
+  }
+
   /// A promotional URL is never a valid full-film/episode source.
   bool get isPromotional {
     final value =
@@ -143,18 +166,10 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // Keep the previously working MyEmbed routes as the first playback choice.
-    // The owner explicitly requested restoration of these exact templates.
-    // Other third-party providers remain opt-in through TELAVIVA_SOURCES.
-    final sources = <StreamSource>[
-      const StreamSource(
-        id: 'myembed',
-        name: 'MyEmbed',
-        movieTemplate: 'https://myembed.shop/filme/{id}',
-        tvTemplate: 'https://myembed.shop/serie/{id}/{season}/{episode}',
-      ),
-    ];
-    final ids = <String>{'myembed'};
+    // Do not launch third-party embed pages by default. Only verified first-party
+    // assets and explicitly configured partner endpoints may be auto-selected.
+    final sources = <StreamSource>[];
+    final ids = <String>{};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
@@ -191,7 +206,8 @@ abstract final class StreamSources {
           continue;
         }
         final source = StreamSource.fromJson(json);
-        if (source.isPromotional ||
+        if (source.isBlockedProvider ||
+            source.isPromotional ||
             (source.movieTemplate.isEmpty &&
                 source.tvTemplate.isEmpty &&
                 source.channelTemplate.isEmpty &&

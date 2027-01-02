@@ -42,7 +42,7 @@ void main() {
     },
   }, type: type);
 
-  test('starts with restored MyEmbed and keeps discovered direct sources available', () async {
+  test('waits for a valid direct source and selects it when discovered', () async {
     final repository = _MockTmdbRepository();
     final discovery = Completer<List<StreamSource>>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -74,12 +74,13 @@ void main() {
     );
 
     await cubit.load();
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
 
     discovery.complete(const [library]);
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
-    expect(cubit.state.sources.map((source) => source.id), contains('myembed'));
+    expect(cubit.state.sources.map((source) => source.id), contains('library'));
+    expect(cubit.state.sources.map((source) => source.id), isNot(contains('myembed')));
     expect(cubit.state.activeSource?.id, 'library');
     await cubit.close();
   });
@@ -184,7 +185,7 @@ void main() {
     await cubit.close();
   });
 
-  test('keeps the restored MyEmbed player available while first-party availability is pending', () async {
+  test('does not launch an unverified embed while first-party availability is pending', () async {
     final repository = _MockTmdbRepository();
     final originCheck = Completer<bool>();
     when(() => repository.detail(MediaType.movie, 603))
@@ -218,11 +219,11 @@ void main() {
     await cubit.load();
 
     expect(cubit.state.status, WatchStatus.ready);
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
 
     originCheck.complete(false);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.state.activeSource?.id, 'myembed');
+    expect(cubit.state.activeSource, isNull);
     await cubit.close();
   });
 
@@ -481,8 +482,8 @@ void main() {
     );
 
     await cubit.load();
-    // MyEmbed is now the immediate default while the optional origin check runs.
-    expect(cubit.state.activeSource?.id, 'myembed');
+    // No unverified third-party embed is launched while the origin is checked.
+    expect(cubit.state.activeSource, isNull);
 
     originCheck.complete(true);
     await Future<void>.delayed(Duration.zero);

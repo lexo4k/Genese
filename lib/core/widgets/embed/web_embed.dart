@@ -13,7 +13,7 @@ enum PlaybackAddressKind {
 }
 
 /// Routes direct media URLs to TelaViva's player and allows only the
-/// explicitly configured provider pages as contained fallbacks (including MyEmbed, StreamBetter and BingeAPI).
+/// explicitly configured provider pages as contained fallbacks (StreamBetter and BingeAPI).
 class WebEmbed extends StatelessWidget {
   const WebEmbed({
     required this.url,
@@ -72,7 +72,7 @@ class WebEmbed extends StatelessWidget {
 
   static bool isSupportedProviderEmbed(String value) {
     final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
-    const allowed = {'myembed.biz', 'myembed.shop', 'streambetter.me', 'streambetter.homes', 'bingeapi.st', 'vidrift.in', 'vidrift.net'};
+    const allowed = {'streambetter.me', 'streambetter.homes', 'bingeapi.st', 'vidrift.in', 'vidrift.net'};
     return allowed.any((domain) => host == domain || host.endsWith('.$domain'));
   }
 

@@ -153,24 +153,30 @@ void main() {
       );
     });
 
-    test('restores MyEmbed first with the original movie and series routes', () {
-      final sources = StreamSources.all;
-      final myEmbed = sources.first;
-
-      expect(myEmbed.id, 'myembed');
-      expect(myEmbed.name, 'MyEmbed');
-      expect(myEmbed.movieUrl(550), 'https://myembed.shop/filme/550');
-      expect(myEmbed.episodeUrl(1396, 2, 7),
-          'https://myembed.shop/serie/1396/2/7');
-      expect(myEmbed.isProviderEmbed, isTrue);
-      expect(sources.any((item) => item.id == 'telaviva-origin'), isTrue);
-    });
-
-    test('does not silently enable other third-party embeds', () {
+    test('does not auto-enable third-party embed providers', () {
       final ids = StreamSources.all.map((item) => item.id).toSet();
 
-      expect(ids, contains('myembed'));
+      expect(ids, isNot(contains('myembed')));
+      expect(ids, contains('telaviva-origin'));
       expect(ids.intersection({'bingeapi', 'streambetter', 'vidrift'}), isEmpty);
+    });
+
+    test('blocks the retired MyEmbed ID and its old domains', () {
+      const byId = StreamSource(
+        id: 'myembed',
+        name: 'Legacy MyEmbed',
+        movieTemplate: 'https://example.com/movie/{id}',
+        tvTemplate: '',
+      );
+      const byDomain = StreamSource(
+        id: 'custom-provider',
+        name: 'Custom provider',
+        movieTemplate: 'https://myembed.shop/filme/{id}',
+        tvTemplate: '',
+      );
+
+      expect(byId.isBlockedProvider, isTrue);
+      expect(byDomain.isBlockedProvider, isTrue);
     });
   });
 }
