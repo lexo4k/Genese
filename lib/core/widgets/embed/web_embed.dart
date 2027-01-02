@@ -73,7 +73,7 @@ class WebEmbed extends StatelessWidget {
   static bool isSupportedProviderEmbed(String value) {
     final host = Uri.tryParse(value.trim())?.host.toLowerCase() ?? '';
     const allowed = {
-      'myembed.biz', 'myembed.shop', 'playerflix.ink',
+      'myembed.biz', 'playerflix.ink',
       'streambetter.me', 'streambetter.homes', 'bingeapi.st',
       'vidrift.in', 'vidrift.net', 'pluto.tv', 'plex.tv',
       'play.mercadolivre.com.br', 'globoplay.globo.com',
