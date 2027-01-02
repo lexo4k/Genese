@@ -1145,7 +1145,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
                                     children: [
                                       Text(
                                         '${time(position)} / ${time(duration)}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: Colors.white,
                                           fontSize: compact ? 10 : 12,
                                         ),
@@ -1197,4 +1197,5 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
           ),
         ),
       );
+  }
 }
