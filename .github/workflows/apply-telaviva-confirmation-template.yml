@@ -1,0 +1,45 @@
+name: Apply TelaViva confirmation email template
+
+on:
+  push:
+    branches:
+      - telaviva-native-tv
+    paths:
+      - "supabase/templates/confirmation.html"
+      - ".github/workflows/apply-telaviva-confirmation-template.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apply-confirmation-template:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Apply confirmation template to Supabase Auth
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: yyktbudzdjkjgcrtbeid
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN secret is missing or empty"; exit 1; }
+          test -s supabase/templates/confirmation.html || { echo "::error::Confirmation template file is missing"; exit 1; }
+          payload="$(jq -n --rawfile template supabase/templates/confirmation.html '{mailer_templates_confirmation_content: $template}')"
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+            --request PATCH \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/config/auth" \
+            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data "$payload")"
+          if [[ "$status" != "200" ]]; then
+            echo "::error::Supabase rejected the Auth configuration update (HTTP $status). Response follows:"
+            cat "$response_file"
+            exit 1
+          fi
+          echo "Supabase accepted the TelaViva confirmation email template (HTTP $status)."
+          rm -f "$response_file"
