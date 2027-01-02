@@ -221,8 +221,20 @@ abstract final class StreamSources {
         movieTemplate: 'https://embed.vidrift.net/embed/movie/{tmdbId}',
         tvTemplate: 'https://embed.vidrift.net/embed/tv/{tmdbId}/{season}/{episode}',
       ),
+      const StreamSource(
+        id: 'streambetter',
+        name: 'StreamBetter · Embed',
+        movieTemplate: 'https://streambetter.me/filme/{tmdbId}',
+        tvTemplate: 'https://streambetter.homes/serie/{tmdbId}/{season}/{episode}',
+      ),
+      const StreamSource(
+        id: 'bingeapi',
+        name: 'BingeAPI · Embed',
+        movieTemplate: 'https://bingeapi.st/embed/movie/{tmdbId}',
+        tvTemplate: '',
+      ),
     ];
-    final ids = <String>{'vidrift'};
+    final ids = <String>{'vidrift', 'streambetter', 'bingeapi'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
