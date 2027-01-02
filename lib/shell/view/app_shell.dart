@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:telaviva/core/theme/app_colors.dart';
 import 'package:telaviva/core/theme/app_spacing.dart';
-import 'package:telaviva/shell/view/cinematic_backdrop.dart';
 import 'package:telaviva/core/theme/app_typography.dart';
 import 'package:telaviva/core/widgets/wordmark.dart';
 import 'package:telaviva/features/search/view/search_overlay.dart';
@@ -88,7 +87,22 @@ class AppShell extends HookWidget {
         },
         child: Stack(
           children: [
-            const Positioned.fill(child: CinematicBackdrop()),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.ink,
+                      AppColors.soot,
+                      AppColors.ink,
+                    ],
+                    stops: [0, 0.52, 1],
+                  ),
+                ),
+              ),
+            ),
             Positioned.fill(
               child: MediaQuery.removePadding(
                 context: context,
@@ -362,8 +376,13 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Keep the four core destinations visible on compact screens.
-    final primaryDestinations = navDestinations;
+    // Keep the core destinations and a clearly labelled profile entry
+    // visible on compact screens; settings should never depend on finding
+    // the small avatar in the top corner.
+    final primaryDestinations = [
+      ...navDestinations,
+      const NavDestination('Perfil', '/account', Icons.person_rounded),
+    ];
 
     return DecoratedBox(
       decoration: const BoxDecoration(
