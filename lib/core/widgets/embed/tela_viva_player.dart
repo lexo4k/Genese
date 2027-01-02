@@ -617,6 +617,7 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    // Keep native controls proportional to the device's available screen size.
     final shortestSide = MediaQuery.sizeOf(context).shortestSide;
     final compact = shortestSide < 600;
     final centerSize = compact ? 64.0 : shortestSide >= 900 ? 88.0 : 76.0;
