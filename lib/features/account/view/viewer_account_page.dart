@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -483,12 +484,76 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final url = await access.createPixCheckoutSession();
-      final opened = await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
+      final checkout = await access.createPixCheckout();
+      if (!mounted) return;
+      final pix = Map<String, dynamic>.from(checkout['pix'] as Map);
+      final copyPaste = pix['copy_paste'] as String;
+      final imageData = pix['qr_code_image'] as String;
+      final comma = imageData.indexOf(',');
+      if (comma < 0) throw StateError('A imagem do QR Code retornou em formato inválido.');
+      final qrBytes = base64Decode(imageData.substring(comma + 1));
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: AppColors.soot,
+          title: Text('Pix · TelaViva VIP', style: AppTypography.displayStyle(size: 21)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('R\$ 19,40 · 30 dias de acesso', style: AppTypography.bodyStyle(size: 14, color: AppColors.lamp)),
+                const SizedBox(height: Insets.md),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                  child: Image.memory(qrBytes, width: 230, height: 230, fit: BoxFit.contain),
+                ),
+                const SizedBox(height: Insets.md),
+                Text('Abra o aplicativo do seu banco e escaneie o QR Code. Ou copie o código Pix abaixo.', style: AppTypography.bodyStyle(size: 12, color: AppColors.screenDim)),
+                const SizedBox(height: Insets.sm),
+                SelectableText(copyPaste, maxLines: 4, style: AppTypography.monoStyle(size: 10, color: AppColors.emulsion)),
+                const SizedBox(height: Insets.sm),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: copyPaste));
+                      if (dialogContext.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Código Pix copiado.')));
+                      }
+                    },
+                    icon: const Icon(Icons.copy_rounded),
+                    label: const Text('Copiar código Pix'),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.lamp, foregroundColor: AppColors.ink),
+                  ),
+                ),
+                Text('Após pagar, toque em “Já paguei” para atualizar o acesso VIP.', textAlign: TextAlign.center, style: AppTypography.bodyStyle(size: 11, color: AppColors.screenDim)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  await access.refreshViewer();
+                  if (!dialogContext.mounted) return;
+                  if (access.active && !access.isTrial) {
+                    Navigator.pop(dialogContext);
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pagamento confirmado. Seu VIP está ativo.')));
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pagamento ainda não confirmado. Aguarde um pouco e tente novamente.')));
+                  }
+                } on Object catch (error) {
+                  if (dialogContext.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Não foi possível atualizar: $error')));
+                }
+              },
+              child: const Text('Já paguei · Atualizar acesso'),
+            ),
+          ],
+        ),
       );
-      if (!opened) throw StateError('Não foi possível abrir o checkout Pix seguro.');
     } on Object catch (error) {
       if (mounted) {
         final message = error.toString().replaceFirst('Exception: ', '');
