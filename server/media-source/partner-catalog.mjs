@@ -24,6 +24,7 @@ const PUBLIC_DOMAIN_FILMS = [
     subtitleLanguages: [],
     businessModel: 'PUBLIC_DOMAIN',
     format: 'mp4',
+    quality: '720p',
     playbackUrl: 'https://archive.org/download/TheGeneral1926/The_General_1926_720p.mp4',
     territories: ['BR'],
     validFrom: null,
@@ -252,6 +253,8 @@ export async function createPartnerCatalog(dataDir) {
           id, provider, providerAssetId: String(raw.providerAssetId || id).slice(0, 200),
           tmdbId, kind: raw.kind, seasonNumber, episodeNumber,
           title: raw.title.trim(), synopsis: String(raw.synopsis || '').slice(0, 4000),
+          quality: String(raw.quality || raw.videoQuality || raw.sourceQuality || '')
+            .trim().replace(/[^\\p{L}\\p{N} ._-]/gu, '').slice(0, 40) || null,
           posterUrl: String(raw.posterUrl || '').slice(0, 2000),
           audioLanguages: Array.isArray(raw.audioLanguages) ? raw.audioLanguages.slice(0, 20) : [],
           subtitleLanguages: Array.isArray(raw.subtitleLanguages) ? raw.subtitleLanguages.slice(0, 20) : [],
@@ -304,7 +307,7 @@ export async function createPartnerCatalog(dataDir) {
       id: item.id, provider: item.provider, providerAssetId: item.providerAssetId,
       tmdbId: item.tmdbId, kind: item.kind, seasonNumber: item.seasonNumber,
       episodeNumber: item.episodeNumber, title: item.title, synopsis: item.synopsis,
-      posterUrl: item.posterUrl, audioLanguages: item.audioLanguages,
+      posterUrl: item.posterUrl, quality: item.quality || null, audioLanguages: item.audioLanguages,
       subtitleLanguages: item.subtitleLanguages, businessModel: item.businessModel, format: item.format,
       territories: item.territories, validFrom: item.validFrom, validUntil: item.validUntil,
       playableInPublicPlayer: ['AVOD', 'FVOD'].includes(item.businessModel),
@@ -336,6 +339,7 @@ export async function createPartnerCatalog(dataDir) {
     });
     return candidates.map(item => ({
       id: item.id, provider: item.provider, title: item.title, format: item.format,
+      quality: item.quality || null,
       audioLanguages: item.audioLanguages || [], subtitleLanguages: item.subtitleLanguages || [],
       playbackUrl: item.playbackUrl, importedAt: item.importedAt,
     }));
@@ -353,6 +357,7 @@ export async function createPartnerCatalog(dataDir) {
       provider: candidate.provider,
       title: candidate.title,
       format: candidate.format,
+      quality: candidate.quality || null,
       audioLanguages: candidate.audioLanguages,
       subtitleLanguages: candidate.subtitleLanguages,
     }));
