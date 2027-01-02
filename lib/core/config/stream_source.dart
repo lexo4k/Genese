@@ -212,30 +212,10 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // Keep the previously requested VidRift embed as the immediate fallback.
-    // Rights-cleared direct/partner sources are discovered in parallel and may
-    // replace it only during the short initial selection window or after failure.
-    final sources = <StreamSource>[
-      const StreamSource(
-        id: 'vidrift',
-        name: 'VidRift · Embed',
-        movieTemplate: 'https://embed.vidrift.net/embed/movie/{tmdbId}',
-        tvTemplate: 'https://embed.vidrift.net/embed/tv/{tmdbId}/{season}/{episode}',
-      ),
-      const StreamSource(
-        id: 'streambetter',
-        name: 'StreamBetter · Embed',
-        movieTemplate: 'https://streambetter.me/filme/{tmdbId}',
-        tvTemplate: 'https://streambetter.homes/serie/{tmdbId}/{season}/{episode}',
-      ),
-      const StreamSource(
-        id: 'bingeapi',
-        name: 'BingeAPI · Embed',
-        movieTemplate: 'https://bingeapi.st/embed/movie/{tmdbId}',
-        tvTemplate: '',
-      ),
-    ];
-    final ids = <String>{'vidrift', 'streambetter', 'bingeapi'};
+    // Preserve the original intelligent flow: use configured sources first,
+    // then let WatchCubit add the legacy embed only when origin/partners fail.
+    final sources = <StreamSource>[];
+    final ids = <String>{};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
