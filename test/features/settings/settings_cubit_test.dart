@@ -41,6 +41,23 @@ void main() {
       expect(cubit.state.defaultSourceId, isNull);
     });
 
+    test('remembers the most recent playback source and quality', () async {
+      final first = SettingsCubit(repository: repository);
+      await first.setLastPlaybackSource(
+        name: 'Fonte licenciada',
+        quality: 'CAM — gravação de cinema',
+      );
+
+      final reloaded = SettingsCubit(repository: repository);
+      expect(reloaded.state.lastPlaybackSourceName, 'Fonte licenciada');
+      expect(reloaded.state.lastPlaybackQuality, 'CAM — gravação de cinema');
+
+      await reloaded.setLastPlaybackSource(name: 'TelaViva', quality: null);
+      final refreshed = SettingsCubit(repository: repository);
+      expect(refreshed.state.lastPlaybackSourceName, 'TelaViva');
+      expect(refreshed.state.lastPlaybackQuality, isNull);
+    });
+
     test('changes survive a round trip through storage', () async {
       final first = SettingsCubit(repository: repository);
       await first.setName('Grace Hopper');
