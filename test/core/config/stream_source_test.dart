@@ -186,12 +186,18 @@ void main() {
       );
     });
 
-    test('does not auto-enable third-party embed providers', () {
-      final ids = StreamSources.all.map((item) => item.id).toSet();
+    test('keeps VidRift as the immediate embed fallback without enabling retired MyEmbed', () {
+      final sources = StreamSources.all;
+      final ids = sources.map((item) => item.id).toSet();
+      final vidrift = sources.singleWhere((item) => item.id == 'vidrift');
 
       expect(ids, isNot(contains('myembed')));
       expect(ids, contains('telaviva-origin'));
-      expect(ids.intersection({'bingeapi', 'streambetter', 'vidrift'}), isEmpty);
+      expect(vidrift.movieUrl(603),
+          'https://embed.vidrift.net/embed/movie/603');
+      expect(vidrift.episodeUrl(1396, 2, 7),
+          'https://embed.vidrift.net/embed/tv/1396/2/7');
+      expect(vidrift.isProviderEmbed, isTrue);
     });
 
     test('blocks the retired MyEmbed ID and its old domains', () {
