@@ -151,6 +151,13 @@ class ViewerAccessRepository extends ChangeNotifier {
               data['refresh_token'] is String) {
             _passwordRecoveryPending = type == 'recovery';
             await _saveSession(data);
+          } else if (type == 'signup' || type == 'email') {
+            // The address was verified, but this Auth flow did not issue a
+            // browser session. Do not keep showing the resend-confirmation
+            // state: the viewer can now sign in with the password they chose.
+            _pendingEmail = null;
+            await _preferences.remove(_pendingEmailKey);
+            _message = 'E-mail confirmado. Agora entre na sua conta com a senha que você criou.';
           } else {
             _message = 'O link foi processado, mas não retornou uma sessão válida. Entre na sua conta.';
           }
@@ -168,6 +175,10 @@ class ViewerAccessRepository extends ChangeNotifier {
               data['refresh_token'] is String) {
             _passwordRecoveryPending = isPasswordRecoveryRoute;
             await _saveSession(data);
+          } else if (!isPasswordRecoveryRoute) {
+            _pendingEmail = null;
+            await _preferences.remove(_pendingEmailKey);
+            _message = 'O e-mail foi confirmado. Entre na sua conta com sua senha para continuar.';
           } else {
             _message = 'Não foi possível validar o link de recuperação. Solicite um novo e-mail.';
           }

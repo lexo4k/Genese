@@ -55,4 +55,4 @@ Painéis:
 
 ## Observação sobre o fluxo
 
-O aplicativo envia cadastro e recuperação para `https://telaviva.dev.br/account`, exibe o estado de confirmação pendente e permite reenviar o e-mail. A entrega real depende de o domínio estar verificado no Resend, do SMTP estar salvo no Supabase, dos templates estarem salvos e das Redirect URLs estarem autorizadas. Esta documentação não significa que essas configurações externas já foram aplicadas ou testadas.
+O aplicativo envia cadastro para `https://telaviva.dev.br/account`. O template de confirmação deve ser atualizado no painel Supabase para usar o link com `TokenHash` acima. Assim, a confirmação não depende de abrir o mesmo navegador que iniciou o cadastro. Se a confirmação retornar sem sessão, o app limpa o estado pendente e orienta o usuário a entrar com a senha existente. A entrega real depende de o domínio estar verificado no Resend, do SMTP estar salvo no Supabase, dos templates estarem salvos e das Redirect URLs estarem autorizadas. Esta documentação não significa que essas configurações externas já foram aplicadas ou testadas.
