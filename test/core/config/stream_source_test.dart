@@ -186,27 +186,14 @@ void main() {
       );
     });
 
-    test('keeps VidRift as the immediate embed fallback without enabling retired MyEmbed', () {
+    test('keeps embed fallback out of the initial list until intelligent checks finish', () {
       final sources = StreamSources.all;
       final ids = sources.map((item) => item.id).toSet();
-      final vidrift = sources.singleWhere((item) => item.id == 'vidrift');
-      final streamBetter = sources.singleWhere((item) => item.id == 'streambetter');
-      final bingeApi = sources.singleWhere((item) => item.id == 'bingeapi');
-
-      expect(ids, isNot(contains('myembed')));
       expect(ids, contains('telaviva-origin'));
-      expect(vidrift.movieUrl(603),
-          'https://embed.vidrift.net/embed/movie/603');
-      expect(vidrift.episodeUrl(1396, 2, 7),
-          'https://embed.vidrift.net/embed/tv/1396/2/7');
-      expect(streamBetter.movieUrl(603), 'https://streambetter.me/filme/603');
-      expect(streamBetter.episodeUrl(1396, 2, 7),
-          'https://streambetter.homes/serie/1396/2/7');
-      expect(bingeApi.movieUrl(603), 'https://bingeapi.st/embed/movie/603');
-      expect(bingeApi.episodeUrl(1396, 2, 7), isNull);
-      expect(vidrift.isProviderEmbed, isTrue);
-      expect(streamBetter.isProviderEmbed, isTrue);
-      expect(bingeApi.isProviderEmbed, isTrue);
+      expect(ids, isNot(contains('vidrift')));
+      expect(ids, isNot(contains('streambetter')));
+      expect(ids, isNot(contains('bingeapi')));
+      expect(ids, isNot(contains('myembed')));
     });
 
     test('recognizes configured embed hosts even when the source ID is custom', () {
@@ -226,22 +213,23 @@ void main() {
       expect(customBinge.isProviderEmbed, isTrue);
     });
 
-    test('blocks the retired MyEmbed ID and its old domains', () {
-      const byId = StreamSource(
+    test('blocks retired MyEmbed shop host but allows legacy .biz fallback', () {
+      const legacyFallback = StreamSource(
         id: 'myembed',
-        name: 'Legacy MyEmbed',
-        movieTemplate: 'https://example.com/movie/{id}',
-        tvTemplate: '',
+        name: 'TelaViva Player',
+        movieTemplate: 'https://myembed.biz/filme/{id}',
+        tvTemplate: 'https://myembed.biz/serie/{id}/{season}/{episode}',
       );
-      const byDomain = StreamSource(
+      const retiredShop = StreamSource(
         id: 'custom-provider',
         name: 'Custom provider',
         movieTemplate: 'https://myembed.shop/filme/{id}',
         tvTemplate: '',
       );
 
-      expect(byId.isBlockedProvider, isTrue);
-      expect(byDomain.isBlockedProvider, isTrue);
+      expect(legacyFallback.isBlockedProvider, isFalse);
+      expect(legacyFallback.isProviderEmbed, isTrue);
+      expect(retiredShop.isBlockedProvider, isTrue);
     });
   });
 }
