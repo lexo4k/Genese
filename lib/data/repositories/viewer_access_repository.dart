@@ -179,6 +179,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       }
 
       if (_accessToken != null) {
+        await _reconcilePendingPixPayments();
         await _loadViewer();
       }
     } on DioException catch (error) {
@@ -454,6 +455,7 @@ class ViewerAccessRepository extends ChangeNotifier {
       final data = response.data ?? const <String, dynamic>{};
       await _rememberIdentifier(value);
       await _saveSession(data);
+      await _reconcilePendingPixPayments();
       await _loadViewer();
       _message = 'Acesso confirmado.';
     } on DioException catch (error) {
@@ -548,6 +550,35 @@ class ViewerAccessRepository extends ChangeNotifier {
         throw Exception(data['message'] as String);
       }
       rethrow;
+    }
+  }
+
+  /// Reconcile any pending Efí Pix payment when the viewer returns to the account.
+  /// The webhook remains the primary confirmation path; this is a safe fallback
+  /// for delayed or missed webhook delivery. Errors never block account login.
+  Future<void> _reconcilePendingPixPayments() async {
+    Future<void> requestStatus() async {
+      final token = _accessToken;
+      if (token == null) return;
+      await _auth.post<Map<String, dynamic>>(
+        '/functions/v1/telaviva-efi-pix-status',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    }
+
+    try {
+      await requestStatus();
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401 && _refreshToken != null) {
+        try {
+          await _refreshSession();
+          await requestStatus();
+        } on Object {
+          // Payment reconciliation is best-effort and must not block login.
+        }
+      }
+    } on Object {
+      // The Efí or network may be temporarily unavailable; login still proceeds.
     }
   }
 
