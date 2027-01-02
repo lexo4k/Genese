@@ -47,10 +47,20 @@ Deno.serve(async (req: Request) => {
   if (authError || !user) return fail(401, "invalid_session", "Sua sessão expirou. Entre novamente.");
 
   const { data: entitlement, error: entitlementError } = await sb
-    .from("viewer_entitlements").select("user_id").eq("user_id", user.id).maybeSingle();
+    .from("viewer_entitlements")
+    .select("user_id,vip_expires_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
   if (entitlementError || !entitlement) {
     console.error("TV_EFI_PIX_ENTITLEMENT_ERROR", entitlementError?.code || "not_found");
     return fail(403, "viewer_entitlement_missing", "Não foi possível validar o acesso VIP desta conta.");
+  }
+  const vipExpiresAt = Date.parse(entitlement.vip_expires_at);
+  if (!Number.isFinite(vipExpiresAt)) {
+    return fail(503, "vip_status_unavailable", "Não foi possível confirmar a validade do seu VIP. Tente novamente.");
+  }
+  if (vipExpiresAt > Date.now()) {
+    return fail(409, "vip_already_active", "Seu acesso TelaViva VIP já está ativo. Nenhuma nova cobrança será gerada enquanto sua validade estiver vigente.");
   }
 
   let httpClient: Deno.HttpClient | null = null;
