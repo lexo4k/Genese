@@ -636,15 +636,13 @@ class WatchCubit extends Cubit<WatchState> {
       isDiscoveringSources: detail != null && type == MediaType.tv,
     ));
     if (detail == null || type != MediaType.tv) return;
-    var preflightWindowOpen = true;
-    unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
-      preflightWindowOpen = false;
-    }));
+    // Keep the same intelligent selection policy used for films: a later
+    // verified/direct candidate may replace an embed, but never a manual choice.
     unawaited(_addFirstPartySourceIfAvailable(
       detail: detail,
       season: episode.seasonNumber,
       episode: episode.episodeNumber,
-      canAutoSelect: () => preflightWindowOpen,
+      canAutoSelect: () => true,
     ));
     final episodeCode =
         'S${episode.seasonNumber.toString().padLeft(2, '0')}'
@@ -674,9 +672,10 @@ class WatchCubit extends Cubit<WatchState> {
     final current = state.activeSource;
     final nextSource = discovered.first;
     final index = merged.indexWhere((source) => source.id == nextSource.id);
-    final shouldAutoSelect = preflightWindowOpen &&
-        !_hasManualSourceSelection &&
-        (current == null || _failedSourceIds.contains(current.id));
+    final shouldAutoSelect = !_hasManualSourceSelection &&
+        (current == null ||
+            _failedSourceIds.contains(current.id) ||
+            (current.isProviderEmbed && !nextSource.isProviderEmbed));
     final mergedRetainedIndex = current == null
         ? state.sourceIndex
         : merged.indexWhere((source) => source.id == current.id);
