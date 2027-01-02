@@ -254,7 +254,7 @@ export async function createPartnerCatalog(dataDir) {
           tmdbId, kind: raw.kind, seasonNumber, episodeNumber,
           title: raw.title.trim(), synopsis: String(raw.synopsis || '').slice(0, 4000),
           quality: String(raw.quality || raw.videoQuality || raw.sourceQuality || '')
-            .trim().replace(/[^\\p{L}\\p{N} ._-]/gu, '').slice(0, 40) || null,
+            .trim().replace(/[^A-Za-z0-9 ._-]/g, '').slice(0, 40) || null,
           posterUrl: String(raw.posterUrl || '').slice(0, 2000),
           audioLanguages: Array.isArray(raw.audioLanguages) ? raw.audioLanguages.slice(0, 20) : [],
           subtitleLanguages: Array.isArray(raw.subtitleLanguages) ? raw.subtitleLanguages.slice(0, 20) : [],
