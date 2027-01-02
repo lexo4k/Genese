@@ -49,12 +49,12 @@ void main() {
       ]) {
         expect(WebEmbed.isSupportedProviderEmbed(url), isTrue, reason: url);
       }
-      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isTrue);
-      expect(WebEmbed.isSupportedProviderEmbed('https://player.myembed.biz/filme/550'), isTrue);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.biz/filme/550'), isFalse);
+      expect(WebEmbed.isSupportedProviderEmbed('https://player.myembed.biz/filme/550'), isFalse);
       expect(WebEmbed.classify('https://myembed.shop/filme/550'), PlaybackAddressKind.providerPage);
       expect(WebEmbed.classify('https://myembed.shop/serie/123/1/1'), PlaybackAddressKind.providerPage);
-      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/filme/550'), isTrue);
-      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/serie/123/1/1'), isTrue);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/filme/550'), isFalse);
+      expect(WebEmbed.isSupportedProviderEmbed('https://myembed.shop/serie/123/1/1'), isFalse);
       expect(WebEmbed.isSupportedProviderEmbed('https://untrusted.example/watch/123'),
           isFalse);
       expect(WebEmbed.isSupportedProviderEmbed('https://streambetter.me.attacker.test/filme/350'),
