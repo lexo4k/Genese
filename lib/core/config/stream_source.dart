@@ -105,7 +105,7 @@ class StreamSource extends Equatable {
       eventTemplate,
     ].any((template) {
       final normalized = template.replaceAll(
-        RegExp(r'\\{[^}]*\\}'),
+        RegExp(r'\{[^}]*\}'),
         'placeholder',
       );
       final host = Uri.tryParse(normalized)?.host.toLowerCase() ?? '';
