@@ -287,7 +287,7 @@ class _Body extends StatelessWidget {
       await SystemChrome.setPreferredOrientations(
         enabled
             ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
-            : const [DeviceOrientation.portraitUp],
+            : DeviceOrientation.values,
       );
       await SystemChrome.setEnabledSystemUIMode(
         enabled ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
