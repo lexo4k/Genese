@@ -255,6 +255,8 @@ class _RecordProgress extends HookWidget {
   Widget build(BuildContext context) {
     final detail = state.detail;
     final cubit = context.read<ContinueWatchingCubit>();
+    final settings = context.read<SettingsCubit>();
+    final activeSource = state.activeSource;
 
     useEffect(() {
       if (detail != null) {
@@ -266,9 +268,15 @@ class _RecordProgress extends HookWidget {
             sourceId: state.activeSource?.id,
           ),
         );
+        if (state.kind == PlaybackKind.source && activeSource != null) {
+          unawaited(settings.setLastPlaybackSource(
+            name: activeSource.displayName,
+            quality: activeSource.qualityNotice,
+          ));
+        }
       }
       return null;
-    }, [detail?.id, state.season, state.episode, state.activeSource?.id]);
+    }, [detail?.id, state.season, state.episode, activeSource?.id, activeSource?.qualityNotice, state.kind]);
 
     return child;
   }
@@ -390,9 +398,11 @@ class _PlayerBar extends StatelessWidget {
                         entries: [
                           if (state.episodeLabel != null) state.episodeLabel!,
                           detail.year,
+                          if (state.kind == PlaybackKind.source && state.activeSource?.qualityNotice != null)
+                            state.activeSource!.qualityNotice!,
                           switch (state.kind) {
                             PlaybackKind.source =>
-                              state.activeSource?.name ?? 'Fonte de vídeo',
+                              state.activeSource?.displayName ?? 'Fonte de vídeo',
                             PlaybackKind.trailer => 'YouTube · Trailer',
                             PlaybackKind.nothing => 'Nada para reproduzir',
                           },
@@ -699,6 +709,32 @@ class _BelowStage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (state.kind == PlaybackKind.source &&
+            state.activeSource?.qualityNotice == 'CAM — gravação de cinema') ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(Insets.sm),
+            margin: const EdgeInsets.only(bottom: Insets.sm),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2A1B0A),
+              borderRadius: BorderRadius.circular(Radii.sm),
+              border: Border.all(color: const Color(0xFF8A5B21)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.warning_amber_rounded, color: Color(0xFFFFC36B), size: 19),
+                const SizedBox(width: Insets.sm),
+                Expanded(
+                  child: Text(
+                    'Qualidade CAM: esta fonte parece ser uma gravação de cinema. Imagem e áudio podem estar abaixo da qualidade oficial.',
+                    style: AppTypography.bodyStyle(size: 12.5, color: AppColors.screen),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (isExternalPlayer) ...[
           Container(
             width: double.infinity,
@@ -780,7 +816,7 @@ class _PlaybackSwitcher extends StatelessWidget {
       children: [
         for (var i = 0; i < state.sources.length; i++)
           _PlaybackChip(
-            label: state.sources[i].name,
+            label: state.sources[i].displayName,
             icon: Icons.play_arrow_rounded,
             selected: onSource && i == state.sourceIndex,
             isDefault: state.sources[i].id == defaultSourceId,
@@ -929,7 +965,7 @@ class _DefaultSourceHint extends StatelessWidget {
               ),
               children: [
                 TextSpan(
-                  text: source.name,
+                  text: source.displayName,
                   style: AppTypography.bodyStyle(size: 12, weight: 600),
                 ),
                 const TextSpan(
@@ -985,9 +1021,8 @@ class _TrailerNotice extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'O catálogo e as informações vêm do TMDB. O filme ou episódio completo só aparece '
-                    'quando uma fonte autorizada estiver integrada ao player '
-                    'do TelaViva.',
+                    'O filme ou episódio completo só aparece quando uma fonte autorizada '
+                    'estiver integrada ao player do TelaViva.',
                     style: AppTypography.bodyStyle(size: 13.5),
                   ),
                   const SizedBox(height: Insets.xs),
