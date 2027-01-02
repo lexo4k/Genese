@@ -198,10 +198,18 @@ abstract final class StreamSources {
   static bool get isEmpty => all.isEmpty;
 
   static List<StreamSource> _parse() {
-    // Do not launch third-party embed pages by default. Only verified first-party
-    // assets and explicitly configured partner endpoints may be auto-selected.
-    final sources = <StreamSource>[];
-    final ids = <String>{};
+    // Keep the previously requested VidRift embed as the immediate fallback.
+    // Rights-cleared direct/partner sources are discovered in parallel and may
+    // replace it only during the short initial selection window or after failure.
+    final sources = <StreamSource>[
+      const StreamSource(
+        id: 'vidrift',
+        name: 'VidRift · Embed',
+        movieTemplate: 'https://embed.vidrift.net/embed/movie/{tmdbId}',
+        tvTemplate: 'https://embed.vidrift.net/embed/tv/{tmdbId}/{season}/{episode}',
+      ),
+    ];
+    final ids = <String>{'vidrift'};
     final origin = AppConfig.mediaSourceBaseUrl.trim().replaceAll(
       RegExp(r'/+$'),
       '',
