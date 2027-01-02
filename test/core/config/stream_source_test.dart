@@ -42,6 +42,39 @@ void main() {
       expect(source.isPromotional, isFalse);
     });
 
+    test('detects CAM quality and hides internal TMDB provider labels', () {
+      final cam = StreamSource.fromJson(const {
+        'id': 'partner-camrip',
+        'name': 'TMDB CAMRip',
+        'movie': 'https://media.example/movie/{id}',
+        'tv': '',
+      });
+      expect(cam.displayName, 'Fonte de vídeo');
+      expect(cam.qualityNotice, 'CAM — gravação de cinema');
+    });
+
+    test('does not infer CAM from a generic MPEG transport stream extension', () {
+      const source = StreamSource(
+        id: 'library',
+        name: 'Library',
+        movieTemplate: 'https://media.example/movie/master.ts',
+        tvTemplate: '',
+      );
+      expect(source.qualityNotice, isNull);
+    });
+
+    test('reads explicit quality metadata from source configuration', () {
+      final source = StreamSource.fromJson(const {
+        'id': 'licensed-partner',
+        'name': 'Partner',
+        'movie': 'https://media.example/movie/{id}',
+        'tv': '',
+        'quality': '1080p',
+      });
+      expect(source.quality, '1080p');
+      expect(source.qualityNotice, 'Qualidade: 1080p');
+    });
+
     test('fills the movie template', () {
       expect(source.movieUrl(603), 'https://example.com/movie/603');
     });
