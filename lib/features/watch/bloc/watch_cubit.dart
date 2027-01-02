@@ -527,9 +527,13 @@ class WatchCubit extends Cubit<WatchState> {
     List<StreamSource> current,
     List<StreamSource> discovered,
   ) {
-    final ids = current.map((source) => source.id).toSet();
+    final retained = current
+        .where((source) =>
+            !source.isPromotional && !source.isBlockedProvider)
+        .toList();
+    final ids = retained.map((source) => source.id).toSet();
     return [
-      ...current,
+      ...retained,
       ...discovered.where((source) =>
           !source.isPromotional &&
           !source.isBlockedProvider &&
