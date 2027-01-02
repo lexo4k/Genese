@@ -120,8 +120,21 @@ class StreamSource extends Equatable {
   /// Third-party iframe providers do not expose reliable playback events to
   /// the app, so a rights-cleared direct source should outrank them during
   /// initial source discovery.
-  bool get isProviderEmbed =>
-      const {'myembed', 'bingeapi', 'streambetter', 'vidrift'}.contains(id);
+  bool get isProviderEmbed {
+    const providerHosts = {
+      'vidrift.in', 'vidrift.net',
+      'bingeapi.st',
+      'streambetter.me', 'streambetter.homes',
+    };
+    if (const {'myembed', 'bingeapi', 'streambetter', 'vidrift'}.contains(id.toLowerCase())) {
+      return true;
+    }
+    return [movieTemplate, tvTemplate].any((template) {
+      final normalized = template.replaceAll(RegExp(r'\\{[^}]*\\}'), 'placeholder');
+      final host = Uri.tryParse(normalized)?.host.toLowerCase() ?? '';
+      return providerHosts.any((domain) => host == domain || host.endsWith('.$domain'));
+    });
+  }
 
   /// MyEmbed's former domain now serves unrelated content, not movie streams.
   /// Block it by provider ID and hostname, including custom TELAVIVA_SOURCES.
