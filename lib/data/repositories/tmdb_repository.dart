@@ -299,11 +299,13 @@ class TmdbRepository {
                     ? part.toUpperCase()
                     : part[0].toUpperCase() + part.substring(1))
                 .join(' ');
+        final sourceQuality = raw['quality'] ?? raw['videoQuality'] ?? raw['sourceQuality'];
         sources.add(StreamSource(
           id: sourceId,
           name: label,
           movieTemplate: type == MediaType.movie ? '$origin$playbackPath' : '',
           tvTemplate: type == MediaType.tv ? '$origin$playbackPath' : '',
+          quality: sourceQuality is String ? sourceQuality : null,
         ));
       }
       return sources;
