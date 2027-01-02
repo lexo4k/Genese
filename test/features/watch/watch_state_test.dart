@@ -126,7 +126,9 @@ void main() {
     await cubit.load();
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
-    expect(cubit.state.sources.map((source) => source.id), isNot(contains('myembed')));
+    // The retired .shop discovery result must not replace the permanent .biz fallback.
+    final fallback = cubit.state.sources.where((source) => source.id == 'myembed').single;
+    expect(fallback.movieTemplate, 'https://myembed.biz/filme/{tmdbId}');
     expect(cubit.state.activeSource?.id, 'library');
     await cubit.close();
   });
