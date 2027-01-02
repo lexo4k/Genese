@@ -542,9 +542,10 @@ class ViewerAccessRepository extends ChangeNotifier {
       '/functions/v1/telaviva-efi-pix-status',
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
-    final status = response.data?['status'];
     await refreshViewer();
-    return status == 'paid' || (active && !isTrial);
+    // The server response alone is not enough: VIP is confirmed only when
+    // the refreshed, server-authoritative entitlement is active and paid.
+    return active && !isTrial;
   }
 
   Future<String> createCustomerPortalSession() async {
