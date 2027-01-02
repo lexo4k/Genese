@@ -164,20 +164,16 @@ MediaType? _mediaTypeParam(String? raw) => switch (raw) {
 
 /// Fast, unobtrusive route change: no overlay, flash, particle effect or
 /// intermediate black-hole graphic. The next catalog screen appears at once.
-CustomTransitionPage<void> _catalogReveal(
+NoTransitionPage<void> _catalogReveal(
   GoRouterState state,
   Widget child,
 ) {
-  return CustomTransitionPage(
+  // Keep the cinematic backdrop mounted behind the catalog. Fading the page
+  // exposes the backdrop as a black-hole flash on every enter/exit navigation.
+  // A no-transition page avoids that reveal and preserves the scroll surface.
+  return NoTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 90),
-    reverseTransitionDuration: const Duration(milliseconds: 70),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-        FadeTransition(
-      opacity: CurvedAnimation(parent: animation, curve: Curves.linear),
-      child: child,
-    ),
   );
 }
 
