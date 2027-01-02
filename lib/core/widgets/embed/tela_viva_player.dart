@@ -201,6 +201,9 @@ class _TelaVivaPlayerState extends State<TelaVivaPlayer> {
       unawaited(_preferPortugueseAudio());
       if (!mounted || generation != _openGeneration) return;
       setState(() => _opening = false);
+      // Some players are already in the playing state when open() resolves;
+      // start the same auto-hide timer even if no new playing event is emitted.
+      if (_player.state.playing) _showControls();
       // Some streams return from Player.open after loading metadata but never
       // emit a playing event. Detect that stalled startup so WatchCubit can
       // move to the next candidate instead of leaving a frozen black frame.
@@ -1014,7 +1017,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
   Widget build(BuildContext context) {
     final shortestSide = MediaQuery.sizeOf(context).shortestSide;
     final compact = shortestSide < 600;
-    final centerSize = compact ? 64.0 : shortestSide >= 900 ? 88.0 : 76.0;
+    final centerSize = compact ? 46.0 : shortestSide >= 900 ? 60.0 : 52.0;
     return Scaffold(
         backgroundColor: Colors.black,
         body: GestureDetector(
@@ -1064,7 +1067,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
                                   ? Icons.pause_rounded
                                   : Icons.play_arrow_rounded,
                               color: Colors.white,
-                              size: compact ? 40 : 48,
+                              size: compact ? 29 : shortestSide >= 900 ? 38 : 33,
                             ),
                           ),
                         ),
@@ -1104,7 +1107,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
                         ),
                       ),
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(compact ? 4 : 8, compact ? 8 : 18, compact ? 4 : 8, compact ? 4 : 8),
+                        padding: EdgeInsets.fromLTRB(compact ? 4 : 8, compact ? 4 : 8, compact ? 4 : 8, compact ? 2 : 6),
                         child: StreamBuilder<Duration>(
                           stream: widget.player.stream.position,
                           initialData: Duration.zero,
@@ -1140,7 +1143,13 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
                               return Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Slider(
+                                  SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      trackHeight: 2,
+                                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
+                                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
+                                    ),
+                                    child: Slider(
                                     value: value,
                                     max: max,
                                     onChanged: duration == Duration.zero
@@ -1152,7 +1161,7 @@ class _TelaVivaFullscreenState extends State<_TelaVivaFullscreen> {
                                             ),
                                     activeColor: Colors.white,
                                     inactiveColor: Colors.white38,
-                                  ),
+                                  )),
                                   Row(
                                     children: [
                                       Text(
