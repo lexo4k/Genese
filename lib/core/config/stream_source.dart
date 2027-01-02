@@ -124,6 +124,7 @@ class StreamSource extends Equatable {
   bool get isProviderEmbed {
     const providerHosts = {
       'vidrift.in', 'vidrift.net',
+      'myembed.biz',
       'bingeapi.st',
       'streambetter.me', 'streambetter.homes',
     };
@@ -137,11 +138,10 @@ class StreamSource extends Equatable {
     });
   }
 
-  /// MyEmbed's former domain now serves unrelated content, not movie streams.
-  /// Block it by provider ID and hostname, including custom TELAVIVA_SOURCES.
+  /// The retired .shop host remains blocked. The legacy .biz fallback is
+  /// restored only after the intelligent source checks in WatchCubit.
   bool get isBlockedProvider {
-    if (id.toLowerCase() == 'myembed') return true;
-    const blockedHosts = {'myembed.shop', 'myembed.biz'};
+    const blockedHosts = {'myembed.shop'};
     return [
       movieTemplate,
       tvTemplate,
