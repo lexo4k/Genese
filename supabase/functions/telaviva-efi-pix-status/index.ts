@@ -33,7 +33,7 @@ Deno.serve(async (req: Request) => {
     return fail(503, "efi_pix_not_configured", "A consulta segura da Efí não está configurada.");
   }
 
-  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!bearer) return fail(401, "authentication_required", "Entre na sua conta para consultar o Pix.");
 
   const viewer = createClient(supabaseUrl, anonKey, {
