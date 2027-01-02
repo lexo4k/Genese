@@ -543,19 +543,19 @@ class _ViewerAccountPageState extends State<ViewerAccountPage> {
             FilledButton(
               onPressed: () async {
                 try {
-                  await access.refreshViewer();
+                  final confirmed = await access.refreshPixPaymentStatus();
                   if (!dialogContext.mounted) return;
-                  if (access.active && !access.isTrial) {
+                  if (confirmed) {
                     Navigator.pop(dialogContext);
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pagamento confirmado. Seu VIP está ativo.')));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pix confirmado pela Efí. Seu VIP está ativo.')));
                   } else {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pagamento ainda não confirmado. Aguarde um pouco e tente novamente.')));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A Efí ainda não confirmou este Pix. Aguarde alguns instantes e consulte novamente.')));
                   }
                 } on Object catch (error) {
-                  if (dialogContext.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Não foi possível atualizar: $error')));
+                  if (dialogContext.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Não foi possível consultar a Efí: $error')));
                 }
               },
-              child: const Text('Já paguei · Atualizar acesso'),
+              child: const Text('Já paguei · Consultar Efí'),
             ),
           ],
         ),
