@@ -85,6 +85,50 @@ void main() {
     await cubit.close();
   });
 
+  test('never activates a retired provider returned by dynamic discovery', () async {
+    final repository = _MockTmdbRepository();
+    const retired = StreamSource(
+      id: 'myembed',
+      name: 'Retired embed',
+      movieTemplate: 'https://myembed.shop/filme/{tmdbId}',
+      tvTemplate: '',
+    );
+    when(() => repository.detail(MediaType.movie, 603))
+        .thenAnswer((_) async => detail());
+    when(() => repository.hasPlayableFirstPartyAsset(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => false);
+    when(() => repository.partnerPlaybackSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+    when(() => repository.streamBetterAudioSources(
+          type: MediaType.movie,
+          tmdbId: 603,
+          season: null,
+          episode: null,
+        )).thenAnswer((_) async => const []);
+
+    final cubit = WatchCubit(
+      repository: repository,
+      type: MediaType.movie,
+      id: 603,
+      sourceDiscovery: (_, __, ___) async => const [retired, library],
+    );
+
+    await cubit.load();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(cubit.state.sources.map((source) => source.id), isNot(contains('myembed')));
+    expect(cubit.state.activeSource?.id, 'library');
+    await cubit.close();
+  });
+
   test('does not replace a manually selected partner source while discovery is pending', () async {
     final repository = _MockTmdbRepository();
     final discovery = Completer<List<StreamSource>>();
