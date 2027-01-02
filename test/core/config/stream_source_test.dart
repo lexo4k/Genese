@@ -200,6 +200,23 @@ void main() {
       expect(vidrift.isProviderEmbed, isTrue);
     });
 
+    test('recognizes configured embed hosts even when the source ID is custom', () {
+      const customVidRift = StreamSource(
+        id: 'custom-video-provider',
+        name: 'Video provider',
+        movieTemplate: 'https://embed.vidrift.net/embed/movie/{id}',
+        tvTemplate: 'https://embed.vidrift.net/embed/tv/{id}/{season}/{episode}',
+      );
+      const customBinge = StreamSource(
+        id: 'catalog-source-2',
+        name: 'Catalog source',
+        movieTemplate: 'https://embed.bingeapi.st/embed/movie/{id}',
+        tvTemplate: '',
+      );
+      expect(customVidRift.isProviderEmbed, isTrue);
+      expect(customBinge.isProviderEmbed, isTrue);
+    });
+
     test('blocks the retired MyEmbed ID and its old domains', () {
       const byId = StreamSource(
         id: 'myembed',
