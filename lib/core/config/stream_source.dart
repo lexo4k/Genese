@@ -91,7 +91,7 @@ class StreamSource extends Equatable {
 
   /// Hide internal catalogue-provider labels from the playback experience.
   /// The required legal attribution remains in the app's credits.
-  String get displayName => RegExp(r'\\btmdb\\b', caseSensitive: false)
+  String get displayName => RegExp(r'\btmdb\b', caseSensitive: false)
           .hasMatch('$id $name')
       ? 'Fonte de vídeo'
       : name;
@@ -101,7 +101,7 @@ class StreamSource extends Equatable {
   String? get qualityNotice {
     final metadata = '$quality $id $name $movieTemplate $tvTemplate';
     if (RegExp(
-      r'\\b(?:cam(?:rip)?|hdcam|telesync|hdts)\\b',
+      r'\b(?:cam(?:rip)?|hdcam|telesync|hdts)\b',
       caseSensitive: false,
     ).hasMatch(metadata)) {
       return 'CAM — gravação de cinema';
@@ -111,7 +111,7 @@ class StreamSource extends Equatable {
       return 'Qualidade: $explicit';
     }
     final resolution = RegExp(
-      r'\\b(?:2160p|4k|1080p|720p|480p|sd)\\b',
+      r'\b(?:2160p|4k|1080p|720p|480p|sd)\b',
       caseSensitive: false,
     ).firstMatch(metadata)?.group(0);
     return resolution == null ? null : 'Qualidade: ${resolution.toUpperCase()}';
