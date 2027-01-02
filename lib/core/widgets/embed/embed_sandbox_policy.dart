@@ -9,6 +9,9 @@ const _providersRequiringUnsandboxedIframe = <String>{
   'bingeapi.st',
   'vidrift.in',
   'vidrift.net',
+  // MyEmbed .biz is the retained in-app fallback; its player needs the
+  // provider page to execute its own iframe scripts.
+  'myembed.biz',
 };
 
 bool providerRequiresUnsandboxedIframe(String value) {
