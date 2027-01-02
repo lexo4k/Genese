@@ -197,7 +197,10 @@ class WatchCubit extends Cubit<WatchState> {
       // initial empty-origin 404 without requiring the viewer to reopen the
       // title.
       var preflightWindowOpen = true;
-      unawaited(Future<void>.delayed(const Duration(seconds: 12), () {
+      // Preserve the original intelligent-selection contract: mount the
+      // embed immediately, then allow parallel direct-source discovery for
+      // four seconds. Never replace a healthy player after this window.
+      unawaited(Future<void>.delayed(const Duration(seconds: 4), () {
         preflightWindowOpen = false;
       }));
       bool canAutoSelect() {
